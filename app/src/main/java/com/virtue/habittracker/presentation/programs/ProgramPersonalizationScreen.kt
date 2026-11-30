@@ -1,5 +1,6 @@
 package com.virtue.habittracker.presentation.programs
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -75,7 +76,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +96,7 @@ import com.virtue.habittracker.domain.model.program.catalog.BuildLeanMuscleProgr
 import com.virtue.habittracker.domain.model.program.catalog.ProgramDiagnosticSummary
 import com.virtue.habittracker.domain.model.program.catalog.ProgramOnboardingSpec
 import com.virtue.habittracker.domain.service.ProgramPersonalizationEngine
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -125,11 +126,16 @@ internal fun ProgramPersonalizationScreen(
     var currentStep by remember(template.id) { mutableIntStateOf(1) }
     val haptics = LocalHapticFeedback.current
 
+    BackHandler(enabled = currentStep > 1) {
+        currentStep--
+    }
+
     // Biometrics state (used when onboarding.usesBiometricPhysicalStep1 == true)
     var sex by remember(initialPreferences, template.id) { mutableStateOf(initialPreferences.biometrics.sex) }
     var age by remember(initialPreferences, template.id) { mutableIntStateOf(initialPreferences.biometrics.age) }
     var heightCm by remember(initialPreferences, template.id) { mutableStateOf(initialPreferences.biometrics.heightCm) }
     var weightKg by remember(initialPreferences, template.id) { mutableStateOf(initialPreferences.biometrics.weightKg) }
+    var occupation by remember(initialPreferences, template.id) { mutableStateOf(initialPreferences.biometrics.occupation) }
 
     // Bespoke Step 1 & Step 2 option indices for this program (persisted in ProgramPreferences)
     var step1PrimaryIndex by remember(initialPreferences, template.id) {
@@ -184,11 +190,6 @@ internal fun ProgramPersonalizationScreen(
     var startEpochDay by remember(initialStartEpochDay, template.id) { mutableStateOf(initialStartEpochDay) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val occupation = when (workActivityLevel) {
-        WorkActivityLevel.MOSTLY_SEATED -> DailyOccupation.DESK
-        WorkActivityLevel.MIXED -> DailyOccupation.LIGHT
-        WorkActivityLevel.PHYSICALLY_ACTIVE -> DailyOccupation.PHYSICAL
-    }
     val biometrics = Biometrics(sex, age, heightCm, weightKg, occupation)
 
     val currentPreferences = ProgramPreferences(
@@ -245,7 +246,7 @@ internal fun ProgramPersonalizationScreen(
         1 -> "Continue to ${StepSectionTitles[1]}"
         2 -> "Continue to ${StepSectionTitles[2]}"
         3 -> "Generate My Blueprint"
-        else -> if (isAdjusting) "Apply Recalibrated Schedule" else "Start Free ${template.durationDays}-Day Program"
+        else -> if (isAdjusting) "Apply Recalibrated Schedule" else "Begin ${template.durationDays}-Day Protocol"
     }
 
     BoxWithConstraints(
@@ -254,9 +255,9 @@ internal fun ProgramPersonalizationScreen(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        accentColor.copy(alpha = 0.11f),
-                        Color(0xFF12111A),
-                        Color(0xFF100E18)
+                        accentColor.copy(alpha = 0.09f),
+                        VirtueLuxury.ForestNight,
+                        VirtueLuxury.ForestNight
                     )
                 )
             )
@@ -305,15 +306,15 @@ internal fun ProgramPersonalizationScreen(
                                 if (currentStep > 1) currentStep-- else onBack()
                             },
                             shape = CircleShape,
-                            color = Color(0xFF1E1B2B),
-                            border = BorderStroke(1.dp, Color(0xFF332E47)),
+                            color = VirtueLuxury.SmokedCard,
+                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                             modifier = Modifier.size(40.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Back",
-                                    tint = Color.White,
+                                    tint = VirtueLuxury.AlabasterText,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
@@ -321,11 +322,11 @@ internal fun ProgramPersonalizationScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isAdjusting) "RECALIBRATE PROTOCOL" else "PERSONALIZED CALIBRATION",
+                                text = if (isAdjusting) "RECALIBRATE PROTOCOL" else "BESPOKE CALIBRATION",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = accentColor,
-                                letterSpacing = 1.1.sp,
+                                letterSpacing = 1.2.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -333,7 +334,7 @@ internal fun ProgramPersonalizationScreen(
                                 text = template.title,
                                 style = if (isCompactWidth) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = VirtueLuxury.AlabasterText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -344,8 +345,8 @@ internal fun ProgramPersonalizationScreen(
 
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF0D3325),
-                        border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.45f))
+                        color = VirtueLuxury.SageContainer,
+                        border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -355,15 +356,15 @@ internal fun ProgramPersonalizationScreen(
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
-                                    .background(Color(0xFF00DC82), CircleShape)
+                                    .background(VirtueLuxury.BotanicalSage, CircleShape)
                             )
                             Text(
-                                text = "100% FREE",
+                                text = "CURATED",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF00DC82),
+                                color = VirtueLuxury.BotanicalSage,
                                 fontSize = 10.sp,
-                                letterSpacing = 0.6.sp
+                                letterSpacing = 0.7.sp
                             )
                         }
                     }
@@ -380,9 +381,9 @@ internal fun ProgramPersonalizationScreen(
                         val isCompleted = currentStep > stepNumber
                         val bgColor by animateColorAsState(
                             targetValue = when {
-                                isCurrent -> accentColor.copy(alpha = 0.22f)
-                                isCompleted -> Color(0xFF1A2A27)
-                                else -> Color(0xFF191724)
+                                isCurrent -> accentColor.copy(alpha = 0.20f)
+                                isCompleted -> VirtueLuxury.SageContainer
+                                else -> VirtueLuxury.SmokedCard
                             },
                             animationSpec = tween(250),
                             label = "stepperBg"
@@ -390,8 +391,8 @@ internal fun ProgramPersonalizationScreen(
                         val borderColor by animateColorAsState(
                             targetValue = when {
                                 isCurrent -> accentColor
-                                isCompleted -> Color(0xFF00DC82).copy(alpha = 0.55f)
-                                else -> Color(0xFF2B273C)
+                                isCompleted -> VirtueLuxury.BotanicalSage.copy(alpha = 0.55f)
+                                else -> VirtueLuxury.GlassBorderSubtle
                             },
                             animationSpec = tween(250),
                             label = "stepperBorder"
@@ -424,8 +425,8 @@ internal fun ProgramPersonalizationScreen(
                                     fontSize = 9.sp,
                                     color = when {
                                         isCurrent -> accentColor
-                                        isCompleted -> Color(0xFF00DC82)
-                                        else -> Color(0xFF7B7693)
+                                        isCompleted -> VirtueLuxury.BotanicalSage
+                                        else -> VirtueLuxury.PewterSubtle
                                     }
                                 )
                                 Text(
@@ -433,7 +434,7 @@ internal fun ProgramPersonalizationScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = if (isCompactWidth) 10.sp else 11.sp,
-                                    color = if (isCurrent || isCompleted) Color.White else Color(0xFF8E8AA7),
+                                    color = if (isCurrent || isCompleted) VirtueLuxury.AlabasterText else VirtueLuxury.StoneMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -443,7 +444,7 @@ internal fun ProgramPersonalizationScreen(
                 }
             }
 
-            HorizontalDivider(color = Color(0xFF252236), thickness = 1.dp)
+            HorizontalDivider(color = VirtueLuxury.GlassBorderSubtle, thickness = 1.dp)
 
             // =========================================================================
             // 2. SCROLLABLE STEP BODY (RESPONSIVE FOR COMPACT, STANDARD, & TABLET)
@@ -493,6 +494,11 @@ internal fun ProgramPersonalizationScreen(
                                 onWeightChange = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     weightKg = it
+                                },
+                                occupation = occupation,
+                                onOccupationChange = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    occupation = it
                                 }
                             )
                         } else {
@@ -586,8 +592,8 @@ internal fun ProgramPersonalizationScreen(
             // 3. PINNED BOTTOM ACTION DOCK (NEVER LOST BELOW THE FOLD ON SMALL PHONES)
             // =========================================================================
             Surface(
-                color = Color(0xFF151320),
-                border = BorderStroke(1.dp, Color(0xFF28243A)),
+                color = VirtueLuxury.SmokedSurface,
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -613,8 +619,8 @@ internal fun ProgramPersonalizationScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isFinalStep) Color(0xFF00DC82) else accentColor,
-                            contentColor = if (isFinalStep) Color(0xFF042416) else Color(0xFF140E21)
+                            containerColor = if (isFinalStep) VirtueLuxury.BotanicalSage else accentColor,
+                            contentColor = if (isFinalStep) VirtueLuxury.OnBotanicalSage else VirtueLuxury.OnHearth
                         )
                     ) {
                         if (isSaving) {
@@ -624,7 +630,7 @@ internal fun ProgramPersonalizationScreen(
                             ) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
-                                    color = Color(0xFF042416),
+                                    color = VirtueLuxury.OnBotanicalSage,
                                     strokeWidth = 2.dp
                                 )
                                 Text("Building Your Schedule…", fontWeight = FontWeight.ExtraBold)
@@ -658,18 +664,18 @@ internal fun ProgramPersonalizationScreen(
                         Icon(
                             imageVector = Icons.Filled.VerifiedUser,
                             contentDescription = null,
-                            tint = Color(0xFF00DC82),
+                            tint = VirtueLuxury.Hearth,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = if (isFinalStep) {
-                                "100% Free Forever • Full ${template.durationDays}-Day Curriculum Included"
+                                "Complimentary Member Access • Full ${template.durationDays}-Day Curriculum"
                             } else {
                                 "Step $currentStep of 4 • Adaptive clinical & performance engine"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9E98B5),
+                            color = VirtueLuxury.StoneMuted,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -700,7 +706,7 @@ internal fun ProgramPersonalizationScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = Color(0xFF8E8AA7)) }
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = VirtueLuxury.StoneMuted) }
             }
         ) { DatePicker(state = pickerState) }
     }
@@ -709,6 +715,7 @@ internal fun ProgramPersonalizationScreen(
 // ==================================================
 // STEP 1 (A): BIOMETRIC ASSESSMENT (HYPERTROPHY / RECOMP)
 // ==================================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Step1BiometricAssessment(
     onboarding: ProgramOnboardingSpec,
@@ -721,22 +728,21 @@ private fun Step1BiometricAssessment(
     heightCm: Double,
     onHeightChange: (Double) -> Unit,
     weightKg: Double,
-    onWeightChange: (Double) -> Unit
+    onWeightChange: (Double) -> Unit,
+    occupation: DailyOccupation,
+    onOccupationChange: (DailyOccupation) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = onboarding.step1Title,
                 style = if (isCompactWidth) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.SansSerif,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
             Text(
                 text = onboarding.step1Subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.SansSerif,
-                color = Color(0xFFA8A2BE),
+                color = VirtueLuxury.StoneMuted,
                 lineHeight = 20.sp
             )
         }
@@ -802,6 +808,36 @@ private fun Step1BiometricAssessment(
             )
         }
 
+        SectionHeaderPill(label = "DAILY ACTIVITY & NEAT BASELINE", badge = "TDEE Multiplier", accentColor = VirtueLuxury.BotanicalSage)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                DailyOccupation.DESK to "Desk / Seated",
+                DailyOccupation.LIGHT to "Lightly Active",
+                DailyOccupation.ON_FEET to "On Feet / Walking",
+                DailyOccupation.PHYSICAL to "Physical Labor"
+            ).forEach { (level, label) ->
+                val isSelected = occupation == level
+                Surface(
+                    onClick = { onOccupationChange(level) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
+                    border = BorderStroke(1.5.dp, if (isSelected) accentColor else VirtueLuxury.GlassBorder)
+                ) {
+                    Text(
+                        text = label,
+                        color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp)
+                    )
+                }
+            }
+        }
+
         ScientificInsightCard(note = onboarding.step1InsightNote, accentColor = accentColor, icon = Icons.Filled.Lock)
     }
 }
@@ -832,15 +868,12 @@ private fun StepBespokeAssessmentQuestions(
             Text(
                 text = title,
                 style = if (isCompactWidth) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.SansSerif,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.SansSerif,
-                color = Color(0xFFA8A2BE),
+                color = VirtueLuxury.StoneMuted,
                 lineHeight = 20.sp
             )
         }
@@ -870,7 +903,7 @@ private fun StepBespokeAssessmentQuestions(
             SectionHeaderPill(
                 label = secondaryLabel,
                 badge = secondaryBadge ?: "Select 1",
-                accentColor = Color(0xFF00DC82)
+                accentColor = VirtueLuxury.BotanicalSage
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -918,15 +951,12 @@ private fun Step3BespokeScheduleAndSetup(
             Text(
                 text = onboarding.step3Title,
                 style = if (isCompactWidth) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.SansSerif,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
             Text(
                 text = onboarding.step3Subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.SansSerif,
-                color = Color(0xFFA8A2BE),
+                color = VirtueLuxury.StoneMuted,
                 lineHeight = 20.sp
             )
         }
@@ -935,7 +965,7 @@ private fun Step3BespokeScheduleAndSetup(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF191726)),
+            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
         ) {
             Row(
@@ -957,7 +987,7 @@ private fun Step3BespokeScheduleAndSetup(
                         text = "$days active days · ${7 - days} recovery days",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        color = VirtueLuxury.AlabasterText
                     )
                 }
                 Surface(
@@ -969,7 +999,7 @@ private fun Step3BespokeScheduleAndSetup(
                         text = "$weeklyTotalMinutes min/wk",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = VirtueLuxury.AlabasterText,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
@@ -987,12 +1017,12 @@ private fun Step3BespokeScheduleAndSetup(
                 Surface(
                     onClick = { onMinutesChange(min) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) accentColor else Color(0xFF1B1928),
-                    border = BorderStroke(1.5.dp, if (isSelected) accentColor else Color(0xFF2E2A40))
+                    color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
+                    border = BorderStroke(1.5.dp, if (isSelected) accentColor else VirtueLuxury.GlassBorder)
                 ) {
                     Text(
                         text = "$min min",
-                        color = if (isSelected) Color(0xFF130E1E) else Color.White,
+                        color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
@@ -1012,12 +1042,12 @@ private fun Step3BespokeScheduleAndSetup(
                 Surface(
                     onClick = { onDaysChange(d) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) accentColor else Color(0xFF1B1928),
-                    border = BorderStroke(1.5.dp, if (isSelected) accentColor else Color(0xFF2E2A40))
+                    color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
+                    border = BorderStroke(1.5.dp, if (isSelected) accentColor else VirtueLuxury.GlassBorder)
                 ) {
                     Text(
                         text = "$d days/wk",
-                        color = if (isSelected) Color(0xFF130E1E) else Color.White,
+                        color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
@@ -1053,8 +1083,8 @@ private fun Step3BespokeScheduleAndSetup(
             onClick = onOpenDatePicker,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-            border = BorderStroke(1.dp, Color(0xFF2D2942))
+            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
         ) {
             Row(
                 modifier = Modifier
@@ -1086,14 +1116,14 @@ private fun Step3BespokeScheduleAndSetup(
                             text = LocalDate.ofEpochDay(startEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = VirtueLuxury.AlabasterText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (startEpochDay == LocalDate.now().toEpochDay()) "Day 1 begins today" else "Scheduled future launch",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF00DC82)
+                            color = VirtueLuxury.BotanicalSage
                         )
                     }
                 }
@@ -1102,14 +1132,14 @@ private fun Step3BespokeScheduleAndSetup(
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color(0xFF262238),
+                    color = VirtueLuxury.ElevatedSurface,
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                 ) {
                     Text(
                         text = "Change",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = VirtueLuxury.AlabasterText,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
@@ -1151,14 +1181,12 @@ private fun Step4BespokeDiagnosticReview(
             Text(
                 text = summary.step4Headline,
                 style = if (isCompactWidth) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.SansSerif,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
             Text(
                 text = summary.step4Subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFA8A2BE),
+                color = VirtueLuxury.StoneMuted,
                 lineHeight = 20.sp
             )
         }
@@ -1185,8 +1213,8 @@ private fun Step4BespokeDiagnosticReview(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF171524)),
-                border = BorderStroke(1.dp, Color(0xFF2D2942))
+                colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1201,19 +1229,19 @@ private fun Step4BespokeDiagnosticReview(
                             text = summary.breakdownCardTitle,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFD5CCFF),
+                            color = VirtueLuxury.HearthGlow,
                             letterSpacing = 0.8.sp
                         )
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF0D3325),
-                            border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.4f))
+                            color = VirtueLuxury.SageContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.4f))
                         ) {
                             Text(
                                 text = summary.breakdownBadge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00DC82),
+                                color = VirtueLuxury.BotanicalSage,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                             )
                         }
@@ -1225,7 +1253,7 @@ private fun Step4BespokeDiagnosticReview(
                             .fillMaxWidth()
                             .height(10.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF242132)),
+                            .background(VirtueLuxury.InputSurface),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         summary.segments.forEach { segment ->
@@ -1269,8 +1297,8 @@ private fun Step4BespokeDiagnosticReview(
                     .background(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                accentColor.copy(alpha = 0.18f),
-                                Color(0xFF181625)
+                                accentColor.copy(alpha = 0.16f),
+                                VirtueLuxury.SmokedCard
                             )
                         ),
                         shape = RoundedCornerShape(22.dp)
@@ -1296,7 +1324,7 @@ private fun Step4BespokeDiagnosticReview(
                             text = summary.prescriptionHeadline,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
+                            color = VirtueLuxury.AlabasterText
                         )
                     }
                     Spacer(Modifier.width(10.dp))
@@ -1321,14 +1349,14 @@ private fun Step4BespokeDiagnosticReview(
                 Text(
                     text = summary.prescriptionDetail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFD5CFE8),
+                    color = VirtueLuxury.StoneMuted,
                     lineHeight = 19.sp
                 )
                 Text(
                     text = "Launch Date: ${LocalDate.ofEpochDay(startEpochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF00DC82)
+                    color = VirtueLuxury.BotanicalSage
                 )
             }
         }
@@ -1337,8 +1365,8 @@ private fun Step4BespokeDiagnosticReview(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-            border = BorderStroke(1.dp, Color(0xFF282538))
+            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -1366,7 +1394,7 @@ private fun Step4BespokeDiagnosticReview(
                                 text = "P${phase.number}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
+                                color = VirtueLuxury.AlabasterText,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
                             )
                         }
@@ -1378,12 +1406,12 @@ private fun Step4BespokeDiagnosticReview(
                                 text = "Days ${phase.startDay}–${phase.endDay} · ${phase.title}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = VirtueLuxury.AlabasterText
                             )
                             Text(
                                 text = phase.activityTitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF9E98B5)
+                                color = VirtueLuxury.StoneMuted
                             )
                         }
                     }
@@ -1395,8 +1423,8 @@ private fun Step4BespokeDiagnosticReview(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-            border = BorderStroke(1.dp, Color(0xFF282538))
+            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -1411,13 +1439,13 @@ private fun Step4BespokeDiagnosticReview(
                         text = if (isAdjusting) "RECALIBRATED NEXT 7 DAYS" else "WEEK 1 DAILY SCHEDULE PREVIEW",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF00DC82),
+                        color = VirtueLuxury.BotanicalSage,
                         letterSpacing = 0.9.sp
                     )
                     Text(
                         text = "${previewActivities.count { it.estimatedMinutes > 0 }} active / ${previewActivities.count { it.estimatedMinutes == 0 }} rest",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E98B5)
+                        color = VirtueLuxury.StoneMuted
                     )
                 }
 
@@ -1425,8 +1453,8 @@ private fun Step4BespokeDiagnosticReview(
                     val isRest = activity.estimatedMinutes == 0
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isRest) Color(0xFF14121E) else Color(0xFF1F1C2E),
-                        border = BorderStroke(1.dp, if (isRest) Color(0xFF232033) else Color(0xFF322D49))
+                        color = if (isRest) VirtueLuxury.InputSurface else VirtueLuxury.SmokedSurface,
+                        border = BorderStroke(1.dp, if (isRest) VirtueLuxury.GlassBorderSubtle else VirtueLuxury.GlassBorder)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1443,13 +1471,13 @@ private fun Step4BespokeDiagnosticReview(
                                     text = "Day ${activity.dayIndex} · " + LocalDate.ofEpochDay(activity.epochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d")),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isRest) Color(0xFF7D7894) else accentColor
+                                    color = if (isRest) VirtueLuxury.PewterSubtle else accentColor
                                 )
                                 Text(
                                     text = activity.title,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (isRest) Color(0xFF9E98B5) else Color.White,
+                                    color = if (isRest) VirtueLuxury.StoneMuted else VirtueLuxury.AlabasterText,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1457,17 +1485,17 @@ private fun Step4BespokeDiagnosticReview(
                             Spacer(Modifier.width(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isRest) Color(0xFF211E30) else Color(0xFF0D3325),
+                                color = if (isRest) VirtueLuxury.ElevatedSurface else VirtueLuxury.SageContainer,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isRest) Color(0xFF342F49) else Color(0xFF00DC82).copy(alpha = 0.4f)
+                                    if (isRest) VirtueLuxury.GlassBorder else VirtueLuxury.BotanicalSage.copy(alpha = 0.4f)
                                 )
                             ) {
                                 Text(
                                     text = if (isRest) "Rest" else "${activity.estimatedMinutes}m",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isRest) Color(0xFF9E98B5) else Color(0xFF00DC82),
+                                    color = if (isRest) VirtueLuxury.StoneMuted else VirtueLuxury.BotanicalSage,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
@@ -1509,7 +1537,7 @@ private fun SectionHeaderPill(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFD5CFE8),
+                color = VirtueLuxury.AlabasterText.copy(alpha = 0.9f),
                 letterSpacing = 0.9.sp
             )
         }
@@ -1524,7 +1552,7 @@ private fun SectionHeaderPill(
                     text = badge,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = VirtueLuxury.AlabasterText,
                     fontSize = 10.sp,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                 )
@@ -1542,7 +1570,7 @@ private fun ScientificInsightCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF181626)),
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.InputSurface),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
     ) {
         Row(
@@ -1578,7 +1606,7 @@ private fun ScientificInsightCard(
                 Text(
                     text = note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFD0C9E8),
+                    color = VirtueLuxury.StoneMuted,
                     lineHeight = 18.sp
                 )
             }
@@ -1603,8 +1631,8 @@ private fun BespokeAssessmentOptionCard(
             containerColor = Color.Transparent
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.6.dp else 1.dp,
-            color = if (isSelected) accentColor else Color(0xFF2B273D)
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) accentColor else VirtueLuxury.GlassBorder
         )
     ) {
         Row(
@@ -1614,13 +1642,13 @@ private fun BespokeAssessmentOptionCard(
                     brush = if (isSelected) {
                         Brush.horizontalGradient(
                             colors = listOf(
-                                accentColor.copy(alpha = 0.20f),
-                                Color(0xFF1B182B)
+                                accentColor.copy(alpha = 0.18f),
+                                VirtueLuxury.SmokedCard
                             )
                         )
                     } else {
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFF181624), Color(0xFF161420))
+                            colors = listOf(VirtueLuxury.SmokedCard, VirtueLuxury.SmokedSurface)
                         )
                     }
                 )
@@ -1633,7 +1661,7 @@ private fun BespokeAssessmentOptionCard(
                 modifier = Modifier
                     .size(34.dp)
                     .background(
-                        color = if (isSelected) accentColor else Color(0xFF242034),
+                        color = if (isSelected) accentColor else VirtueLuxury.ElevatedSurface,
                         shape = RoundedCornerShape(11.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -1642,7 +1670,7 @@ private fun BespokeAssessmentOptionCard(
                     text = "0$indexNumber",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (isSelected) Color(0xFF130E1E) else Color(0xFF9E98B5)
+                    color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.StoneMuted
                 )
             }
 
@@ -1658,23 +1686,23 @@ private fun BespokeAssessmentOptionCard(
                         text = option.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = VirtueLuxury.AlabasterText
                     )
 
                     if (!option.badge.isNullOrBlank()) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = if (isSelected) accentColor.copy(alpha = 0.25f) else Color(0xFF29243B),
+                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else VirtueLuxury.ElevatedSurface,
                             border = BorderStroke(
                                 1.dp,
-                                if (isSelected) accentColor.copy(alpha = 0.6f) else Color(0xFF3B3552)
+                                if (isSelected) accentColor.copy(alpha = 0.6f) else VirtueLuxury.GlassBorder
                             )
                         ) {
                             Text(
                                 text = option.badge,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color.White else Color(0xFFC4B5FD),
+                                color = if (isSelected) VirtueLuxury.AlabasterText else VirtueLuxury.HearthGlow,
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -1684,7 +1712,7 @@ private fun BespokeAssessmentOptionCard(
                 Text(
                     text = option.subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) Color(0xFFD5CFE8) else Color(0xFF9892B0),
+                    color = if (isSelected) VirtueLuxury.AlabasterText.copy(alpha = 0.85f) else VirtueLuxury.StoneMuted,
                     lineHeight = 17.sp
                 )
             }
@@ -1709,11 +1737,11 @@ private fun SexOptionCard(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFF231F34) else Color(0xFF171522)
+            containerColor = if (isSelected) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.6.dp else 1.dp,
-            color = if (isSelected) accentColor else Color(0xFF282538)
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) accentColor else VirtueLuxury.GlassBorder
         )
     ) {
         Column(
@@ -1731,7 +1759,7 @@ private fun SexOptionCard(
                     modifier = Modifier
                         .size(38.dp)
                         .background(
-                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else Color(0xFF221F30),
+                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else VirtueLuxury.ElevatedSurface,
                             shape = RoundedCornerShape(11.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -1739,7 +1767,7 @@ private fun SexOptionCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = if (isSelected) accentColor else Color(0xFF8E8AA7),
+                        tint = if (isSelected) accentColor else VirtueLuxury.StoneMuted,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1752,12 +1780,12 @@ private fun SexOptionCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = VirtueLuxury.AlabasterText
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF8E8AA7),
+                    color = VirtueLuxury.StoneMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1779,8 +1807,8 @@ private fun DimensionStepperCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-        border = BorderStroke(1.dp, Color(0xFF282538))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Row(
             modifier = Modifier
@@ -1794,12 +1822,12 @@ private fun DimensionStepperCard(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = VirtueLuxury.AlabasterText
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8E8AA7)
+                    color = VirtueLuxury.StoneMuted
                 )
             }
 
@@ -1818,7 +1846,7 @@ private fun DimensionStepperCard(
                         text = valueText,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
+                        color = VirtueLuxury.AlabasterText
                     )
                     Spacer(Modifier.width(3.dp))
                     Text(
@@ -1846,7 +1874,7 @@ private fun StepperButton(
         onClick = onClick,
         modifier = Modifier.size(38.dp),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF242134),
+        color = VirtueLuxury.ElevatedSurface,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -1854,7 +1882,7 @@ private fun StepperButton(
                 text = symbol,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
         }
     }
@@ -1874,11 +1902,11 @@ private fun EquipmentOptionCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFF231F32) else Color(0xFF171522)
+            containerColor = if (isSelected) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.6.dp else 1.dp,
-            color = if (isSelected) accentColor else Color(0xFF282538)
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) accentColor else VirtueLuxury.GlassBorder
         )
     ) {
         Row(
@@ -1897,7 +1925,7 @@ private fun EquipmentOptionCard(
                     modifier = Modifier
                         .size(40.dp)
                         .background(
-                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else Color(0xFF221F30),
+                            color = if (isSelected) accentColor.copy(alpha = 0.22f) else VirtueLuxury.ElevatedSurface,
                             shape = RoundedCornerShape(12.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -1905,7 +1933,7 @@ private fun EquipmentOptionCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = if (isSelected) accentColor else Color(0xFF8E8AA7),
+                        tint = if (isSelected) accentColor else VirtueLuxury.StoneMuted,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1915,12 +1943,12 @@ private fun EquipmentOptionCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = VirtueLuxury.AlabasterText
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF8E8AA7)
+                        color = VirtueLuxury.StoneMuted
                     )
                 }
             }
@@ -1935,7 +1963,7 @@ private fun EquipmentOptionCard(
 @Composable
 private fun SelectionCheckCircle(
     isSelected: Boolean,
-    accentColor: Color = Color(0xFFA78BFA)
+    accentColor: Color = VirtueLuxury.Hearth
 ) {
     Box(
         modifier = Modifier
@@ -1944,7 +1972,7 @@ private fun SelectionCheckCircle(
             .background(if (isSelected) accentColor else Color.Transparent)
             .border(
                 width = 1.5.dp,
-                color = if (isSelected) accentColor else Color(0xFF433E58),
+                color = if (isSelected) accentColor else VirtueLuxury.GlassBorderStrong,
                 shape = CircleShape
             ),
         contentAlignment = Alignment.Center
@@ -1953,7 +1981,7 @@ private fun SelectionCheckCircle(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = "Selected",
-                tint = Color(0xFF130E1E),
+                tint = VirtueLuxury.OnHearth,
                 modifier = Modifier.size(15.dp)
             )
         }
@@ -1973,11 +2001,11 @@ private fun StatCard(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) Color(0xFF142824) else Color(0xFF171522)
+            containerColor = if (isHighlighted) VirtueLuxury.SageContainer else VirtueLuxury.SmokedCard
         ),
         border = BorderStroke(
             width = if (isHighlighted) 1.4.dp else 1.dp,
-            color = if (isHighlighted) Color(0xFF00DC82).copy(alpha = 0.6f) else Color(0xFF282538)
+            color = if (isHighlighted) VirtueLuxury.BotanicalSage.copy(alpha = 0.6f) else VirtueLuxury.GlassBorder
         )
     ) {
         Column(
@@ -1992,7 +2020,7 @@ private fun StatCard(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = if (isCompactWidth) 9.sp else 10.sp,
-                color = if (isHighlighted) Color(0xFF00DC82) else Color(0xFF9E98B5),
+                color = if (isHighlighted) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2000,7 +2028,7 @@ private fun StatCard(
                 text = value,
                 style = if (isCompactWidth) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isHighlighted) Color(0xFF00DC82) else Color.White,
+                color = if (isHighlighted) VirtueLuxury.BotanicalSage else VirtueLuxury.AlabasterText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2008,7 +2036,7 @@ private fun StatCard(
                 text = unit,
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = if (isCompactWidth) 9.sp else 10.sp,
-                color = Color(0xFF9E98B5),
+                color = VirtueLuxury.PewterSubtle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2041,7 +2069,7 @@ private fun MacroItem(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFD0C9E8),
+                color = VirtueLuxury.AlabasterText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -2050,7 +2078,7 @@ private fun MacroItem(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
+            color = VirtueLuxury.AlabasterText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -2058,7 +2086,7 @@ private fun MacroItem(
             text = sublabel,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
-            color = Color(0xFF8E8AA7),
+            color = VirtueLuxury.StoneMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -2,6 +2,7 @@ package com.virtue.habittracker.domain.service
 
 import com.virtue.habittracker.domain.model.program.ProgramActivityStatus
 import com.virtue.habittracker.domain.model.program.ProgramCatalog
+import com.virtue.habittracker.domain.model.program.ProgramCategory
 import com.virtue.habittracker.domain.model.program.ProgramEquipment
 import com.virtue.habittracker.domain.model.program.ProgramPreferences
 import com.virtue.habittracker.domain.model.program.ProgramTemplate
@@ -19,9 +20,12 @@ class ProgramPersonalizationEngine {
         createdAtMillis: Long = 0L
     ): List<ScheduledProgramActivity> {
         val availableMinutes = preferences.availableMinutesPerDay.coerceIn(5, 90)
-        // Physically demanding work already adds load; preserve recovery by capping planned sessions.
+        // Physically demanding load caps recovery ONLY for physical fitness protocols, never for
+        // daily cognitive, sleep, mindfulness, grooming, or skincare curricula.
         val requestedDays = preferences.availableDaysPerWeek.coerceIn(1, 7)
-        val daysPerWeek = if (preferences.workActivityLevel == WorkActivityLevel.PHYSICALLY_ACTIVE) {
+        val shouldCapPhysicalRecovery = template.category == ProgramCategory.FITNESS &&
+            preferences.workActivityLevel == WorkActivityLevel.PHYSICALLY_ACTIVE
+        val daysPerWeek = if (shouldCapPhysicalRecovery) {
             minOf(requestedDays, 4)
         } else {
             requestedDays

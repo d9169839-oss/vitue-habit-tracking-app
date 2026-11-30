@@ -45,7 +45,7 @@ class ProgramPersonalizationEngineTest {
     }
 
     @Test
-    fun physicallyActiveWorkAddsRecoveryByLimitingPlannedDays() {
+    fun physicallyActiveWorkAddsRecoveryByLimitingPlannedDaysForFitnessOnly() {
         val template = ProgramCatalog.find("movement-30")!!
         val schedule = engine.buildSchedule(
             template, "active-work", 20_000L,
@@ -56,6 +56,33 @@ class ProgramPersonalizationEngineTest {
             )
         )
         assertEquals(4, schedule.take(7).count { it.estimatedMinutes > 0 })
+    }
+
+    @Test
+    fun nonFitnessProgramsHonorRequestedDaysEvenWhenPhysicallyActive() {
+        val nonFitness = ProgramCatalog.all.filter {
+            it.category != com.virtue.habittracker.domain.model.program.ProgramCategory.FITNESS
+        }
+        assertTrue(nonFitness.isNotEmpty())
+        nonFitness.forEach { template ->
+            listOf(5, 6, 7).forEach { requestedDays ->
+                val schedule = engine.buildSchedule(
+                    template = template,
+                    enrollmentId = "non-fitness-${template.id}-$requestedDays",
+                    startEpochDay = 20_000L,
+                    preferences = ProgramPreferences(
+                        availableMinutesPerDay = 20,
+                        availableDaysPerWeek = requestedDays,
+                        workActivityLevel = WorkActivityLevel.PHYSICALLY_ACTIVE
+                    )
+                )
+                assertEquals(
+                    "Program ${template.id} should honor $requestedDays days/wk without fitness capping",
+                    requestedDays,
+                    schedule.take(7).count { it.estimatedMinutes > 0 }
+                )
+            }
+        }
     }
 
     @Test

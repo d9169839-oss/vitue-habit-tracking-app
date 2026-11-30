@@ -11,7 +11,7 @@ class SignInUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(email: String, password: String): AuthOutcome {
         val normalizedEmail = email.trim()
-        if (normalizedEmail.isBlank() || !normalizedEmail.contains('@')) {
+        if (!EmailValidator.isValid(normalizedEmail)) {
             return AuthOutcome.Failure("Enter a valid email address.")
         }
         if (password.isBlank()) {

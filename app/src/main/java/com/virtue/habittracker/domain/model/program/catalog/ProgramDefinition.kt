@@ -209,21 +209,21 @@ internal fun buildMetabolicDiagnosticSummary(
                 valueText = "${profile.proteinGrams}g",
                 sublabel = "$proteinPct% · $proteinKcal kcal",
                 weight = proteinKcal.toFloat().coerceAtLeast(1f),
-                colorHex = 0xFFA78BFAL
+                colorHex = 0xFFE0A97EL
             ),
             DiagnosticSegmentSpec(
                 label = "Carbs",
                 valueText = "${profile.carbsGrams}g",
                 sublabel = "$carbsPct% · $carbsKcal kcal",
                 weight = carbsKcal.toFloat().coerceAtLeast(1f),
-                colorHex = 0xFF38BDF8L
+                colorHex = 0xFF86BC97L
             ),
             DiagnosticSegmentSpec(
                 label = "Fats",
                 valueText = "${profile.fatGrams}g",
                 sublabel = "$fatPct% · $fatKcal kcal",
                 weight = fatKcal.toFloat().coerceAtLeast(1f),
-                colorHex = 0xFFFBBF24L
+                colorHex = 0xFF8FB3BFL
             )
         ),
         prescriptionTitle = prescriptionTitle,

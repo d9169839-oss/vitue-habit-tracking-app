@@ -11,16 +11,39 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isOptionalString(field, maxLen) {
+    function isOptionalHttpsUrl(field, maxLen) {
       return !(field in request.resource.data)
         || request.resource.data[field] == null
-        || (request.resource.data[field] is string && request.resource.data[field].size() <= maxLen);
+        || (
+          request.resource.data[field] is string
+          && request.resource.data[field].size() <= maxLen
+          && request.resource.data[field].matches('^https://.*')
+        );
     }
 
     function isOptionalInt(field) {
       return !(field in request.resource.data)
         || request.resource.data[field] == null
         || request.resource.data[field] is int;
+    }
+
+    function isOptionalBoundedInt(field, minVal, maxVal) {
+      return !(field in request.resource.data)
+        || request.resource.data[field] == null
+        || (
+          request.resource.data[field] is int
+          && request.resource.data[field] >= minVal
+          && request.resource.data[field] <= maxVal
+        );
+    }
+
+    function isOptionalBoundedList(field, maxSize) {
+      return !(field in request.resource.data)
+        || request.resource.data[field] == null
+        || (
+          request.resource.data[field] is list
+          && request.resource.data[field].size() <= maxSize
+        );
     }
 
     // Every account can read and write only its own profile and nested habit data.
@@ -36,9 +59,11 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 120
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 254
-        && isOptionalString('photoUrl', 1024)
+        && isOptionalHttpsUrl('photoUrl', 1024)
         && request.resource.data.createdAtMillis is int
-        && request.resource.data.updatedAtMillis is int;
+        && request.resource.data.createdAtMillis >= 0
+        && request.resource.data.updatedAtMillis is int
+        && request.resource.data.updatedAtMillis >= 0;
       allow delete: if isOwner(userId);
 
       match /habits/{habitId} {
@@ -57,7 +82,8 @@ service cloud.firestore {
           && request.resource.data.description.size() <= 2000
           && request.resource.data.createdEpochDay is int
           && isOptionalInt('inactiveFromEpochDay')
-          && request.resource.data.updatedAtMillis is int;
+          && request.resource.data.updatedAtMillis is int
+          && request.resource.data.updatedAtMillis >= 0;
         allow delete: if isOwner(userId);
       }
 
@@ -72,6 +98,7 @@ service cloud.firestore {
           && request.resource.data.habitId.size() <= 128
           && request.resource.data.epochDay is int
           && request.resource.data.updatedAtMillis is int
+          && request.resource.data.updatedAtMillis >= 0
           && (
             request.resource.data.deleted == true
             || (
@@ -95,7 +122,13 @@ service cloud.firestore {
             'completedDayIndices', 'skippedDayIndices', 'lastCompletedDayIndex'
           ])
           && request.resource.data.id == enrollmentId
+          && request.resource.data.id.size() > 0
+          && request.resource.data.id.size() <= 128
           && request.resource.data.updatedAtMillis is int
+          && request.resource.data.updatedAtMillis >= 0
+          && isOptionalBoundedList('completedDayIndices', 90)
+          && isOptionalBoundedList('skippedDayIndices', 90)
+          && isOptionalBoundedInt('lastCompletedDayIndex', 0, 90)
           && (
             request.resource.data.deleted == true
             || (
@@ -103,6 +136,7 @@ service cloud.firestore {
               && request.resource.data.templateId.size() > 0
               && request.resource.data.templateId.size() <= 128
               && request.resource.data.templateVersion is int
+              && request.resource.data.templateVersion >= 1
               && request.resource.data.titleSnapshot is string
               && request.resource.data.titleSnapshot.size() > 0
               && request.resource.data.titleSnapshot.size() <= 160
@@ -119,8 +153,10 @@ service cloud.firestore {
               && request.resource.data.experience in ['BEGINNER', 'SOME_EXPERIENCE', 'EXPERIENCED']
               && request.resource.data.workActivityLevel in ['MOSTLY_SEATED', 'MIXED', 'PHYSICALLY_ACTIVE']
               && request.resource.data.equipment in ['NONE', 'HOME_BASIC', 'GYM']
-              && request.resource.data.isPremium is bool
+              // Client writes cannot self-grant premium entitlements.
+              && request.resource.data.isPremium == false
               && request.resource.data.createdAtMillis is int
+              && request.resource.data.createdAtMillis >= 0
             )
           );
         allow delete: if isOwner(userId);
@@ -135,7 +171,10 @@ service cloud.firestore {
             'updatedAtMillis', 'deleted'
           ])
           && request.resource.data.id == activityId
+          && request.resource.data.id.size() > 0
+          && request.resource.data.id.size() <= 128
           && request.resource.data.updatedAtMillis is int
+          && request.resource.data.updatedAtMillis >= 0
           && (
             request.resource.data.deleted == true
             || (
@@ -170,14 +209,23 @@ service cloud.firestore {
             'dateKey', 'completedCount', 'totalCount', 'updatedAtMillis'
           ])
           && request.resource.data.dateKey == dateKey
+          && request.resource.data.dateKey.size() > 0
           && request.resource.data.dateKey.size() <= 32
           && request.resource.data.completedCount is int
           && request.resource.data.completedCount >= 0
+          && request.resource.data.completedCount <= 500
           && request.resource.data.totalCount is int
           && request.resource.data.totalCount >= 0
-          && request.resource.data.updatedAtMillis is int;
+          && request.resource.data.totalCount <= 500
+          && request.resource.data.updatedAtMillis is int
+          && request.resource.data.updatedAtMillis >= 0;
         allow delete: if isOwner(userId);
       }
+    }
+
+    // Explicit default-deny fallback for all unmatched paths.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

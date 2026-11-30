@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object GratitudeEmotionalResilienceProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFF472B6L
+    override val accentHex: Long = 0xFFE5AE8CL
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "Behavioral Activation",
@@ -190,21 +190,21 @@ object GratitudeEmotionalResilienceProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "3 Good Things + agency",
                     weight = 40f,
-                    colorHex = 0xFFF472B6L
+                    colorHex = 0xFFE5AE8CL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Compassion",
                     valueText = "35%",
                     sublabel = "Inner-critic reframing",
                     weight = 35f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Connection",
                     valueText = "25%",
                     sublabel = "Savoring & gratitude notes",
                     weight = 25f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "YOUR DAILY REFLECTION ANCHOR",

@@ -5,14 +5,19 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
 
-    <!-- Status bar notification icon: clean white ring and leaf -->
+    <!-- Crisp status bar notification mark: open precision ring + Ascendant V + Zenith star -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.8"
-        android:pathData="M 12,2 A 10,10 0 1,1 11.9,2" />
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M 15.6,3.4 A 9.3,9.3 0 1,1 8.4,3.4" />
 
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M 12,6 C 8,9 8,15 12,18 C 16,15 16,9 12,6 Z" />
+        android:pathData="M 6.4,7.6 L 9.0,7.6 L 12.0,14.3 L 15.0,7.6 L 17.6,7.6 C 16.0,11.6 14.1,15.3 12.0,18.2 C 9.9,15.3 8.0,11.6 6.4,7.6 Z" />
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 12.0,1.4 Q 12.5,3.0 13.8,3.6 Q 12.5,4.2 12.0,5.8 Q 11.5,4.2 10.2,3.6 Q 11.5,3.0 12.0,1.4 Z" />
 </vector>

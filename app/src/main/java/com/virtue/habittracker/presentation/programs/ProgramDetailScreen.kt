@@ -54,9 +54,10 @@ import androidx.compose.ui.unit.sp
 import com.virtue.habittracker.domain.model.program.ProgramCatalog
 import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.catalog.BuildLeanMuscleProgram
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 
 /**
- * Luxury modal syllabus & daily curriculum preview for a catalogue program.
+ * Quiet-Luxury modal syllabus & daily curriculum preview for a catalogue program.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -75,9 +76,9 @@ internal fun ProgramDetailScreen(
     ModalBottomSheet(
         onDismissRequest = onBack,
         sheetState = sheetState,
-        containerColor = Color(0xFF151320),
-        contentColor = Color.White,
-        scrimColor = Color(0xCC000000),
+        containerColor = VirtueLuxury.SmokedSurface,
+        contentColor = VirtueLuxury.AlabasterText,
+        scrimColor = Color(0xD9000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -93,7 +94,7 @@ internal fun ProgramDetailScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero Artwork Banner with Gradient Overlay & Free Badge
+                // Hero Artwork Banner with Gradient Overlay & Complimentary Badge
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -113,7 +114,7 @@ internal fun ProgramDetailScreen(
                                 Brush.verticalGradient(
                                     colors = listOf(
                                         Color(0x33000000),
-                                        Color(0xDD151320)
+                                        VirtueLuxury.SmokedSurface.copy(alpha = 0.90f)
                                     )
                                 )
                             )
@@ -128,7 +129,7 @@ internal fun ProgramDetailScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xCC181526),
+                            color = VirtueLuxury.ForestNight.copy(alpha = 0.82f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
                         ) {
                             Text(
@@ -136,15 +137,15 @@ internal fun ProgramDetailScreen(
                                 color = accentColor,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.8.sp,
+                                letterSpacing = 0.9.sp,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xE60D3325),
-                            border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.5f))
+                            color = VirtueLuxury.SageContainer.copy(alpha = 0.92f),
+                            border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.5f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -154,12 +155,12 @@ internal fun ProgramDetailScreen(
                                 Icon(
                                     imageVector = Icons.Filled.VerifiedUser,
                                     contentDescription = null,
-                                    tint = Color(0xFF00DC82),
+                                    tint = VirtueLuxury.BotanicalSage,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = "100% FREE",
-                                    color = Color(0xFF00DC82),
+                                    text = "COMPLIMENTARY",
+                                    color = VirtueLuxury.BotanicalSage,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.sp
@@ -172,13 +173,12 @@ internal fun ProgramDetailScreen(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = template.title,
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
+                            color = VirtueLuxury.AlabasterText
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -187,14 +187,14 @@ internal fun ProgramDetailScreen(
                             definition.highlightTags.forEach { tag ->
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = Color(0xCC231F35),
+                                    color = VirtueLuxury.ForestNight.copy(alpha = 0.78f),
                                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
                                 ) {
                                     Text(
                                         text = tag,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFE0D9FF),
+                                        color = VirtueLuxury.AlabasterText,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                     )
                                 }
@@ -206,7 +206,7 @@ internal fun ProgramDetailScreen(
                 Text(
                     text = template.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFB5AFC7),
+                    color = VirtueLuxury.StoneMuted,
                     lineHeight = 20.sp
                 )
 
@@ -239,8 +239,8 @@ internal fun ProgramDetailScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1829)),
-                    border = BorderStroke(1.dp, Color(0xFF2E2942))
+                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -294,7 +294,7 @@ internal fun ProgramDetailScreen(
                                         Text(
                                             text = "Phase ${phase.number}: ${phase.title}",
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White,
+                                            color = VirtueLuxury.AlabasterText,
                                             style = MaterialTheme.typography.titleSmall
                                         )
                                         Text(
@@ -306,13 +306,13 @@ internal fun ProgramDetailScreen(
                                     }
                                     Text(
                                         text = phase.activityTitle,
-                                        color = Color(0xFFD5CFE8),
+                                        color = VirtueLuxury.HearthGlow,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
                                         text = phase.instructions,
-                                        color = Color(0xFF9E98B5),
+                                        color = VirtueLuxury.StoneMuted,
                                         style = MaterialTheme.typography.bodySmall,
                                         lineHeight = 18.sp
                                     )
@@ -326,8 +326,8 @@ internal fun ProgramDetailScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1829)),
-                    border = BorderStroke(1.dp, Color(0xFF2E2942))
+                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -340,12 +340,12 @@ internal fun ProgramDetailScreen(
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = Color(0xFF00DC82),
+                                tint = VirtueLuxury.BotanicalSage,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "7 ROTATING DAILY CURRICULUM MODULES",
-                                color = Color(0xFF00DC82),
+                                color = VirtueLuxury.BotanicalSage,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.9.sp
@@ -370,12 +370,12 @@ internal fun ProgramDetailScreen(
                                         text = "Session ${index + 1}: ${module.titleSuffix}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = VirtueLuxury.AlabasterText
                                     )
                                     Text(
                                         text = module.focusNote,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF9E98B5),
+                                        color = VirtueLuxury.StoneMuted,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -389,8 +389,8 @@ internal fun ProgramDetailScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF181624)),
-                    border = BorderStroke(1.dp, Color(0xFF29253B))
+                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.InputSurface),
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -400,11 +400,11 @@ internal fun ProgramDetailScreen(
                             text = "Clinical & Safety Guidance",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFD5CFE8)
+                            color = VirtueLuxury.HearthGlow
                         )
                         Text(
                             text = template.safetyNote,
-                            color = Color(0xFF9E98B5),
+                            color = VirtueLuxury.StoneMuted,
                             style = MaterialTheme.typography.bodySmall,
                             lineHeight = 17.sp
                         )
@@ -413,13 +413,13 @@ internal fun ProgramDetailScreen(
                 Spacer(Modifier.height(4.dp))
             }
 
-            HorizontalDivider(color = Color(0xFF262338))
+            HorizontalDivider(color = VirtueLuxury.GlassBorder)
 
             // Fixed Bottom CTA Action Bar
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF151320))
+                    .background(VirtueLuxury.SmokedSurface)
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -430,8 +430,8 @@ internal fun ProgramDetailScreen(
                         .height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isEnrolled) Color(0xFF00DC82) else accentColor,
-                        contentColor = if (isEnrolled) Color(0xFF042416) else Color(0xFF140E21)
+                        containerColor = if (isEnrolled) VirtueLuxury.BotanicalSage else accentColor,
+                        contentColor = if (isEnrolled) VirtueLuxury.OnBotanicalSage else VirtueLuxury.OnHearth
                     )
                 ) {
                     Row(
@@ -439,7 +439,7 @@ internal fun ProgramDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = if (isEnrolled) "Open Your Active Program" else "Personalize Free Program",
+                            text = if (isEnrolled) "Open Your Active Protocol" else "Personalize Protocol",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp
                         )
@@ -465,8 +465,8 @@ private fun DetailPill(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1829)),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.3f))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
@@ -486,7 +486,7 @@ private fun DetailPill(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = VirtueLuxury.AlabasterText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

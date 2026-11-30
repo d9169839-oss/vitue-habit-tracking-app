@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object DopamineDetoxImpulseProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFF2DD4BFL
+    override val accentHex: Long = 0xFF6FAFA6L
     override val isRecommended: Boolean = true
     override val highlightTags: List<String> = listOf(
         "Dopamine Baseline Reset",
@@ -196,21 +196,21 @@ object DopamineDetoxImpulseProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "One-Sec pause & grayscale",
                     weight = 40f,
-                    colorHex = 0xFF2DD4BFL
+                    colorHex = 0xFF6FAFA6L
                 ),
                 DiagnosticSegmentSpec(
                     label = "Urge Surfing",
                     valueText = "30%",
                     sublabel = "90s MBRP craving waves",
                     weight = 30f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Tonic Reset",
                     valueText = "30%",
                     sublabel = "Morning fast & boredom walk",
                     weight = 30f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFF8FB3BFL
                 )
             ),
             prescriptionTitle = "PRIMARY COMPULSION INTERRUPT",

@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -35,6 +37,8 @@ import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,42 +47,56 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.virtue.habittracker.BuildConfig
+import com.virtue.habittracker.domain.repository.AccountReauthMethod
+import com.virtue.habittracker.domain.repository.DeleteReauthCredential
 import com.virtue.habittracker.presentation.auth.AuthStateViewModel
 import com.virtue.habittracker.presentation.auth.AuthViewModel
+import com.virtue.habittracker.presentation.auth.GoogleCredentialClient
 import com.virtue.habittracker.presentation.auth.SessionState
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import com.virtue.habittracker.reminders.HabitReminderScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileTab(
     modifier: Modifier,
     visible: Boolean,
     onSignOut: () -> Unit,
+    onAccountDeleted: () -> Unit = onSignOut,
     onOpenHistory: () -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     onOpenOnboardingTour: () -> Unit = {},
@@ -94,13 +112,20 @@ fun ProfileTab(
 
     val reminderScheduler = remember(context) { HabitReminderScheduler(context.applicationContext) }
     var remindersEnabled by remember { mutableStateOf(reminderScheduler.isRemindersEnabled()) }
+    var dailyMotivationEnabled by remember { mutableStateOf(reminderScheduler.isDailyMotivationEnabled()) }
     var reminderHour by remember { mutableIntStateOf(reminderScheduler.getReminderTime().hour) }
+    var reminderMinute by remember { mutableIntStateOf(reminderScheduler.getReminderTime().minute) }
+    var testNotificationFeedback by remember { mutableStateOf<String?>(null) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         remindersEnabled = granted
         reminderScheduler.setRemindersEnabled(granted)
+        if (granted) {
+            reminderScheduler.triggerImmediateReminderNow()
+            testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
+        }
     }
 
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -108,63 +133,63 @@ fun ProfileTab(
     var showReminderSettingsDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
 
+    val initials = remember(displayName) {
+        displayName
+            .split(" ")
+            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+            .take(2)
+            .joinToString("")
+    }
+
     Column(
         modifier = modifier
             .offset(x = if (visible) 0.dp else 10_000.dp)
-            .background(Color(0xFF12111A))
+            .background(VirtueLuxury.ForestNight)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Header
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = Color(0xFF28203E),
-                border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.4f))
-            ) {
-                Text(
-                    text = "ACCOUNT & SYNC",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFC4B5FD),
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                )
-            }
+        // Editorial Header
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "MEMBER SANCTUARY & SYNC",
+                style = MaterialTheme.typography.labelSmall,
+                color = VirtueLuxury.Hearth,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.8.sp
+            )
             Text(
                 text = "Your Profile",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = VirtueLuxury.AlabasterText
             )
             Text(
-                text = "Keep showing up for yourself. Every day counts.",
+                text = "Quiet discipline, preserved seamlessly across your devices.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF9E98B3)
+                color = VirtueLuxury.StoneMuted
             )
         }
 
-        // Glowing User Identity Hero Card
+        // Brushed Champagne Gold Monogram Identity Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.35f))
+            border = BorderStroke(
+                1.dp,
+                Brush.verticalGradient(
+                    colors = listOf(
+                        VirtueLuxury.HearthGlow.copy(alpha = 0.40f),
+                        VirtueLuxury.GlassBorder
+                    )
+                )
+            )
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF393344),
-                                Color(0xFF2B253A),
-                                Color(0xFF1E1C2A)
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(900f, 900f)
-                        ),
+                        brush = VirtueLuxury.HeroCardGradient,
                         shape = RoundedCornerShape(24.dp)
                     )
                     .padding(20.dp),
@@ -176,40 +201,51 @@ fun ProfileTab(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(60.dp)
+                            .size(62.dp)
                             .background(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        Color(0xFFA78BFA).copy(alpha = 0.45f),
-                                        Color(0xFF2E2448)
+                                        VirtueLuxury.RewardGold.copy(alpha = 0.30f),
+                                        VirtueLuxury.RewardContainer
                                     )
                                 ),
                                 shape = CircleShape
-                            ),
+                            )
+                            .border(1.dp, VirtueLuxury.RewardGold.copy(alpha = 0.52f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "User profile avatar",
-                            tint = Color(0xFFF8F5FF),
-                            modifier = Modifier.size(30.dp)
-                        )
+                        if (initials.isNotBlank() && displayName != "Virtue Member") {
+                            Text(
+                                text = initials,
+                                fontFamily = VirtueLuxury.EditorialSerif,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.RewardGoldBright,
+                                letterSpacing = 1.2.sp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = "User profile avatar",
+                                tint = VirtueLuxury.RewardGoldBright,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
                             text = displayName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = VirtueLuxury.AlabasterText
                         )
                         Text(
                             text = email,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFC4B5FD)
+                            color = VirtueLuxury.HearthGlow
                         )
                     }
                 }
@@ -217,8 +253,8 @@ fun ProfileTab(
                 // Cloud Sync Status Pill
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF0D3325),
-                    border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.45f))
+                    color = VirtueLuxury.SageContainer,
+                    border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.42f))
                 ) {
                     Row(
                         modifier = Modifier
@@ -230,14 +266,15 @@ fun ProfileTab(
                         Icon(
                             imageVector = Icons.Filled.CloudDone,
                             contentDescription = "Cloud sync active",
-                            tint = Color(0xFF00DC82),
+                            tint = VirtueLuxury.BotanicalSage,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Offline-first Room cache & Cloud sync active",
+                            text = "Offline-first Room vault & private Cloud sync active",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFB8F7DF),
-                            fontWeight = FontWeight.SemiBold
+                            color = Color(0xFFC8EAD7),
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.2.sp
                         )
                     }
                 }
@@ -246,62 +283,67 @@ fun ProfileTab(
 
         // Quick Workspace Shortcuts
         Text(
-            text = "QUICK ACCESS & SETTINGS",
+            text = "CONCIERGE & PREFERENCES",
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF9E98B3),
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
+            color = VirtueLuxury.Hearth,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.5.sp
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.AutoAwesome,
-            iconTint = Color(0xFFA78BFA),
+            iconTint = VirtueLuxury.Hearth,
             title = "Interactive App Tour & Guide",
-            subtitle = "Replay how to add habits, calibrate programs & track history",
+            subtitle = "Revisit daily rituals, bespoke blueprints & telemetry",
             onClick = onOpenOnboardingTour
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.Insights,
-            iconTint = Color(0xFF00DC82),
-            title = "Habit History & Archived Habits",
-            subtitle = "Inspect consistency charts or restore archived habits",
+            iconTint = VirtueLuxury.BotanicalSage,
+            title = "Ritual Ledger & Archived Habits",
+            subtitle = "Inspect weekly cadence charts or restore archived rituals",
             onClick = onOpenHistory
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.FitnessCenter,
-            iconTint = Color(0xFFC4B5FD),
-            title = "Guided Fitness & Growth Programs",
-            subtitle = "Calibrate your schedule and daily training load",
+            iconTint = VirtueLuxury.HearthGlow,
+            title = "12 Guided Mastery Blueprints",
+            subtitle = "Strength, Skincare, Executive Grooming & Circadian Sleep",
             onClick = onOpenPrograms
         )
 
         val reminderLabel = if (!remindersEnabled) {
-            "Off • Tap to configure daily reminders"
+            "Off • Tap to enable daily motivation & ritual reminders"
         } else {
-            val formattedHour = when (reminderHour) {
-                0 -> "12:00 AM"
-                in 1..11 -> "$reminderHour:00 AM"
-                12 -> "12:00 PM"
-                else -> "${reminderHour - 12}:00 PM"
+            val minuteStr = reminderMinute.toString().padStart(2, '0')
+            val formattedTime = when (reminderHour) {
+                0 -> "12:$minuteStr AM"
+                in 1..11 -> "$reminderHour:$minuteStr AM"
+                12 -> "12:$minuteStr PM"
+                else -> "${reminderHour - 12}:$minuteStr PM"
             }
-            "Active at $formattedHour • Tap to change"
+            val boostText = if (dailyMotivationEnabled) " + 9 AM & 2 PM boosts" else ""
+            "Active at $formattedTime$boostText • Tap to customize or test"
         }
 
         ProfileFeatureRow(
             icon = Icons.Filled.NotificationsActive,
-            iconTint = Color(0xFFFBBF24),
-            title = "Daily Smart Reminders",
+            iconTint = Color(0xFFD19A52),
+            title = "Daily Motivation & Ritual Reminders",
             subtitle = reminderLabel,
-            onClick = { showReminderSettingsDialog = true }
+            onClick = {
+                testNotificationFeedback = null
+                showReminderSettingsDialog = true
+            }
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.Policy,
-            iconTint = Color(0xFF60A5FA),
+            iconTint = Color(0xFF8CA8B8),
             title = "Privacy Policy & Health Disclaimer",
-            subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • Data safety & medical notice",
+            subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • Data safety & clinical notice",
             onClick = { showPrivacyDialog = true }
         )
 
@@ -309,13 +351,13 @@ fun ProfileTab(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF381418)),
-                border = BorderStroke(1.dp, Color(0xFFFF5252).copy(alpha = 0.5f))
+                colors = CardDefaults.cardColors(containerColor = VirtueLuxury.TerracottaContainer),
+                border = BorderStroke(1.dp, VirtueLuxury.TerracottaError.copy(alpha = 0.5f))
             ) {
                 Text(
                     text = errorMsg,
                     modifier = Modifier.padding(14.dp),
-                    color = Color(0xFFFFB4AB),
+                    color = Color(0xFFF3C3BE),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -335,10 +377,10 @@ fun ProfileTab(
                 .height(52.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF28203E),
-                contentColor = Color(0xFFC4B5FD)
+                containerColor = VirtueLuxury.SmokedCard,
+                contentColor = VirtueLuxury.HearthGlow
             ),
-            border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.45f))
+            border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -346,7 +388,7 @@ fun ProfileTab(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("Sign out of Virtue", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("Sign out of Virtue", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
 
         // Delete Account Button (Google Play Account Deletion Policy compliance)
@@ -361,10 +403,10 @@ fun ProfileTab(
                 .height(52.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color(0xFF241217),
-                contentColor = Color(0xFFFF5252)
+                containerColor = VirtueLuxury.TerracottaContainer.copy(alpha = 0.65f),
+                contentColor = VirtueLuxury.TerracottaError
             ),
-            border = BorderStroke(1.dp, Color(0xFFFF5252).copy(alpha = 0.45f))
+            border = BorderStroke(1.dp, VirtueLuxury.TerracottaError.copy(alpha = 0.42f))
         ) {
             Icon(
                 imageVector = Icons.Filled.DeleteForever,
@@ -374,7 +416,7 @@ fun ProfileTab(
             Spacer(Modifier.width(8.dp))
             Text(
                 if (authState.isLoading) "Deleting account..." else "Delete Account Permanently",
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             )
         }
@@ -382,98 +424,380 @@ fun ProfileTab(
         Spacer(Modifier.height(12.dp))
     }
 
+    val isOnline = rememberInternetConnectivity()
+
     if (showSignOutDialog) {
+        var pendingSyncCount by remember(showSignOutDialog) { mutableIntStateOf(0) }
+        var signOutError by remember(showSignOutDialog) { mutableStateOf<String?>(null) }
+        var showForceDiscardOption by remember(showSignOutDialog) { mutableStateOf(false) }
+
+        LaunchedEffect(showSignOutDialog) {
+            pendingSyncCount = authViewModel.pendingSyncCount()
+            if (!isOnline && pendingSyncCount > 0) {
+                showForceDiscardOption = true
+            }
+        }
+
+        val hasUnsyncedWhileOffline = !isOnline && pendingSyncCount > 0
+
         AlertDialog(
-            onDismissRequest = { showSignOutDialog = false },
-            containerColor = Color(0xFF1E1C2A),
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFF9E98B3),
-            title = { Text("Sign out?", fontWeight = FontWeight.Bold) },
+            onDismissRequest = {
+                if (!authState.isLoading) {
+                    authViewModel.clearMessages()
+                    showSignOutDialog = false
+                }
+            },
+            containerColor = VirtueLuxury.SmokedCard,
+            titleContentColor = VirtueLuxury.AlabasterText,
+            textContentColor = VirtueLuxury.StoneMuted,
+            title = {
+                Text(
+                    if (hasUnsyncedWhileOffline || showForceDiscardOption) "Unsynced Local Changes" else "Sign out?",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            },
             text = {
-                Text("Any pending changes will be synced and your habits remain safely backed up in your account.")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        when {
+                            hasUnsyncedWhileOffline ->
+                                "You have $pendingSyncCount unsynced change(s) and are currently offline. Signing out now will permanently discard those changes on this device. Reconnect first to back them up safely."
+                            pendingSyncCount > 0 ->
+                                "You have $pendingSyncCount pending change(s). Virtue will sync them to your private cloud before signing out."
+                            else ->
+                                "All your rituals and blueprints are backed up in your private vault."
+                        }
+                    )
+
+                    signOutError?.let { errorMsg ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = VirtueLuxury.TerracottaContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.TerracottaError.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "$errorMsg Reconnect to retry, or choose Discard & Sign Out.",
+                                modifier = Modifier.padding(12.dp),
+                                color = Color(0xFFF3C3BE),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutDialog = false
-                        onSignOut()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFF5252),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text("Sign out", fontWeight = FontWeight.Bold)
+                if (hasUnsyncedWhileOffline || showForceDiscardOption) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isOnline && signOutError != null) {
+                            TextButton(
+                                enabled = !authState.isLoading,
+                                onClick = {
+                                    signOutError = null
+                                    authViewModel.signOut(
+                                        forceDiscardUnsynced = false,
+                                        onComplete = {
+                                            showSignOutDialog = false
+                                            onSignOut()
+                                        },
+                                        onUnsyncedFailure = { count, _, msg ->
+                                            pendingSyncCount = count
+                                            signOutError = msg
+                                            showForceDiscardOption = true
+                                        }
+                                    )
+                                }
+                            ) {
+                                Text("Retry Sync", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Button(
+                            enabled = !authState.isLoading,
+                            onClick = {
+                                authViewModel.signOut(
+                                    forceDiscardUnsynced = true,
+                                    onComplete = {
+                                        showSignOutDialog = false
+                                        onSignOut()
+                                    }
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VirtueLuxury.TerracottaError,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                if (authState.isLoading) "Signing out..." else "Discard & Sign Out",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                } else {
+                    Button(
+                        enabled = !authState.isLoading,
+                        onClick = {
+                            signOutError = null
+                            authViewModel.signOut(
+                                forceDiscardUnsynced = false,
+                                onComplete = {
+                                    showSignOutDialog = false
+                                    onSignOut()
+                                },
+                                onUnsyncedFailure = { count, _, msg ->
+                                    pendingSyncCount = count
+                                    signOutError = msg
+                                    showForceDiscardOption = true
+                                }
+                            )
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VirtueLuxury.Hearth,
+                            contentColor = VirtueLuxury.OnHearth
+                        )
+                    ) {
+                        Text(
+                            if (authState.isLoading) "Syncing..." else "Sign out",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSignOutDialog = false }) {
-                    Text("Cancel", color = Color(0xFFC4B5FD))
+                TextButton(
+                    enabled = !authState.isLoading,
+                    onClick = {
+                        authViewModel.clearMessages()
+                        showSignOutDialog = false
+                    }
+                ) {
+                    Text("Cancel", color = VirtueLuxury.StoneMuted)
                 }
             }
         )
     }
 
     if (showDeleteAccountDialog) {
+        val coroutineScope = rememberCoroutineScope()
+        val googleCredentialClient = remember(context) { GoogleCredentialClient(context) }
+        val reauthMethod = remember(showDeleteAccountDialog) { authViewModel.requiredDeleteReauthMethod() }
+        var confirmPassword by remember(showDeleteAccountDialog) { mutableStateOf("") }
+        var showConfirmPassword by remember(showDeleteAccountDialog) { mutableStateOf(false) }
+        var isVerifyingGoogle by remember(showDeleteAccountDialog) { mutableStateOf(false) }
+        var localDialogError by remember(showDeleteAccountDialog) { mutableStateOf<String?>(null) }
+
+        val isBusy = authState.isLoading || isVerifyingGoogle
+        val displayedError = localDialogError ?: authState.errorMessage
+
         AlertDialog(
-            onDismissRequest = { if (!authState.isLoading) showDeleteAccountDialog = false },
-            containerColor = Color(0xFF1E1C2A),
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFF9E98B3),
-            title = { Text("Delete Account Permanently?", fontWeight = FontWeight.Bold) },
+            onDismissRequest = {
+                if (!isBusy) {
+                    authViewModel.clearMessages()
+                    showDeleteAccountDialog = false
+                }
+            },
+            containerColor = VirtueLuxury.SmokedCard,
+            titleContentColor = VirtueLuxury.AlabasterText,
+            textContentColor = VirtueLuxury.StoneMuted,
+            title = { Text("Delete Account Permanently?", style = MaterialTheme.typography.headlineSmall) },
             text = {
-                Text(
-                    "This will permanently delete your account, all habits, check-in history, and active programs from both this device and the cloud. This action cannot be undone."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "This permanently deletes your account, all rituals, check-in history, and active blueprints from this device and the cloud. This action cannot be undone."
+                    )
+
+                    if (!isOnline) {
+                        Text(
+                            text = "You appear to be offline. An internet connection is required to verify your identity and erase cloud data.",
+                            color = VirtueLuxury.HearthGlow,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    when (reauthMethod) {
+                        AccountReauthMethod.PASSWORD -> {
+                            Text(
+                                text = "For your security, enter your current password to verify before deleting.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VirtueLuxury.AlabasterText
+                            )
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = {
+                                    confirmPassword = it
+                                    localDialogError = null
+                                    if (authState.errorMessage != null) authViewModel.clearMessages()
+                                },
+                                label = { Text("Current password") },
+                                singleLine = true,
+                                enabled = !isBusy,
+                                visualTransformation = if (showConfirmPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(onClick = { showConfirmPassword = !showConfirmPassword }) {
+                                        Icon(
+                                            imageVector = if (showConfirmPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                            contentDescription = if (showConfirmPassword) "Hide password" else "Show password",
+                                            tint = VirtueLuxury.StoneMuted
+                                        )
+                                    }
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = VirtueLuxury.AlabasterText,
+                                    unfocusedTextColor = VirtueLuxury.AlabasterText,
+                                    focusedBorderColor = VirtueLuxury.TerracottaError,
+                                    unfocusedBorderColor = VirtueLuxury.GlassBorderStrong,
+                                    focusedLabelColor = VirtueLuxury.TerracottaError,
+                                    unfocusedLabelColor = VirtueLuxury.StoneMuted,
+                                    cursorColor = VirtueLuxury.TerracottaError,
+                                    focusedContainerColor = VirtueLuxury.InputSurface,
+                                    unfocusedContainerColor = VirtueLuxury.InputSurface
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        AccountReauthMethod.GOOGLE -> {
+                            Text(
+                                text = "For your security, you will be asked to verify with your Google account before any cloud data is erased.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VirtueLuxury.AlabasterText
+                            )
+                        }
+                        AccountReauthMethod.UNSUPPORTED -> {
+                            Text(
+                                text = "Unable to determine your sign-in provider. Please sign out, sign back in, and try again.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VirtueLuxury.TerracottaError
+                            )
+                        }
+                    }
+
+                    displayedError?.let { errorMsg ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = VirtueLuxury.TerracottaContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.TerracottaError.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = errorMsg,
+                                modifier = Modifier.padding(12.dp),
+                                color = Color(0xFFF3C3BE),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = {
+                val canSubmit = !isBusy && isOnline && when (reauthMethod) {
+                    AccountReauthMethod.PASSWORD -> confirmPassword.isNotBlank()
+                    AccountReauthMethod.GOOGLE -> true
+                    AccountReauthMethod.UNSUPPORTED -> false
+                }
                 Button(
                     onClick = {
-                        authViewModel.deleteAccount(onDeleted = {
-                            showDeleteAccountDialog = false
-                            onSignOut()
-                        })
+                        localDialogError = null
+                        authViewModel.clearMessages()
+                        when (reauthMethod) {
+                            AccountReauthMethod.PASSWORD -> {
+                                authViewModel.deleteAccount(
+                                    credential = DeleteReauthCredential.Password(confirmPassword),
+                                    onDeleted = {
+                                        showDeleteAccountDialog = false
+                                        onAccountDeleted()
+                                    }
+                                )
+                            }
+                            AccountReauthMethod.GOOGLE -> {
+                                coroutineScope.launch {
+                                    isVerifyingGoogle = true
+                                    try {
+                                        val idToken = googleCredentialClient.getIdToken()
+                                        isVerifyingGoogle = false
+                                        authViewModel.deleteAccount(
+                                            credential = DeleteReauthCredential.GoogleIdToken(idToken),
+                                            onDeleted = {
+                                                showDeleteAccountDialog = false
+                                                onAccountDeleted()
+                                            }
+                                        )
+                                    } catch (error: CancellationException) {
+                                        isVerifyingGoogle = false
+                                        throw error
+                                    } catch (error: Exception) {
+                                        isVerifyingGoogle = false
+                                        localDialogError = error.localizedMessage?.takeIf(String::isNotBlank)
+                                            ?: "Google verification was cancelled. Your account was not deleted."
+                                    }
+                                }
+                            }
+                            AccountReauthMethod.UNSUPPORTED -> Unit
+                        }
                     },
-                    enabled = !authState.isLoading,
+                    enabled = canSubmit,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFF5252),
+                        containerColor = VirtueLuxury.TerracottaError,
                         contentColor = Color.White
                     )
                 ) {
                     Text(
-                        if (authState.isLoading) "Deleting..." else "Delete Permanently",
+                        text = when {
+                            isVerifyingGoogle -> "Verifying..."
+                            authState.isLoading -> "Deleting..."
+                            reauthMethod == AccountReauthMethod.GOOGLE -> "Verify & Delete"
+                            else -> "Delete Permanently"
+                        },
                         fontWeight = FontWeight.Bold
                     )
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showDeleteAccountDialog = false },
-                    enabled = !authState.isLoading
+                    onClick = {
+                        authViewModel.clearMessages()
+                        showDeleteAccountDialog = false
+                    },
+                    enabled = !isBusy
                 ) {
-                    Text("Cancel", color = Color(0xFFC4B5FD))
+                    Text("Cancel", color = VirtueLuxury.StoneMuted)
                 }
             }
         )
     }
 
     if (showReminderSettingsDialog) {
+        val luxurySwitchColors = SwitchDefaults.colors(
+            checkedThumbColor = VirtueLuxury.OnHearth,
+            checkedTrackColor = VirtueLuxury.Hearth,
+            uncheckedThumbColor = VirtueLuxury.StoneMuted,
+            uncheckedTrackColor = VirtueLuxury.ElevatedSurface,
+            uncheckedBorderColor = VirtueLuxury.GlassBorderStrong
+        )
+
         AlertDialog(
             onDismissRequest = { showReminderSettingsDialog = false },
-            containerColor = Color(0xFF1E1C2A),
-            titleContentColor = Color.White,
-            textContentColor = Color(0xFF9E98B3),
-            title = { Text("Daily Smart Reminders", fontWeight = FontWeight.Bold) },
+            containerColor = VirtueLuxury.SmokedCard,
+            titleContentColor = VirtueLuxury.AlabasterText,
+            textContentColor = VirtueLuxury.StoneMuted,
+            title = { Text("Daily Motivation & Reminders", style = MaterialTheme.typography.headlineSmall) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Enable daily reminder", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Enable daily ritual reminders", color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
+                            Text("Reminds you about all active habits daily", style = MaterialTheme.typography.bodySmall)
+                        }
                         Switch(
                             checked = remindersEnabled,
+                            colors = luxurySwitchColors,
                             onCheckedChange = { enabled ->
                                 if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     val hasPermission = ContextCompat.checkSelfPermission(
@@ -494,22 +818,115 @@ fun ProfileTab(
                         )
                     }
                     if (remindersEnabled) {
-                        Text("Preferred reminder time:", style = MaterialTheme.typography.labelMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Morning & Midday Motivation", color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
+                                Text("9:00 AM daily reflection + 2:00 PM momentum check", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Switch(
+                                checked = dailyMotivationEnabled,
+                                colors = luxurySwitchColors,
+                                onCheckedChange = { enabled ->
+                                    dailyMotivationEnabled = enabled
+                                    reminderScheduler.setDailyMotivationEnabled(enabled)
+                                }
+                            )
+                        }
+
+                        Text(
+                            text = "PRIMARY CHECK-IN WINDOW",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VirtueLuxury.Hearth,
+                            letterSpacing = 1.2.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(8 to "8 AM", 14 to "2 PM", 20 to "8 PM", 22 to "10 PM").forEach { (hour, label) ->
                                 FilterChip(
-                                    selected = reminderHour == hour,
+                                    selected = reminderHour == hour && reminderMinute == 0,
                                     onClick = {
                                         reminderHour = hour
+                                        reminderMinute = 0
                                         reminderScheduler.setReminderTime(hour, 0)
                                     },
-                                    label = { Text(label) },
+                                    label = { Text(label, fontSize = 11.sp) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = Color(0xFF2E2448),
-                                        selectedLabelColor = Color(0xFFC4B5FD)
+                                        selectedContainerColor = VirtueLuxury.HearthContainer,
+                                        selectedLabelColor = VirtueLuxury.HearthGlow,
+                                        containerColor = VirtueLuxury.InputSurface,
+                                        labelColor = VirtueLuxury.StoneMuted
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = reminderHour == hour && reminderMinute == 0,
+                                        borderColor = VirtueLuxury.GlassBorder,
+                                        selectedBorderColor = VirtueLuxury.Hearth.copy(alpha = 0.5f)
                                     )
                                 )
                             }
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                android.app.TimePickerDialog(
+                                    context,
+                                    { _, selectedHour, selectedMinute ->
+                                        reminderHour = selectedHour
+                                        reminderMinute = selectedMinute
+                                        reminderScheduler.setReminderTime(selectedHour, selectedMinute)
+                                    },
+                                    reminderHour,
+                                    reminderMinute,
+                                    false
+                                ).show()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.42f))
+                        ) {
+                            val minStr = reminderMinute.toString().padStart(2, '0')
+                            val timeLabel = when (reminderHour) {
+                                0 -> "12:$minStr AM"
+                                in 1..11 -> "$reminderHour:$minStr AM"
+                                12 -> "12:$minStr PM"
+                                else -> "${reminderHour - 12}:$minStr PM"
+                            }
+                            Text("Custom Time (Current: $timeLabel)", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Button(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                    PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    reminderScheduler.triggerImmediateReminderNow()
+                                    testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VirtueLuxury.SageContainer,
+                                contentColor = VirtueLuxury.BotanicalSage
+                            ),
+                            border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.5f))
+                        ) {
+                            Text("Send Test Motivation & Reminder Now", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        testNotificationFeedback?.let { feedback ->
+                            Text(
+                                text = feedback,
+                                color = VirtueLuxury.BotanicalSage,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                     TextButton(
@@ -520,13 +937,13 @@ fun ProfileTab(
                             runCatching { context.startActivity(intent) }
                         }
                     ) {
-                        Text("Open Android Notification Settings", color = Color(0xFFC4B5FD))
+                        Text("Open Android Notification Settings", color = VirtueLuxury.HearthGlow)
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showReminderSettingsDialog = false }) {
-                    Text("Done", color = Color(0xFFC4B5FD), fontWeight = FontWeight.Bold)
+                    Text("Done", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -552,8 +969,8 @@ private fun ProfileFeatureRow(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1C2A)),
-        border = BorderStroke(1.dp, Color(0xFF2E2C3D))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Row(
             modifier = Modifier
@@ -565,7 +982,8 @@ private fun ProfileFeatureRow(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .background(iconTint.copy(alpha = 0.14f), CircleShape),
+                    .background(iconTint.copy(alpha = 0.14f), CircleShape)
+                    .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -582,21 +1000,21 @@ private fun ProfileFeatureRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.AlabasterText
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF9E98B3)
+                    color = VirtueLuxury.StoneMuted
                 )
             }
             if (onClick != null) {
-                Text(
-                    text = "→",
-                    color = Color(0xFFC4B5FD),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = VirtueLuxury.Hearth,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

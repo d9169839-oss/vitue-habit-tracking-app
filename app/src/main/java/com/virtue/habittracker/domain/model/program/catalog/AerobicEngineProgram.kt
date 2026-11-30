@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object AerobicEngineProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFFBBF24L
+    override val accentHex: Long = 0xFFD9945AL
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "3–5 days/wk",
@@ -195,21 +195,21 @@ object AerobicEngineProgram : ProgramDefinition {
                     valueText = "${zone2Minutes}m",
                     sublabel = "78% · Mitochondrial fat oxidation",
                     weight = 78f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 ),
                 DiagnosticSegmentSpec(
                     label = "Threshold",
                     valueText = "${thresholdMinutes}m",
                     sublabel = "14% · Lactate clearance",
                     weight = 14f,
-                    colorHex = 0xFFFBBF24L
+                    colorHex = 0xFFD9945AL
                 ),
                 DiagnosticSegmentSpec(
                     label = "VO2 Max",
                     valueText = "${vo2Minutes}m",
                     sublabel = "8% · Peak stroke volume",
                     weight = 8f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 )
             ),
             prescriptionTitle = "CARDIOVASCULAR PRESCRIPTION",

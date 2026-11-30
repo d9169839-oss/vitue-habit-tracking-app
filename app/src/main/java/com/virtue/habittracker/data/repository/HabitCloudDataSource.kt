@@ -3,8 +3,12 @@ package com.virtue.habittracker.data.repository
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
+import com.virtue.habittracker.BuildConfig
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.virtue.habittracker.data.local.HabitDao
 import com.virtue.habittracker.data.local.HabitCheckInEntity
@@ -129,29 +133,63 @@ class HabitCloudDataSource @Inject constructor(
     }
 
     private suspend fun ensureLocalOwner(uid: String) {
-        val preferences = context.getSharedPreferences("habit_cache_owner", Context.MODE_PRIVATE)
+        val preferences = context.getSharedPreferences(CACHE_OWNER_PREFS, Context.MODE_PRIVATE)
         val previousUid = preferences.getString("uid", null)
         if (previousUid != null && previousUid != uid) {
-            // Never expose one account's cache or queued operations to another account.
+            // Never expose one account's cache, biometrics, or queued operations to another account.
             clearLocalTables()
+            clearOnDeviceBiometricPrefs()
+            syncPreferences(previousUid).edit().clear().apply()
         }
         preferences.edit().putString("uid", uid).apply()
     }
 
+    suspend fun pendingSyncCount(): Int = dao.getPendingSyncCount()
+
     /**
      * Flush any pending offline changes while the user is still authenticated, then clear
-     * the local cache so shared devices do not retain the previous account's data.
+     * the local cache, sync cursor, and on-device biometric calibration so shared devices
+     * never retain the previous account's data or skip initial pulls on re-login.
+     *
+     * Unless [forceDiscardUnsynced] is true, aborts with [UnsyncedChangesException] if pending
+     * local edits exist while offline or if cloud upload fails, preserving all local data.
      */
-    suspend fun flushAndClearLocalCacheForSignOut() {
+    suspend fun flushAndClearLocalCacheForSignOut(forceDiscardUnsynced: Boolean = false) {
         val uid = userIdOrNull()
-        if (uid != null && hasValidatedInternet()) {
-            runCatching { syncPendingChanges() }
+        val pendingBeforeFlush = dao.getPendingSyncCount()
+        if (uid != null && pendingBeforeFlush > 0) {
+            if (!hasValidatedInternet()) {
+                if (!forceDiscardUnsynced) {
+                    throw com.virtue.habittracker.domain.repository.UnsyncedChangesException(
+                        pendingCount = pendingBeforeFlush,
+                        isOffline = true
+                    )
+                }
+            } else {
+                val flushError = runCatching {
+                    syncPendingChanges()
+                    syncProfileIfPending()
+                }.exceptionOrNull()
+                if (flushError != null && !forceDiscardUnsynced) {
+                    val remaining = dao.getPendingSyncCount().coerceAtLeast(1)
+                    throw com.virtue.habittracker.domain.repository.UnsyncedChangesException(
+                        pendingCount = remaining,
+                        isOffline = false,
+                        cause = flushError
+                    )
+                }
+            }
+        } else if (uid != null && hasValidatedInternet()) {
             runCatching { syncProfileIfPending() }
         }
         removeRealtimeRegistrations()
         clearLocalTables()
-        context.getSharedPreferences("habit_cache_owner", Context.MODE_PRIVATE)
+        clearOnDeviceBiometricPrefs()
+        context.getSharedPreferences(CACHE_OWNER_PREFS, Context.MODE_PRIVATE)
             .edit().remove("uid").apply()
+        if (uid != null) {
+            syncPreferences(uid).edit().clear().apply()
+        }
     }
 
     /**
@@ -180,15 +218,29 @@ class HabitCloudDataSource @Inject constructor(
         userRef.delete().await()
     }
 
-    /** Clears all local Room tables and preferences after account deletion succeeds. */
+    /**
+     * Clears all local Room tables and every local preference store (biometrics, sync cursors,
+     * onboarding flags, reminder settings, and notification permission flags) after account deletion.
+     */
     suspend fun clearAllLocalUserData(uid: String?) {
         removeRealtimeRegistrations()
         clearLocalTables()
-        context.getSharedPreferences("habit_cache_owner", Context.MODE_PRIVATE)
-            .edit().clear().apply()
-        if (uid != null) {
-            syncPreferences(uid).edit().clear().apply()
+        val prefsToWipe = buildList {
+            add(CACHE_OWNER_PREFS)
+            add(PROGRAM_ONBOARDING_PREFS)
+            add(USER_ONBOARDING_PREFS)
+            add(HABIT_REMINDER_PREFS)
+            add(NOTIFICATION_PERMISSION_PREFS)
+            if (uid != null) add("habit_sync_state_$uid")
         }
+        prefsToWipe.forEach { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().apply()
+        }
+    }
+
+    private fun clearOnDeviceBiometricPrefs() {
+        context.getSharedPreferences(PROGRAM_ONBOARDING_PREFS, Context.MODE_PRIVATE)
+            .edit().clear().apply()
     }
 
     /** Clear a previous account's local cache before exposing data; this method is local-only. */
@@ -221,21 +273,162 @@ class HabitCloudDataSource @Inject constructor(
         val ref = userDocument(user.uid)
         val existing = ref.get().await()
         val now = System.currentTimeMillis()
+        val safePhotoUrl = user.photoUrl?.toString()
+            ?.takeIf { it.startsWith("https://") && it.length <= 1024 }
         val profile = mapOf(
             "uid" to user.uid,
             "name" to (user.displayName?.takeIf(String::isNotBlank)
-                ?: user.email?.substringBefore("@").orEmpty()),
-            "email" to (user.email ?: ""),
-            "photoUrl" to user.photoUrl?.toString(),
+                ?: user.email?.substringBefore("@").orEmpty()).take(120),
+            "email" to (user.email ?: "").take(254),
+            "photoUrl" to safePhotoUrl,
             "createdAtMillis" to (existing.getLong("createdAtMillis") ?: now),
             "updatedAtMillis" to now
         )
         ref.set(profile, SetOptions.merge()).await()
     }
 
+    private data class PendingCloudWrite(
+        val ref: DocumentReference,
+        val payload: Map<String, Any?>
+    )
+
+    private fun isPermanentFirestoreRejection(error: Throwable): Boolean {
+        val firestoreError = error as? FirebaseFirestoreException ?: return false
+        return when (firestoreError.code) {
+            FirebaseFirestoreException.Code.INVALID_ARGUMENT,
+            FirebaseFirestoreException.Code.PERMISSION_DENIED,
+            FirebaseFirestoreException.Code.FAILED_PRECONDITION,
+            FirebaseFirestoreException.Code.OUT_OF_RANGE,
+            FirebaseFirestoreException.Code.DATA_LOSS -> true
+            else -> false
+        }
+    }
+
+    private suspend fun buildCloudWrite(
+        userRef: DocumentReference,
+        operation: SyncOperationEntity
+    ): PendingCloudWrite? = when (operation.entityType) {
+        "HABIT" -> {
+            val habit = dao.getHabitById(operation.entityId)
+            if (habit == null) null else PendingCloudWrite(
+                ref = userRef.collection("habits").document(habit.id),
+                payload = mapOf(
+                    "id" to habit.id,
+                    "title" to habit.title,
+                    "description" to habit.description,
+                    "createdEpochDay" to habit.createdEpochDay,
+                    "inactiveFromEpochDay" to habit.inactiveFromEpochDay,
+                    "updatedAtMillis" to System.currentTimeMillis()
+                )
+            )
+        }
+        "PROGRAM_ENROLLMENT" -> {
+            val ref = userRef.collection("programEnrollments").document(operation.entityId)
+            val enrollment = programDao.getEnrollment(operation.entityId)
+            val payload = if (operation.operationType == "DELETE" || enrollment == null) {
+                mapOf(
+                    "id" to operation.entityId,
+                    "deleted" to true,
+                    "updatedAtMillis" to System.currentTimeMillis()
+                )
+            } else {
+                mapOf(
+                    "id" to enrollment.id,
+                    "templateId" to enrollment.templateId,
+                    "templateVersion" to enrollment.templateVersion,
+                    "titleSnapshot" to enrollment.titleSnapshot,
+                    "category" to enrollment.category,
+                    "durationDays" to enrollment.durationDays,
+                    "startEpochDay" to enrollment.startEpochDay,
+                    "status" to enrollment.status,
+                    "availableMinutesPerDay" to enrollment.availableMinutesPerDay,
+                    "availableDaysPerWeek" to enrollment.availableDaysPerWeek,
+                    "experience" to enrollment.experience,
+                    "workActivityLevel" to enrollment.workActivityLevel,
+                    "equipment" to enrollment.equipment,
+                    "isPremium" to enrollment.isPremium,
+                    "createdAtMillis" to enrollment.createdAtMillis,
+                    "updatedAtMillis" to maxOf(enrollment.updatedAtMillis, System.currentTimeMillis()),
+                    "deleted" to false
+                )
+            }
+            PendingCloudWrite(ref = ref, payload = payload)
+        }
+        "PROGRAM_ACTIVITY" -> {
+            val ref = userRef.collection("programActivities").document(operation.entityId)
+            val activity = programDao.getActivity(operation.entityId)
+            if (operation.operationType == "DELETE" || activity == null) {
+                PendingCloudWrite(
+                    ref = ref,
+                    payload = mapOf(
+                        "id" to operation.entityId,
+                        "deleted" to true,
+                        "updatedAtMillis" to System.currentTimeMillis()
+                    )
+                )
+            } else if (activity.status != ProgramActivityStatus.PENDING.name) {
+                // Never upload generated PENDING days to Firestore; only sync
+                // user progress (COMPLETED or SKIPPED).
+                PendingCloudWrite(
+                    ref = ref,
+                    payload = mapOf(
+                        "id" to activity.id,
+                        "enrollmentId" to activity.enrollmentId,
+                        "dayIndex" to activity.dayIndex,
+                        "epochDay" to activity.epochDay,
+                        "phaseTitle" to activity.phaseTitle,
+                        "title" to activity.title,
+                        "instructions" to activity.instructions,
+                        "estimatedMinutes" to activity.estimatedMinutes,
+                        "status" to activity.status,
+                        "updatedAtMillis" to maxOf(activity.updatedAtMillis, System.currentTimeMillis()),
+                        "deleted" to false
+                    )
+                )
+            } else {
+                null
+            }
+        }
+        "CHECK_IN" -> {
+            val parts = operation.entityId.split("_")
+            val epochDay = parts.lastOrNull()?.toLongOrNull()
+            val habitId = if (epochDay == null) null
+            else operation.entityId.removeSuffix("_$epochDay")
+            if (habitId == null || epochDay == null) {
+                null
+            } else {
+                val ref = userRef.collection("habitCheckIns").document(operation.entityId)
+                val local = dao.getCheckIn(habitId, epochDay)
+                val payload = if (operation.operationType == "DELETE" || local == null) {
+                    // Keep a tombstone so other devices learn about the deletion.
+                    mapOf(
+                        "habitId" to habitId,
+                        "epochDay" to epochDay,
+                        "deleted" to true,
+                        "updatedAtMillis" to System.currentTimeMillis()
+                    )
+                } else {
+                    mapOf(
+                        "habitId" to habitId,
+                        "epochDay" to epochDay,
+                        "completed" to local.completed,
+                        "deleted" to false,
+                        "updatedAtMillis" to maxOf(local.updatedAtMillis, System.currentTimeMillis())
+                    )
+                }
+                PendingCloudWrite(ref = ref, payload = payload)
+            }
+        }
+        else -> null
+    }
+
     /**
      * Upload only dirty entities. A queued row is deleted only if its revision is unchanged
-     * after Firestore confirms the corresponding batch, so edits made during upload stay queued.
+     * after Firestore confirms the corresponding write, so edits made during upload stay queued.
+     *
+     * If a batch fails with a permanent Firestore rejection (e.g. INVALID_ARGUMENT or
+     * PERMISSION_DENIED), falls back to per-operation commits so a single poison-pill record
+     * is isolated and discarded instead of blocking all valid queued edits indefinitely.
      */
     suspend fun syncPendingChanges() {
         val uid = userIdOrNull() ?: return
@@ -247,114 +440,59 @@ class HabitCloudDataSource @Inject constructor(
 
             // Stay comfortably below Firestore's 500-write batch limit.
             pending.chunked(350).forEach { chunk ->
+                val resolvedOps = chunk.map { operation ->
+                    operation to buildCloudWrite(userRef, operation)
+                }
                 val batch = firestore.batch()
                 var hasWrites = false
-                val operationsToAcknowledge = mutableListOf<SyncOperationEntity>()
-
-                for (operation in chunk) {
-                    when (operation.entityType) {
-                        "HABIT" -> {
-                            val habit = dao.getHabitById(operation.entityId)
-                            if (habit == null) {
-                                operationsToAcknowledge += operation
-                            } else {
-                                batch.set(userRef.collection("habits").document(habit.id), mapOf(
-                                    "id" to habit.id,
-                                    "title" to habit.title,
-                                    "description" to habit.description,
-                                    "createdEpochDay" to habit.createdEpochDay,
-                                    "inactiveFromEpochDay" to habit.inactiveFromEpochDay,
-                                    "updatedAtMillis" to System.currentTimeMillis()
-                                ), SetOptions.merge())
-                                hasWrites = true
-                                operationsToAcknowledge += operation
-                            }
-                        }
-                        "PROGRAM_ENROLLMENT" -> {
-                            val ref = userRef.collection("programEnrollments").document(operation.entityId)
-                            val enrollment = programDao.getEnrollment(operation.entityId)
-                            if (operation.operationType == "DELETE" || enrollment == null) {
-                                batch.set(ref, mapOf("id" to operation.entityId, "deleted" to true,
-                                    "updatedAtMillis" to System.currentTimeMillis()), SetOptions.merge())
-                            } else {
-                                batch.set(ref, mapOf(
-                                    "id" to enrollment.id, "templateId" to enrollment.templateId,
-                                    "templateVersion" to enrollment.templateVersion, "titleSnapshot" to enrollment.titleSnapshot,
-                                    "category" to enrollment.category, "durationDays" to enrollment.durationDays,
-                                    "startEpochDay" to enrollment.startEpochDay, "status" to enrollment.status,
-                                    "availableMinutesPerDay" to enrollment.availableMinutesPerDay,
-                                    "availableDaysPerWeek" to enrollment.availableDaysPerWeek,
-                                    "experience" to enrollment.experience, "workActivityLevel" to enrollment.workActivityLevel, "equipment" to enrollment.equipment,
-                                    "isPremium" to enrollment.isPremium, "createdAtMillis" to enrollment.createdAtMillis,
-                                    "updatedAtMillis" to maxOf(enrollment.updatedAtMillis, System.currentTimeMillis()),
-                                    "deleted" to false
-                                ), SetOptions.merge())
-                            }
-                            hasWrites = true
-                            operationsToAcknowledge += operation
-                        }
-                        "PROGRAM_ACTIVITY" -> {
-                            val ref = userRef.collection("programActivities").document(operation.entityId)
-                            val activity = programDao.getActivity(operation.entityId)
-                            if (operation.operationType == "DELETE" || activity == null) {
-                                batch.set(ref, mapOf("id" to operation.entityId, "deleted" to true,
-                                    "updatedAtMillis" to System.currentTimeMillis()), SetOptions.merge())
-                                hasWrites = true
-                            } else if (activity.status != ProgramActivityStatus.PENDING.name) {
-                                // Never upload generated PENDING days to Firestore; only sync
-                                // user progress (COMPLETED or SKIPPED).
-                                batch.set(ref, mapOf(
-                                    "id" to activity.id, "enrollmentId" to activity.enrollmentId,
-                                    "dayIndex" to activity.dayIndex, "epochDay" to activity.epochDay,
-                                    "phaseTitle" to activity.phaseTitle, "title" to activity.title,
-                                    "instructions" to activity.instructions, "estimatedMinutes" to activity.estimatedMinutes,
-                                    "status" to activity.status,
-                                    "updatedAtMillis" to maxOf(activity.updatedAtMillis, System.currentTimeMillis()),
-                                    "deleted" to false
-                                ), SetOptions.merge())
-                                hasWrites = true
-                            }
-                            operationsToAcknowledge += operation
-                        }
-                        "CHECK_IN" -> {
-                            val parts = operation.entityId.split("_")
-                            val epochDay = parts.lastOrNull()?.toLongOrNull()
-                            val habitId = if (epochDay == null) null
-                                else operation.entityId.removeSuffix("_$epochDay")
-                            if (habitId == null || epochDay == null) {
-                                operationsToAcknowledge += operation
-                            } else {
-                                val ref = userRef.collection("habitCheckIns").document(operation.entityId)
-                                val local = dao.getCheckIn(habitId, epochDay)
-                                if (operation.operationType == "DELETE" || local == null) {
-                                    // Keep a tombstone so other devices learn about the deletion.
-                                    batch.set(ref, mapOf(
-                                        "habitId" to habitId,
-                                        "epochDay" to epochDay,
-                                        "deleted" to true,
-                                        "updatedAtMillis" to System.currentTimeMillis()
-                                    ), SetOptions.merge())
-                                    hasWrites = true
-                                } else {
-                                    batch.set(ref, mapOf(
-                                        "habitId" to habitId,
-                                        "epochDay" to epochDay,
-                                        "completed" to local.completed,
-                                        "deleted" to false,
-                                        "updatedAtMillis" to maxOf(local.updatedAtMillis, System.currentTimeMillis())
-                                    ), SetOptions.merge())
-                                    hasWrites = true
-                                }
-                                operationsToAcknowledge += operation
-                            }
-                        }
+                for ((_, write) in resolvedOps) {
+                    if (write != null) {
+                        batch.set(write.ref, write.payload, SetOptions.merge())
+                        hasWrites = true
                     }
                 }
 
-                // Firestore rejects empty batches. Acknowledgement only follows a successful commit.
-                if (hasWrites) batch.commit().await()
-                operationsToAcknowledge.forEach { op ->
-                    dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                if (!hasWrites) {
+                    resolvedOps.forEach { (op, _) ->
+                        dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                    }
+                    return@forEach
+                }
+
+                try {
+                    batch.commit().await()
+                    resolvedOps.forEach { (op, _) ->
+                        dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                    }
+                } catch (batchError: Exception) {
+                    if (!isPermanentFirestoreRejection(batchError)) {
+                        // Transient network/server error: keep the outbox intact for WorkManager retry.
+                        throw batchError
+                    }
+                    // Isolate poison-pill operations individually so valid writes still succeed.
+                    for ((op, write) in resolvedOps) {
+                        if (write == null) {
+                            dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                            continue
+                        }
+                        try {
+                            write.ref.set(write.payload, SetOptions.merge()).await()
+                            dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                        } catch (opError: Exception) {
+                            if (isPermanentFirestoreRejection(opError)) {
+                                if (BuildConfig.DEBUG) {
+                                    Log.w(
+                                        TAG,
+                                        "Discarding permanently rejected sync operation (${op.entityType})",
+                                        opError
+                                    )
+                                }
+                                dao.deleteSyncOperationIfUnchanged(op.operationKey, op.queuedAtMillis)
+                            } else {
+                                throw opError
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -573,7 +711,11 @@ class HabitCloudDataSource @Inject constructor(
 
     private fun extractDayIndexSet(raw: Any?): Set<Int> {
         val list = raw as? List<*> ?: return emptySet()
-        return list.mapNotNull { (it as? Number)?.toInt() }.toSet()
+        return list.asSequence()
+            .take(90)
+            .mapNotNull { (it as? Number)?.toInt() }
+            .filter { it in 1..90 }
+            .toSet()
     }
 
     /**
@@ -818,12 +960,19 @@ class HabitCloudDataSource @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "HabitCloudDataSource"
         const val MIN_PULL_INTERVAL_MILLIS = 15 * 60 * 1000L
         const val HABITS_COLLECTION = "habits"
         const val CHECK_INS_COLLECTION = "habitCheckIns"
         const val PROGRAM_ENROLLMENTS_COLLECTION = "programEnrollments"
         const val PROGRAM_ACTIVITIES_COLLECTION = "programActivities"
         const val INITIAL_REALTIME_SYNC_TIMEOUT_MILLIS = 12_000L
+
+        const val CACHE_OWNER_PREFS = "habit_cache_owner"
+        const val PROGRAM_ONBOARDING_PREFS = "virtue_program_onboarding_prefs"
+        const val USER_ONBOARDING_PREFS = "virtue_user_onboarding_prefs"
+        const val HABIT_REMINDER_PREFS = "habit_reminder_prefs"
+        const val NOTIFICATION_PERMISSION_PREFS = "notification_permission"
     }
 
     private val realtimeScope = kotlinx.coroutines.CoroutineScope(

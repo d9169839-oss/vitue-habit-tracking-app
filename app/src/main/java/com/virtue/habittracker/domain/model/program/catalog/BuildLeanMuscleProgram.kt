@@ -10,7 +10,7 @@ import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 import com.virtue.habittracker.domain.service.FitnessMetabolicCalculator
 
 object BuildLeanMuscleProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFA78BFAL
+    override val accentHex: Long = 0xFFE0A97EL
     override val isRecommended: Boolean = true
     override val highlightTags: List<String> = listOf(
         "4–5 days/wk",

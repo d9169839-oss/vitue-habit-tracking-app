@@ -150,7 +150,8 @@ class RoomProgramRepository @Inject constructor(
             preferences.step1PrimaryIndex.toString(),
             preferences.step1SecondaryIndex.toString(),
             preferences.step2PrimaryIndex.toString(),
-            preferences.step2SecondaryIndex.toString()
+            preferences.step2SecondaryIndex.toString(),
+            preferences.biometrics.occupation.name
         ).joinToString("|")
         onboardingPrefs.edit().putString("calib_$enrollmentId", serialized).apply()
     }
@@ -167,13 +168,11 @@ class RoomProgramRepository @Inject constructor(
         val step1Secondary = calibRaw?.getOrNull(5)?.toIntOrNull() ?: 0
         val step2Primary = calibRaw?.getOrNull(6)?.toIntOrNull() ?: 0
         val step2Secondary = calibRaw?.getOrNull(7)?.toIntOrNull() ?: 0
+        val occupation = calibRaw?.getOrNull(8)?.let {
+            runCatching { com.virtue.habittracker.domain.model.program.DailyOccupation.valueOf(it) }.getOrNull()
+        } ?: com.virtue.habittracker.domain.model.program.DailyOccupation.LIGHT
 
         val resolvedWork = runCatching { WorkActivityLevel.valueOf(workActivityLevel) }.getOrDefault(WorkActivityLevel.MIXED)
-        val occupation = when (resolvedWork) {
-            WorkActivityLevel.MOSTLY_SEATED -> com.virtue.habittracker.domain.model.program.DailyOccupation.DESK
-            WorkActivityLevel.MIXED -> com.virtue.habittracker.domain.model.program.DailyOccupation.LIGHT
-            WorkActivityLevel.PHYSICALLY_ACTIVE -> com.virtue.habittracker.domain.model.program.DailyOccupation.PHYSICAL
-        }
 
         return ProgramEnrollment(
             id = id,

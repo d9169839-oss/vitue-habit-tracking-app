@@ -16,8 +16,10 @@ class SignOutUseCase @Inject constructor(
         }
     )
 
-    suspend operator fun invoke() {
-        sessionCoordinator.onBeforeSignOut()
+    suspend fun pendingSyncCount(): Int = sessionCoordinator.pendingSyncCount()
+
+    suspend operator fun invoke(forceDiscardUnsynced: Boolean = false): Result<Unit> = runCatching {
+        sessionCoordinator.onBeforeSignOut(forceDiscardUnsynced)
         repository.signOut()
     }
 }

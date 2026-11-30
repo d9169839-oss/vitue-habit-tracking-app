@@ -3,6 +3,8 @@ package com.virtue.habittracker.presentation.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.virtue.habittracker.domain.model.AuthOutcome
+import com.virtue.habittracker.domain.repository.AccountReauthMethod
+import com.virtue.habittracker.domain.repository.DeleteReauthCredential
 import com.virtue.habittracker.domain.usecase.DeleteAccountUseCase
 import com.virtue.habittracker.domain.usecase.GoogleSignInUseCase
 import com.virtue.habittracker.domain.usecase.RegisterUseCase
@@ -47,30 +49,67 @@ class AuthViewModel @Inject constructor(
         execute { registerUseCase(_uiState.value.name, _uiState.value.email, _uiState.value.password) }
     }
     fun signInWithGoogle(idToken: String) = execute { googleSignInUseCase(idToken) }
-    fun signOut(onComplete: () -> Unit = {}) {
+    suspend fun pendingSyncCount(): Int = signOutUseCase.pendingSyncCount()
+
+    fun signOut(
+        forceDiscardUnsynced: Boolean = false,
+        onComplete: () -> Unit = {},
+        onUnsyncedFailure: (pendingCount: Int, isOffline: Boolean, message: String) -> Unit = { _, _, _ -> }
+    ) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            runCatching { signOutUseCase() }
-            onComplete()
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            try {
+                signOutUseCase(forceDiscardUnsynced)
+                    .onSuccess {
+                        _uiState.update { AuthUiState() }
+                        onComplete()
+                    }
+                    .onFailure { error ->
+                        val unsynced = error as? com.virtue.habittracker.domain.repository.UnsyncedChangesException
+                        val msg = error.localizedMessage?.takeIf(String::isNotBlank)
+                            ?: "Could not sync pending changes before signing out."
+                        _uiState.update { it.copy(isLoading = false, errorMessage = msg) }
+                        if (unsynced != null) {
+                            onUnsyncedFailure(unsynced.pendingCount, unsynced.isOffline, msg)
+                        }
+                    }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.localizedMessage ?: "Could not sign out. Please try again."
+                    )
+                }
+            }
         }
     }
-    fun deleteAccount(onDeleted: () -> Unit = {}) {
+    fun requiredDeleteReauthMethod(): AccountReauthMethod =
+        deleteAccountUseCase?.requiredReauthMethod() ?: AccountReauthMethod.UNSUPPORTED
+
+    fun deleteAccount(credential: DeleteReauthCredential, onDeleted: () -> Unit = {}) {
         if (_uiState.value.isLoading) return
         val useCase = deleteAccountUseCase ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
             try {
-                useCase()
+                useCase(credential)
                     .onSuccess {
-                        _uiState.update { it.copy(isLoading = false) }
+                        _uiState.update { AuthUiState() }
                         _events.emit(AuthEvent.AccountDeleted)
                         onDeleted()
                     }
                     .onFailure { error ->
                         val raw = error.localizedMessage.orEmpty()
-                        val msg = if (raw.contains("recent", ignoreCase = true) || raw.contains("REQUIRES_RECENT_LOGIN", ignoreCase = true)) {
-                            "For security, please sign out, sign back in, and then delete your account."
-                        } else {
-                            raw.ifBlank { "Could not delete account. Please check your connection and try again." }
+                        val msg = when {
+                            raw.contains("recent", ignoreCase = true) || raw.contains("REQUIRES_RECENT_LOGIN", ignoreCase = true) ->
+                                "For security, please sign out, sign back in, and then delete your account."
+                            raw.contains("USER_MISMATCH", ignoreCase = true) || raw.contains("mismatch", ignoreCase = true) ->
+                                "Please verify using the same account currently signed into Virtue."
+                            else ->
+                                raw.ifBlank { "Could not delete account. Please check your connection and try again." }
                         }
                         _uiState.update { it.copy(isLoading = false, errorMessage = msg) }
                     }
@@ -93,11 +132,23 @@ class AuthViewModel @Inject constructor(
             try {
                 sendPasswordResetUseCase(email)
                     .onSuccess { _uiState.update { it.copy(isLoading = false, infoMessage = "If an account exists for that email, a reset email has been requested.") } }
-                    .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: "Could not request a password reset.") } }
+                    .onFailure { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = normalizeAuthError(error.message ?: "Could not request a password reset.")
+                            )
+                        }
+                    }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = error.localizedMessage ?: "Could not request a password reset.") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = normalizeAuthError(error.localizedMessage ?: "Could not request a password reset.")
+                    )
+                }
             }
         }
     }
@@ -111,16 +162,43 @@ class AuthViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                AuthOutcome.Failure(error.localizedMessage?.takeIf(String::isNotBlank)
-                    ?: "Authentication failed. Please try again.")
+                AuthOutcome.Failure(
+                    normalizeAuthError(
+                        error.localizedMessage?.takeIf(String::isNotBlank)
+                            ?: "Authentication failed. Please try again."
+                    )
+                )
             }
             when (outcome) {
                 is AuthOutcome.Success -> {
                     _uiState.update { it.copy(isLoading = false, password = "", confirmPassword = "") }
                     _events.emit(AuthEvent.Authenticated)
                 }
-                is AuthOutcome.Failure -> _uiState.update { it.copy(isLoading = false, errorMessage = outcome.message) }
+                is AuthOutcome.Failure -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = normalizeAuthError(outcome.message))
+                }
             }
         }
+    }
+
+    private fun normalizeAuthError(rawMessage: String): String {
+        val lower = rawMessage.lowercase()
+        val isNetworkIssue = lower.contains("network error") ||
+            lower.contains("unable to resolve host") ||
+            lower.contains("failed to connect") ||
+            lower.contains("no internet") ||
+            lower.contains("network is unreachable") ||
+            lower.contains("sockettimeout") ||
+            lower.contains("connection reset")
+        return if (isNetworkIssue) {
+            "You're offline. Connect to the internet and try again."
+        } else {
+            rawMessage
+        }
+    }
+
+    override fun onCleared() {
+        _uiState.update { it.copy(password = "", confirmPassword = "") }
+        super.onCleared()
     }
 }

@@ -1,0 +1,67 @@
+package com.virtue.habittracker.presentation.navigation
+
+import com.virtue.habittracker.domain.model.User
+import com.virtue.habittracker.presentation.auth.SessionState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class AppStartupRoutingTest {
+
+    @Test
+    fun loadingSessionStaysOnSplash() {
+        assertNull(
+            resolvePostSplashDestination(
+                session = SessionState.Loading,
+                hasSeenWelcomeOnboarding = false
+            )
+        )
+        assertNull(
+            resolvePostSplashDestination(
+                session = SessionState.Loading,
+                hasSeenWelcomeOnboarding = true
+            )
+        )
+    }
+
+    @Test
+    fun firstInstallSignedOutRoutesToWelcomeOnboardingAfterSplash() {
+        assertEquals(
+            AppRoutes.ONBOARDING,
+            resolvePostSplashDestination(
+                session = SessionState.SignedOut,
+                hasSeenWelcomeOnboarding = false
+            )
+        )
+    }
+
+    @Test
+    fun returningSignedOutUserSkipsWelcomeOnboardingAndRoutesToAuthGateway() {
+        assertEquals(
+            AppRoutes.AUTH_GATEWAY,
+            resolvePostSplashDestination(
+                session = SessionState.SignedOut,
+                hasSeenWelcomeOnboarding = true
+            )
+        )
+    }
+
+    @Test
+    fun signedInUserRoutesDirectlyToHome() {
+        val user = User(id = "uid-1", email = "member@virtue.app", displayName = "Member")
+        assertEquals(
+            AppRoutes.HOME,
+            resolvePostSplashDestination(
+                session = SessionState.SignedIn(user),
+                hasSeenWelcomeOnboarding = false
+            )
+        )
+        assertEquals(
+            AppRoutes.HOME,
+            resolvePostSplashDestination(
+                session = SessionState.SignedIn(user),
+                hasSeenWelcomeOnboarding = true
+            )
+        )
+    }
+}

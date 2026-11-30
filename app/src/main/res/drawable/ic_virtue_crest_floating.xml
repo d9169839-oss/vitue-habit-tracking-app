@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+        Floating frameless Virtue Crest sized so the precision ring diameter is 92/108 of the
+        composable box, enabling exact optical alignment with avd_splash_logo on cold launch.
+    -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.7037"
+        android:scaleY="1.7037">
+
+        <!-- Open Precision Ring (radius 27 -> rendered radius 46 in 108 viewport) -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeWidth="1.75"
+            android:strokeLineCap="round"
+            android:pathData="M 64.11,28.97 A 27,27 0 1,1 43.89,28.97">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="78"
+                    android:startY="30"
+                    android:endX="30"
+                    android:endY="78"
+                    android:type="linear">
+                    <item android:color="#FFF5DCBE" android:offset="0.0" />
+                    <item android:color="#FFE0A97E" android:offset="0.44" />
+                    <item android:color="#FF86BC97" android:offset="0.82" />
+                    <item android:color="#FF639474" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Left Wing — Luminous Botanical Sage -->
+        <path
+            android:pathData="M 36.2,40.8 C 35.8,39.8 36.5,39.0 37.6,39.0 L 43.4,39.0 C 44.2,39.0 44.9,39.5 45.2,40.3 L 54.0,59.8 L 54.0,72.2 C 53.6,72.2 53.2,72.0 52.9,71.5 C 45.4,61.8 40.0,51.2 36.2,40.8 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="37"
+                    android:startY="39"
+                    android:endX="54"
+                    android:endY="72"
+                    android:type="linear">
+                    <item android:color="#FFA6D7B5" android:offset="0.0" />
+                    <item android:color="#FF86BC97" android:offset="0.52" />
+                    <item android:color="#FF4B765B" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Right Wing — Brushed Champagne Hearth-Gold -->
+        <path
+            android:pathData="M 71.8,40.8 C 72.2,39.8 71.5,39.0 70.4,39.0 L 64.6,39.0 C 63.8,39.0 63.1,39.5 62.8,40.3 L 54.0,59.8 L 54.0,72.2 C 54.4,72.2 54.8,72.0 55.1,71.5 C 62.6,61.8 68.0,51.2 71.8,40.8 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="71"
+                    android:startY="39"
+                    android:endX="54"
+                    android:endY="72"
+                    android:type="linear">
+                    <item android:color="#FFF8E2C6" android:offset="0.0" />
+                    <item android:color="#FFE0A97E" android:offset="0.52" />
+                    <item android:color="#FFAC7349" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Center jewel-facet crease & brushed specular edge -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#380C110F"
+            android:strokeWidth="0.65"
+            android:pathData="M 54.0,59.8 L 54.0,72.0" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#73FFF5E6"
+            android:strokeWidth="0.6"
+            android:strokeLineCap="round"
+            android:pathData="M 64.3,39.6 L 54.4,60.4" />
+
+        <!-- Zenith Four-Point Star -->
+        <path
+            android:pathData="M 54.0,23.6 Q 55.2,27.6 58.4,29.0 Q 55.2,30.4 54.0,34.4 Q 52.8,30.4 49.6,29.0 Q 52.8,27.6 54.0,23.6 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="54"
+                    android:startY="23.6"
+                    android:endX="54"
+                    android:endY="34.4"
+                    android:type="linear">
+                    <item android:color="#FFFFF2D6" android:offset="0.0" />
+                    <item android:color="#FFEBD08F" android:offset="0.55" />
+                    <item android:color="#FFD9A66C" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

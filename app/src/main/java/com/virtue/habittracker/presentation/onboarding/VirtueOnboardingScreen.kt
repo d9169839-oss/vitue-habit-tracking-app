@@ -1,6 +1,7 @@
 package com.virtue.habittracker.presentation.onboarding
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -58,21 +59,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 
 /**
- * Manages whether a given user (or device session) has completed the first-time app walkthrough.
- * Keyed per user UID so every new user account sees the onboarding guide automatically on first sign-in.
+ * Manages onboarding completion across two stages:
+ * 1. Device-level pre-auth Welcome Onboarding (shown once on first install before Login/Register).
+ * 2. Per-user post-auth Starter Ritual Setup (shown once for brand-new accounts with zero habits).
  */
 object OnboardingPreferences {
     private const val PREFS_NAME = "virtue_user_onboarding_prefs"
+    private const val KEY_WELCOME_SEEN = "completed_welcome_onboarding_v1"
     private const val KEY_PREFIX = "completed_onboarding_"
+
+    fun hasSeenWelcomeOnboarding(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_WELCOME_SEEN, false)
+    }
+
+    fun markWelcomeOnboardingSeen(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_WELCOME_SEEN, true).apply()
+    }
 
     fun hasCompletedOnboarding(context: Context, userId: String?): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -110,9 +123,9 @@ private val OnboardingStarterHabits = listOf(
         tag = "COGNITIVE"
     ),
     StarterHabitTemplate(
-        title = "5-Min Vagal Box Breathing",
-        description = "Inhale 4s, hold 4s, exhale 4s, hold 4s to lower heart rate & stress",
-        tag = "CBT & CALM"
+        title = "AM/PM Skincare & Grooming Ritual",
+        description = "Cleanse, moisturize, and SPF protection for executive presence",
+        tag = "GROOMING"
     ),
     StarterHabitTemplate(
         title = "Evening Digital Sunset (No Screens)",
@@ -122,12 +135,7 @@ private val OnboardingStarterHabits = listOf(
 )
 
 /**
- * Luxury 4-Stage Interactive App Onboarding Walkthrough inspired by Whoop, Oura, Fabulous & Linear.
- * Guides every new user on:
- * 1. Welcome & The Virtue System (Habits + Guided Curricula)
- * 2. How to Add & Check Off Daily Habits (+ Interactive 1-Tap Starter Habit Selector)
- * 3. How to Personalize & Run the 12 Guided Programs (4-Step Blueprint + Guided Timer)
- * 4. How to Inspect Streak Velocity, 7-Day/Monthly History Charts & Smart Reminders
+ * Luxury 4-Stage Interactive App Onboarding Walkthrough inspired by Oura, Equinox+ & Aesop.
  */
 @Composable
 fun VirtueOnboardingScreen(
@@ -139,7 +147,10 @@ fun VirtueOnboardingScreen(
     var currentStep by remember { mutableIntStateOf(0) }
     val totalSteps = 4
 
-    // Pre-select 2 high-impact starter habits if the new user currently has 0 habits
+    BackHandler(enabled = currentStep > 0) {
+        currentStep--
+    }
+
     val selectedStarters = remember {
         mutableStateListOf<String>().apply {
             if (existingHabitCount == 0) {
@@ -165,9 +176,9 @@ fun VirtueOnboardingScreen(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF1A162B),
-                        Color(0xFF12111A),
-                        Color(0xFF0E0D14)
+                        Color(0xFF131B16),
+                        VirtueLuxury.ForestNight,
+                        VirtueLuxury.ForestNight
                     )
                 )
             )
@@ -202,14 +213,14 @@ fun VirtueOnboardingScreen(
                         )
                         Box(
                             modifier = Modifier
-                                .height(8.dp)
+                                .height(6.dp)
                                 .width(pillWidth)
                                 .clip(RoundedCornerShape(50))
                                 .background(
                                     when {
-                                        isSelected -> Color(0xFF00DC82)
-                                        isCompleted -> Color(0xFFA78BFA)
-                                        else -> Color(0xFF2E2A42)
+                                        isSelected -> VirtueLuxury.Hearth
+                                        isCompleted -> VirtueLuxury.BotanicalSage
+                                        else -> VirtueLuxury.ElevatedSurface
                                     }
                                 )
                                 .clickable { currentStep = index }
@@ -217,11 +228,11 @@ fun VirtueOnboardingScreen(
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "STEP ${currentStep + 1}/$totalSteps",
-                        color = Color(0xFFC4B5FD),
+                        text = "0${currentStep + 1} / 0$totalSteps",
+                        color = VirtueLuxury.HearthGlow,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.4.sp
                     )
                 }
 
@@ -230,9 +241,9 @@ fun VirtueOnboardingScreen(
                 ) {
                     Text(
                         text = "Skip Tour",
-                        color = Color(0xFF9E98B3),
+                        color = VirtueLuxury.StoneMuted,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -276,8 +287,8 @@ fun VirtueOnboardingScreen(
             // Pinned Luxury Bottom Dock
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF171524),
-                border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.25f)),
+                color = VirtueLuxury.SmokedSurface,
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                 tonalElevation = 8.dp
             ) {
                 Column(
@@ -296,12 +307,12 @@ fun VirtueOnboardingScreen(
                                 onClick = { currentStep-- },
                                 modifier = Modifier
                                     .size(52.dp)
-                                    .background(Color(0xFF242038), RoundedCornerShape(16.dp))
+                                    .background(VirtueLuxury.ElevatedSurface, RoundedCornerShape(16.dp))
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Previous step",
-                                    tint = Color(0xFFC4B5FD)
+                                    tint = VirtueLuxury.AlabasterText
                                 )
                             }
                         }
@@ -319,27 +330,24 @@ fun VirtueOnboardingScreen(
                                 .height(54.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (currentStep == totalSteps - 1) {
-                                    Color(0xFF00DC82)
-                                } else {
-                                    Color(0xFFA78BFA)
-                                },
-                                contentColor = Color(0xFF110D1C)
+                                containerColor = VirtueLuxury.Hearth,
+                                contentColor = VirtueLuxury.OnHearth
                             )
                         ) {
                             Text(
                                 text = when (currentStep) {
-                                    0 -> "How Daily Habits Work"
+                                    0 -> "Explore Daily Rituals"
                                     1 -> if (selectedStarters.isNotEmpty()) {
-                                        "Save ${selectedStarters.size} Starter Habits & Next"
+                                        "Save ${selectedStarters.size} Rituals & Continue"
                                     } else {
-                                        "Next: Guided Programs"
+                                        "Next: Guided Blueprints"
                                     }
-                                    2 -> "Next: History & Analytics"
-                                    else -> "Enter Virtue Command Center"
+                                    2 -> "Next: Telemetry & Sync"
+                                    else -> "Enter Your Sanctuary"
                                 },
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                letterSpacing = 0.3.sp
                             )
                             Spacer(Modifier.width(8.dp))
                             Icon(
@@ -356,9 +364,9 @@ fun VirtueOnboardingScreen(
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
                             Text(
-                                text = "Or jump straight into the 12 Guided Programs →",
-                                color = Color(0xFFC4B5FD),
-                                fontWeight = FontWeight.Bold,
+                                text = "Or explore the 12 Guided Blueprints →",
+                                color = VirtueLuxury.HearthGlow,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
                         }
@@ -374,76 +382,64 @@ private fun WelcomeArchitectureStep(userDisplayName: String) {
     val firstName = userDisplayName.trim().substringBefore(" ").ifBlank { "Member" }
 
     OnboardingEyebrowBadge(
-        text = "WELCOME TO VIRTUE • 100% FREE FOREVER",
-        accentColor = Color(0xFF00DC82)
+        text = "PRIVATE ATELIER • UNLIMITED ACCESS",
+        accentColor = VirtueLuxury.Hearth
     )
 
     Text(
         text = "Welcome, $firstName.\nBecome who you choose.",
         style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.ExtraBold,
-        color = Color.White,
+        color = VirtueLuxury.AlabasterText,
         lineHeight = 36.sp
     )
 
     Text(
-        text = "Virtue combines effortless daily habit tracking with 12 clinical & metabolic guided programs—built on behavioral neuroscience, CBT, and exercise physiology.",
+        text = "Virtue pairs effortless daily ritual tracking with 12 bespoke fitness, mindfulness, and grooming blueprints—grounded in exercise physiology, dermatology, and CBT.",
         style = MaterialTheme.typography.bodyMedium,
-        color = Color(0xFFB3ADD0),
+        color = VirtueLuxury.StoneMuted,
         lineHeight = 22.sp
     )
 
-    // 3 Pillars Luxury Preview Card
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.35f))
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF2D2546),
-                            Color(0xFF1E1B2E),
-                            Color(0xFF171522)
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(900f, 900f)
-                    )
-                )
+                .background(VirtueLuxury.HeroCardGradient)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "HOW VIRTUE WORKS IN 3 PILLARS",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFC4B5FD),
-                letterSpacing = 1.3.sp
+                text = "THE THREE PILLARS OF MASTERY",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = VirtueLuxury.Hearth,
+                letterSpacing = 1.6.sp
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.CheckCircle,
-                tint = Color(0xFF00DC82),
-                title = "1. Home Tab — Daily Habit Command Center",
-                subtitle = "Create custom habits or 1-tap starters, log daily check-ins, and launch Today's Active Program Spotlight."
+                tint = VirtueLuxury.BotanicalSage,
+                title = "1. Home — Daily Ritual Sanctuary",
+                subtitle = "Check off daily habits with a single tactile tap and launch Today's Active Program session."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.FitnessCenter,
-                tint = Color(0xFFA78BFA),
-                title = "2. Programs Tab — 12 Bespoke Curricula",
-                subtitle = "Calibrate 28–56 day programs for Fitness, CBT Anxiety Relief, Circadian Sleep (CBT-I), and Dopamine Focus."
+                tint = VirtueLuxury.Hearth,
+                title = "2. Programs — 12 Bespoke Curricula",
+                subtitle = "Calibrate 30–90 day protocols across Strength, Skincare & Grooming, Circadian Sleep, and Deep Focus."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.Insights,
-                tint = Color(0xFFFBBF24),
-                title = "3. History Tab — Streak & Consistency Telemetry",
-                subtitle = "Inspect your 7-day & monthly completion charts, streak velocity, and restore archived habits anytime."
+                tint = VirtueLuxury.HearthGlow,
+                title = "3. History — Consistency Telemetry",
+                subtitle = "Review your 7-day consistency cadence, active streaks, and restore archived habits anytime."
             )
         }
     }
@@ -455,31 +451,29 @@ private fun HabitMasteryAndStarterStep(
     onToggleStarter: (String) -> Unit
 ) {
     OnboardingEyebrowBadge(
-        text = "PILLAR 1 • DAILY HABITS & CHECK-INS",
-        accentColor = Color(0xFFA78BFA)
+        text = "PILLAR I • DAILY RITUALS",
+        accentColor = VirtueLuxury.Hearth
     )
 
     Text(
-        text = "Build your daily ritual in seconds.",
+        text = "Curate your daily rhythm in seconds.",
         style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.ExtraBold,
-        color = Color.White,
+        color = VirtueLuxury.AlabasterText,
         lineHeight = 34.sp
     )
 
     Text(
-        text = "On the Home tab, tap the '+ New Habit' button to create any custom habit, or tap the checkmark on a habit card to record today's completion and grow your streak.",
+        text = "Select any foundational rituals below to pre-load onto your Home sanctuary, or craft custom habits tailored to your routine.",
         style = MaterialTheme.typography.bodyMedium,
-        color = Color(0xFFB3ADD0),
+        color = VirtueLuxury.StoneMuted,
         lineHeight = 21.sp
     )
 
-    // Interactive Starter Habit Picker
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1A2B)),
-        border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.35f))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Column(
             modifier = Modifier
@@ -493,25 +487,19 @@ private fun HabitMasteryAndStarterStep(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "PICK YOUR FIRST STARTER HABITS",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF00DC82),
-                    letterSpacing = 1.1.sp
+                    text = "FOUNDATIONAL RITUALS",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.Hearth,
+                    letterSpacing = 1.4.sp
                 )
                 Text(
                     text = "${selectedTitles.size} selected",
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFC4B5FD)
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.BotanicalSage
                 )
             }
-
-            Text(
-                text = "Tap any science-backed habit below to pre-load it onto your Home screen right now:",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF9E98B3)
-            )
 
             OnboardingStarterHabits.forEach { template ->
                 val isSelected = selectedTitles.contains(template.title)
@@ -521,10 +509,10 @@ private fun HabitMasteryAndStarterStep(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { onToggleStarter(template.title) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) Color(0xFF132F26) else Color(0xFF252236),
+                    color = if (isSelected) VirtueLuxury.SageContainer else VirtueLuxury.ElevatedSurface,
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isSelected) Color(0xFF00DC82) else Color(0xFF35314B)
+                        color = if (isSelected) VirtueLuxury.BotanicalSage.copy(alpha = 0.65f) else VirtueLuxury.GlassBorder
                     )
                 ) {
                     Row(
@@ -541,32 +529,34 @@ private fun HabitMasteryAndStarterStep(
                                 Icons.Filled.AddCircleOutline
                             },
                             contentDescription = null,
-                            tint = if (isSelected) Color(0xFF00DC82) else Color(0xFF9E98B3),
+                            tint = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
                             modifier = Modifier.size(22.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = template.title,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                color = VirtueLuxury.AlabasterText,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp
                             )
                             Text(
                                 text = template.description,
-                                color = Color(0xFFB3ADD0),
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp
+                                color = VirtueLuxury.StoneMuted,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF2E2448)
+                            color = VirtueLuxury.HearthContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.25f))
                         ) {
                             Text(
                                 text = template.tag,
-                                color = Color(0xFFC4B5FD),
+                                color = VirtueLuxury.HearthGlow,
                                 fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -580,30 +570,29 @@ private fun HabitMasteryAndStarterStep(
 @Composable
 private fun GuidedProgramsTourStep() {
     OnboardingEyebrowBadge(
-        text = "PILLAR 2 • 12 SCIENCE-BACKED GUIDED PROGRAMS",
-        accentColor = Color(0xFF00DC82)
+        text = "PILLAR II • BESPOKE BLUEPRINTS",
+        accentColor = VirtueLuxury.BotanicalSage
     )
 
     Text(
-        text = "Personalized 28–56 day mind & body blueprints.",
+        text = "Tailored 30–90 day mind, body & grooming protocols.",
         style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.ExtraBold,
-        color = Color.White,
+        color = VirtueLuxury.AlabasterText,
         lineHeight = 34.sp
     )
 
     Text(
-        text = "Open the Programs tab to enroll in any of our 12 guided curricula—100% free, with zero locked tiers. You can even run multiple programs simultaneously.",
+        text = "Enroll in any of our 12 guided curricula—from Hypertrophy & Skincare Barrier Rituals to Executive Grooming and CBT-I Sleep Restoration.",
         style = MaterialTheme.typography.bodyMedium,
-        color = Color(0xFFB3ADD0),
+        color = VirtueLuxury.StoneMuted,
         lineHeight = 21.sp
     )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1A2B)),
-        border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.35f))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Column(
             modifier = Modifier
@@ -612,32 +601,32 @@ private fun GuidedProgramsTourStep() {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "HOW TO SELECT & RUN A PROGRAM",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFC4B5FD),
-                letterSpacing = 1.2.sp
+                text = "BESPOKE PROGRAM ARCHITECTURE",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = VirtueLuxury.Hearth,
+                letterSpacing = 1.4.sp
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.AutoAwesome,
-                tint = Color(0xFFA78BFA),
-                title = "Step 1: 4-Stage Bespoke Calibration",
-                subtitle = "Answer 4 quick diagnostic steps (Baseline → Focus → Cadence → Blueprint) to compute your Mifflin-St Jeor BMR/TDEE or clinical CBT protocol."
+                tint = VirtueLuxury.Hearth,
+                title = "Step 1: 4-Stage Diagnostic Calibration",
+                subtitle = "Configure your baseline, focus priorities, and weekly schedule to generate personalized metabolic or clinical targets."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.SelfImprovement,
-                tint = Color(0xFF00DC82),
-                title = "Step 2: 3-Phase Roadmap & Week-1 Preview",
-                subtitle = "Inspect your entire 3-Phase curriculum (Foundation → Adaptation → Mastery) before starting Day 1."
+                tint = VirtueLuxury.BotanicalSage,
+                title = "Step 2: 3-Phase Curriculum Roadmap",
+                subtitle = "Preview your complete Foundation, Adaptation, and Mastery progression before beginning Day 1."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.Timer,
-                tint = Color(0xFFFBBF24),
-                title = "Step 3: Live Guided Session Countdown Timer",
-                subtitle = "Tap 'Start Guided Session' on any active day to launch a live countdown timer with step-by-step coaching cues."
+                tint = VirtueLuxury.HearthGlow,
+                title = "Step 3: Guided Session Timer & Coaching",
+                subtitle = "Launch an interactive session timer with step-by-step execution cues on every active training day."
             )
         }
     }
@@ -646,30 +635,29 @@ private fun GuidedProgramsTourStep() {
 @Composable
 private fun HistoryTelemetryAndFinishStep() {
     OnboardingEyebrowBadge(
-        text = "PILLAR 3 • HISTORY, ANALYTICS & CLOUD SYNC",
-        accentColor = Color(0xFFFBBF24)
+        text = "PILLAR III • TELEMETRY & CLOUD SYNC",
+        accentColor = VirtueLuxury.HearthGlow
     )
 
     Text(
-        text = "Measure your momentum & never lose progress.",
+        text = "Quiet consistency, measured effortlessly.",
         style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.ExtraBold,
-        color = Color.White,
+        color = VirtueLuxury.AlabasterText,
         lineHeight = 34.sp
     )
 
     Text(
-        text = "What gets measured gets mastered. Use the History and Profile tabs to inspect your consistency trends and customize daily reminders.",
+        text = "Track your weekly consistency velocity, schedule smart daily reminders, and keep your entire practice backed up across devices.",
         style = MaterialTheme.typography.bodyMedium,
-        color = Color(0xFFB3ADD0),
+        color = VirtueLuxury.StoneMuted,
         lineHeight = 21.sp
     )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1A2B)),
-        border = BorderStroke(1.dp, Color(0xFFFBBF24).copy(alpha = 0.35f))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Column(
             modifier = Modifier
@@ -678,32 +666,32 @@ private fun HistoryTelemetryAndFinishStep() {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "YOUR TELEMETRY & PRIVACY TOOLKIT",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFFBBF24),
-                letterSpacing = 1.2.sp
+                text = "TELEMETRY & PRIVACY",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = VirtueLuxury.Hearth,
+                letterSpacing = 1.4.sp
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.LocalFireDepartment,
-                tint = Color(0xFFFF7A59),
-                title = "7-Day & Monthly Consistency Charts",
-                subtitle = "Open the History tab to see your daily completion percentages, streak velocity, and restore archived habits with 1 tap."
+                tint = VirtueLuxury.Hearth,
+                title = "7-Day Consistency Cadence & Archive",
+                subtitle = "Inspect daily completion percentages, active streaks, and restore archived rituals with one tap."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.Insights,
-                tint = Color(0xFF00DC82),
-                title = "Offline-First Speed + Private Cloud Backup",
-                subtitle = "Your habits and program progress checkpoints sync automatically to your encrypted account so you can switch devices seamlessly."
+                tint = VirtueLuxury.BotanicalSage,
+                title = "Offline-First Speed + Encrypted Sync",
+                subtitle = "Every check-in saves locally in milliseconds and syncs privately to your cloud account."
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.CheckCircle,
-                tint = Color(0xFFC4B5FD),
-                title = "Replay This Guide Anytime",
-                subtitle = "You can reopen this Interactive App Walkthrough anytime from Profile → App Tour & Onboarding Guide."
+                tint = VirtueLuxury.HearthGlow,
+                title = "Revisit Anytime",
+                subtitle = "Reopen this walkthrough whenever needed under Profile → App Tour & Onboarding Guide."
             )
         }
     }
@@ -716,15 +704,15 @@ private fun OnboardingEyebrowBadge(
 ) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = accentColor.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
+        color = accentColor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f))
     ) {
         Text(
             text = text,
             color = accentColor,
             fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.2.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.5.sp,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
         )
     }
@@ -745,7 +733,7 @@ private fun OnboardingFeatureRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(tint.copy(alpha = 0.15f), CircleShape),
+                .background(tint.copy(alpha = 0.14f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -761,13 +749,13 @@ private fun OnboardingFeatureRow(
         ) {
             Text(
                 text = title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
+                color = VirtueLuxury.AlabasterText,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             )
             Text(
                 text = subtitle,
-                color = Color(0xFFB3ADD0),
+                color = VirtueLuxury.StoneMuted,
                 fontSize = 12.sp,
                 lineHeight = 17.sp
             )

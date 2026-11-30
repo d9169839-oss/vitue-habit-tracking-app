@@ -60,18 +60,25 @@ class HistoryViewModelTest {
         val fakeRepository = object : HabitRepository {
             override fun observeHabitsForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
 
-            override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> {
+            override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> =
+                flowOf(entriesForDay(epochDay))
+
+            override fun observeHistoryForRange(
+                startEpochDay: Long,
+                endEpochDay: Long
+            ): Flow<Map<Long, List<HabitDayEntry>>> =
+                flowOf((startEpochDay..endEpochDay).associateWith(::entriesForDay))
+
+            private fun entriesForDay(epochDay: Long): List<HabitDayEntry> {
                 val inactive1 = activeHabit.inactiveFromEpochDay
                 val isActiveOnDay1 = inactive1 == null || epochDay < inactive1
 
                 val inactive2 = archivedHabit.inactiveFromEpochDay
                 val isActiveOnDay2 = inactive2 == null || epochDay < inactive2
 
-                return flowOf(
-                    listOf(
-                        HabitDayEntry(activeHabit, HabitDayStatus.COMPLETED, currentStreak = 1, isActiveOnDate = isActiveOnDay1),
-                        HabitDayEntry(archivedHabit, HabitDayStatus.COMPLETED, currentStreak = 0, isActiveOnDate = isActiveOnDay2)
-                    )
+                return listOf(
+                    HabitDayEntry(activeHabit, HabitDayStatus.COMPLETED, currentStreak = 1, isActiveOnDate = isActiveOnDay1),
+                    HabitDayEntry(archivedHabit, HabitDayStatus.COMPLETED, currentStreak = 0, isActiveOnDate = isActiveOnDay2)
                 )
             }
 
@@ -107,6 +114,67 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun allTimeRangeUsesSingleRangeQueryInsteadOfPerDayFanOut() = runTest {
+        val todayEpochDay = LocalDate.now().toEpochDay()
+        val habit = Habit(
+            id = "habit-1",
+            title = "Read 20 Minutes",
+            description = "Evening reading",
+            createdEpochDay = todayEpochDay - 179,
+            inactiveFromEpochDay = null
+        )
+        var singleDayCalls = 0
+        val rangeCalls = mutableListOf<Pair<Long, Long>>()
+
+        val fakeRepository = object : HabitRepository {
+            override fun observeHabitsForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
+
+            override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> {
+                singleDayCalls++
+                return flowOf(emptyList())
+            }
+
+            override fun observeHistoryForRange(
+                startEpochDay: Long,
+                endEpochDay: Long
+            ): Flow<Map<Long, List<HabitDayEntry>>> {
+                rangeCalls += startEpochDay to endEpochDay
+                val map = (startEpochDay..endEpochDay).associateWith { day ->
+                    val status = if ((todayEpochDay - day) % 2L == 0L) {
+                        HabitDayStatus.COMPLETED
+                    } else {
+                        HabitDayStatus.NOT_COMPLETED
+                    }
+                    listOf(HabitDayEntry(habit, status, currentStreak = 1, isActiveOnDate = true))
+                }
+                return flowOf(map)
+            }
+
+            override suspend fun createHabit(title: String, description: String, createdEpochDay: Long) {}
+            override suspend fun updateHabit(habitId: String, title: String, description: String) {}
+            override suspend fun setCompletion(habitId: String, epochDay: Long, completed: Boolean) {}
+            override suspend fun clearCompletion(habitId: String, epochDay: Long) {}
+            override suspend fun archiveHabit(habitId: String, inactiveFromEpochDay: Long) {}
+            override suspend fun unarchiveHabit(habitId: String) {}
+            override suspend fun reactivateHabitFreshStart(habitId: String, newCreatedEpochDay: Long) {}
+        }
+
+        val viewModel = HistoryViewModel(ObserveHabitHistoryForDayUseCase(fakeRepository), fakeRepository)
+        val job = backgroundScope.launch { viewModel.rangeSummary.collect {} }
+
+        viewModel.selectRange(HistoryRange.ALL_TIME)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(0, singleDayCalls)
+        assertTrue(rangeCalls.any { (start, end) -> end - start == 179L })
+        assertEquals(90, viewModel.rangeSummary.value.completedCount)
+        assertEquals(90, viewModel.rangeSummary.value.missedCount)
+        assertEquals(50, viewModel.rangeSummary.value.overallPercentage)
+
+        job.cancel()
+    }
+
+    @Test
     fun reactivateHabitCallsRepositoryMethods() = runTest {
         var unarchivedHabitId: String? = null
         var freshStartHabitId: String? = null
@@ -115,6 +183,10 @@ class HistoryViewModelTest {
         val fakeRepository = object : HabitRepository {
             override fun observeHabitsForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
             override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
+            override fun observeHistoryForRange(
+                startEpochDay: Long,
+                endEpochDay: Long
+            ): Flow<Map<Long, List<HabitDayEntry>>> = flowOf(emptyMap())
             override suspend fun createHabit(title: String, description: String, createdEpochDay: Long) {}
             override suspend fun updateHabit(habitId: String, title: String, description: String) {}
             override suspend fun setCompletion(habitId: String, epochDay: Long, completed: Boolean) {}
@@ -142,5 +214,33 @@ class HistoryViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals("habit-fresh-id", freshStartHabitId)
         assertEquals(LocalDate.now().toEpochDay(), freshStartEpochDay)
+    }
+
+    @Test
+    fun isLoadingResolvesToFalseWhenRepositoryIsEmpty() = runTest {
+        val fakeRepository = object : HabitRepository {
+            override fun observeHabitsForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
+            override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> = flowOf(emptyList())
+            override fun observeHistoryForRange(
+                startEpochDay: Long,
+                endEpochDay: Long
+            ): Flow<Map<Long, List<HabitDayEntry>>> = flowOf(emptyMap())
+            override suspend fun createHabit(title: String, description: String, createdEpochDay: Long) {}
+            override suspend fun updateHabit(habitId: String, title: String, description: String) {}
+            override suspend fun setCompletion(habitId: String, epochDay: Long, completed: Boolean) {}
+            override suspend fun clearCompletion(habitId: String, epochDay: Long) {}
+            override suspend fun archiveHabit(habitId: String, inactiveFromEpochDay: Long) {}
+            override suspend fun unarchiveHabit(habitId: String) {}
+            override suspend fun reactivateHabitFreshStart(habitId: String, newCreatedEpochDay: Long) {}
+        }
+
+        val useCase = ObserveHabitHistoryForDayUseCase(fakeRepository)
+        val viewModel = HistoryViewModel(useCase, fakeRepository)
+
+        testScheduler.advanceUntilIdle()
+
+        org.junit.Assert.assertFalse(viewModel.isLoading.value)
+        org.junit.Assert.assertFalse(viewModel.isWeeklyProgressLoading.value)
+        assertTrue(viewModel.rangeSummary.value.habitPerformanceList.isEmpty())
     }
 }

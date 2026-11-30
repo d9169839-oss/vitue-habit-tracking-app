@@ -27,8 +27,9 @@ class HabitSyncScheduler @Inject constructor(
 
     fun enqueueSync() {
         val request = OneTimeWorkRequestBuilder<HabitSyncWorker>()
-            // A tiny debounce lets rapid taps/edit sequences collapse into one latest-value upload.
-            .setInitialDelay(2, TimeUnit.SECONDS)
+            // A short debounce collapses rapid taps while APPEND_OR_REPLACE guarantees edits
+            // made during an in-flight upload are never dropped.
+            .setInitialDelay(1, TimeUnit.SECONDS)
             .setConstraints(connectedConstraint)
             .setBackoffCriteria(
                 androidx.work.BackoffPolicy.EXPONENTIAL,
@@ -38,7 +39,7 @@ class HabitSyncScheduler @Inject constructor(
             .build()
         workManager.enqueueUniqueWork(
             ONE_TIME_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             request
         )
     }
@@ -53,6 +54,12 @@ class HabitSyncScheduler @Inject constructor(
             ExistingPeriodicWorkPolicy.KEEP,
             request
         )
+    }
+
+    /** Cancels all pending one-time and periodic background sync jobs (e.g., on sign-out or deletion). */
+    fun cancelAllSyncWork() {
+        workManager.cancelUniqueWork(ONE_TIME_WORK_NAME)
+        workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
     }
 
     private companion object {

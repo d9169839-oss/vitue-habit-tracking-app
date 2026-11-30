@@ -4,6 +4,7 @@ import com.virtue.habittracker.domain.model.AuthOutcome
 import com.virtue.habittracker.domain.model.User
 import com.virtue.habittracker.domain.repository.AuthRepository
 import com.virtue.habittracker.domain.repository.AuthSessionCoordinator
+import com.virtue.habittracker.domain.repository.DeleteReauthCredential
 import com.virtue.habittracker.domain.usecase.DeleteAccountUseCase
 import com.virtue.habittracker.domain.usecase.GoogleSignInUseCase
 import com.virtue.habittracker.domain.usecase.RegisterUseCase
@@ -171,7 +172,10 @@ class AuthViewModelTest {
             viewModel.events.collect { receivedEvent = it }
         }
 
-        viewModel.deleteAccount(onDeleted = { callbackInvoked = true })
+        viewModel.deleteAccount(
+            credential = DeleteReauthCredential.Password("validPassword1"),
+            onDeleted = { callbackInvoked = true }
+        )
         testScheduler.advanceUntilIdle()
 
         assertTrue(fakeRepository.accountDeleted)
@@ -186,7 +190,7 @@ class AuthViewModelTest {
     fun deleteAccount_requiresRecentLogin_showsFriendlyReauthMessage() = runTest {
         fakeRepository.deleteResult = Result.failure(RuntimeException("REQUIRES_RECENT_LOGIN"))
 
-        viewModel.deleteAccount()
+        viewModel.deleteAccount(credential = DeleteReauthCredential.GoogleIdToken("token_123"))
         testScheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.errorMessage?.contains("sign out, sign back in") == true)

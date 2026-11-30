@@ -1,15 +1,27 @@
 package com.virtue.habittracker.data.repository
 
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.virtue.habittracker.domain.model.AuthOutcome
 import com.virtue.habittracker.domain.model.User
+import com.virtue.habittracker.domain.repository.AccountReauthMethod
 import com.virtue.habittracker.domain.repository.AuthRepository
+import com.virtue.habittracker.domain.repository.DeleteReauthCredential
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -24,7 +36,13 @@ class FirebaseAuthRepository @Inject constructor(
     private val firebaseAuth: FirebaseAuth
 ) : AuthRepository {
 
-    override val authState: Flow<User?> = callbackFlow {
+    // Bridges the window between createUserWithEmailAndPassword() and updateProfile().await()
+    // so authState immediately reflects the newly registered user's display name.
+    private val profileRefreshSignal = MutableStateFlow(0L)
+    @Volatile
+    private var pendingDisplayName: Pair<String, String>? = null
+
+    private val rawAuthState: Flow<User?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             val current = auth.currentUser
             trySend(current?.let { User(it.uid, it.email, it.displayName) })
@@ -33,54 +51,141 @@ class FirebaseAuthRepository @Inject constructor(
         awaitClose { firebaseAuth.removeAuthStateListener(listener) }
     }
 
+    override val authState: Flow<User?> = combine(rawAuthState, profileRefreshSignal) { _, _ ->
+        val current = firebaseAuth.currentUser ?: return@combine null
+        val fallbackName = pendingDisplayName?.takeIf { it.first == current.uid }?.second
+        val resolvedName = current.displayName?.takeIf(String::isNotBlank) ?: fallbackName
+        if (!current.displayName.isNullOrBlank() && pendingDisplayName?.first == current.uid) {
+            pendingDisplayName = null
+        }
+        User(current.uid, current.email, resolvedName)
+    }
+
     override suspend fun signIn(email: String, password: String): AuthOutcome = safely {
+        pendingDisplayName = null
         firebaseAuth.signInWithEmailAndPassword(email, password).await()
         currentUser()
     }
 
     override suspend fun register(name: String, email: String, password: String): AuthOutcome = safely {
         firebaseAuth.createUserWithEmailAndPassword(email, password).await()
-        // Firebase Authentication stores the display name; the profile document mirrors it.
-        runCatching {
-            firebaseAuth.currentUser?.updateProfile(
-                UserProfileChangeRequest.Builder().setDisplayName(name).build()
-            )?.await()
+        val createdUser = firebaseAuth.currentUser
+        if (createdUser != null && name.isNotBlank()) {
+            pendingDisplayName = createdUser.uid to name
+            // Firebase Authentication stores the display name; the profile document mirrors it.
+            runCatching {
+                createdUser.updateProfile(
+                    UserProfileChangeRequest.Builder().setDisplayName(name).build()
+                ).await()
+                createdUser.reload().await()
+            }
+            profileRefreshSignal.value = profileRefreshSignal.value + 1L
         }
-        currentUser()
+        currentUser(fallbackDisplayName = name)
     }
 
     override suspend fun signInWithGoogle(idToken: String): AuthOutcome = safely {
+        pendingDisplayName = null
         firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
         currentUser()
     }
 
-    override suspend fun sendPasswordReset(email: String): Result<Unit> = runCatching {
+    override suspend fun sendPasswordReset(email: String): Result<Unit> = try {
         firebaseAuth.sendPasswordResetEmail(email).await()
+        Result.success(Unit)
+    } catch (error: Exception) {
+        Result.failure(IllegalStateException(mapFriendlyAuthError(error), error))
+    }
+
+    override fun currentReauthMethod(): AccountReauthMethod {
+        val providers = buildList<String> {
+            val user = firebaseAuth.currentUser
+            if (user != null) {
+                for (info in user.providerData) {
+                    add(info.providerId)
+                }
+            }
+        }
+        return when {
+            EmailAuthProvider.PROVIDER_ID in providers -> AccountReauthMethod.PASSWORD
+            GoogleAuthProvider.PROVIDER_ID in providers -> AccountReauthMethod.GOOGLE
+            else -> AccountReauthMethod.UNSUPPORTED
+        }
+    }
+
+    override suspend fun reauthenticate(credential: DeleteReauthCredential): Result<Unit> = runCatching {
+        val user = firebaseAuth.currentUser
+            ?: throw IllegalStateException("No authenticated user found.")
+        val authCredential = when (credential) {
+            is DeleteReauthCredential.Password -> {
+                val email = user.email?.takeIf { it.isNotBlank() }
+                    ?: throw IllegalStateException("No email address is linked to this account.")
+                EmailAuthProvider.getCredential(email, credential.password)
+            }
+            is DeleteReauthCredential.GoogleIdToken -> {
+                GoogleAuthProvider.getCredential(credential.idToken, null)
+            }
+        }
+        try {
+            user.reauthenticate(authCredential).await()
+        } catch (error: FirebaseAuthInvalidCredentialsException) {
+            val message = when (credential) {
+                is DeleteReauthCredential.Password -> "Incorrect password. Please try again."
+                is DeleteReauthCredential.GoogleIdToken ->
+                    "Verification failed. Please select the same Google account signed into Virtue."
+            }
+            throw IllegalStateException(message, error)
+        } catch (error: Exception) {
+            throw IllegalStateException(mapFriendlyAuthError(error), error)
+        }
     }
 
     override suspend fun deleteAccount(): Result<Unit> = runCatching {
         val user = firebaseAuth.currentUser
             ?: throw IllegalStateException("No authenticated user found.")
+        pendingDisplayName = null
         user.delete().await()
     }
 
-    override suspend fun signOut() = firebaseAuth.signOut()
+    override suspend fun signOut() {
+        pendingDisplayName = null
+        firebaseAuth.signOut()
+    }
 
-    private fun currentUser(): AuthOutcome {
+    private fun currentUser(fallbackDisplayName: String? = null): AuthOutcome {
         val user = firebaseAuth.currentUser
             ?: return AuthOutcome.Failure("No authenticated session was found.")
-        return AuthOutcome.Success(User(user.uid, user.email, user.displayName))
+        val resolvedName = user.displayName?.takeIf(String::isNotBlank)
+            ?: fallbackDisplayName?.takeIf(String::isNotBlank)
+        return AuthOutcome.Success(User(user.uid, user.email, resolvedName))
     }
 
     private suspend fun safely(block: suspend () -> AuthOutcome): AuthOutcome = try {
         block()
     } catch (error: Exception) {
-        val rawMsg = error.localizedMessage?.takeIf(String::isNotBlank) ?: ""
-        val friendlyMessage = if (rawMsg.contains("API key", ignoreCase = true) || rawMsg.contains("API_KEY", ignoreCase = true)) {
-            "Invalid Firebase API key in app/google-services.json. Please download your actual google-services.json from the Firebase Console and replace app/google-services.json."
-        } else {
-            rawMsg.ifBlank { "Authentication failed. Please try again." }
+        AuthOutcome.Failure(mapFriendlyAuthError(error))
+    }
+
+    private fun mapFriendlyAuthError(error: Exception): String = when (error) {
+        is FirebaseNetworkException ->
+            "Network error. Please check your internet connection and try again."
+        is FirebaseTooManyRequestsException ->
+            "Too many attempts. Please wait a moment and try again."
+        is FirebaseAuthUserCollisionException ->
+            "An account with this email already exists. Try signing in instead."
+        is FirebaseAuthWeakPasswordException ->
+            "Choose a stronger password with at least 8 characters and a number."
+        is FirebaseAuthInvalidUserException ->
+            "We couldn't find an account matching those details."
+        is FirebaseAuthInvalidCredentialsException ->
+            "Invalid email or password. Please check your credentials and try again."
+        is FirebaseAuthException -> when (error.errorCode) {
+            "ERROR_USER_DISABLED" -> "This account has been disabled. Contact support for help."
+            "ERROR_OPERATION_NOT_ALLOWED" -> "This sign-in method is currently unavailable."
+            "ERROR_REQUIRES_RECENT_LOGIN" -> "Please sign in again to verify your identity."
+            "ERROR_INVALID_EMAIL" -> "Enter a valid email address."
+            else -> "Authentication failed. Please try again."
         }
-        AuthOutcome.Failure(friendlyMessage)
+        else -> "Authentication failed. Please try again."
     }
 }

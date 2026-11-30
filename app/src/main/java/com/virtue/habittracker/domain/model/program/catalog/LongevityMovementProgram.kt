@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object LongevityMovementProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFF38BDF8L
+    override val accentHex: Long = 0xFF8FB3BFL
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "3–5 days/wk",
@@ -196,21 +196,21 @@ object LongevityMovementProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "Capsule lubrication & rotation",
                     weight = 40f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFF8FB3BFL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Spine & Hips",
                     valueText = "35%",
                     sublabel = "90/90 transitions & thoracic flow",
                     weight = 35f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 ),
                 DiagnosticSegmentSpec(
                     label = "Vagal Release",
                     valueText = "25%",
                     sublabel = "Nasal breathing & balance",
                     weight = 25f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 )
             ),
             prescriptionTitle = "PRIMARY DECOMPRESSION FOCUS",

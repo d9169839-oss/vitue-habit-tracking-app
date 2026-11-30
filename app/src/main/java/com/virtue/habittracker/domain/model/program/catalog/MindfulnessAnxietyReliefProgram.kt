@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object MindfulnessAnxietyReliefProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFF60A5FAL
+    override val accentHex: Long = 0xFF7FB5A6L
     override val isRecommended: Boolean = true
     override val highlightTags: List<String> = listOf(
         "CBT & ACT Protocol",
@@ -193,21 +193,21 @@ object MindfulnessAnxietyReliefProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "Physiological sighs & PMR",
                     weight = 40f,
-                    colorHex = 0xFF60A5FAL
+                    colorHex = 0xFF7FB5A6L
                 ),
                 DiagnosticSegmentSpec(
                     label = "CBT Reframe",
                     valueText = "35%",
                     sublabel = "3-column thought records",
                     weight = 35f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "ACT Defusion",
                     valueText = "25%",
                     sublabel = "Sensory & worry container",
                     weight = 25f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "TARGETED CLINICAL FOCUS",

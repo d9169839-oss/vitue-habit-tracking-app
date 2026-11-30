@@ -10,7 +10,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object FitnessGeneralWellnessProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFF34D399L
+    override val accentHex: Long = 0xFF9DBF7EL
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "3–5 days/wk",
@@ -183,21 +183,21 @@ object FitnessGeneralWellnessProgram : ProgramDefinition {
                     valueText = "50%",
                     sublabel = "Conversational walks & circulation",
                     weight = 50f,
-                    colorHex = 0xFF34D399L
+                    colorHex = 0xFF86BC97L
                 ),
                 DiagnosticSegmentSpec(
                     label = "Mobility",
                     valueText = "30%",
                     sublabel = "Posture & spine decompression",
                     weight = 30f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFF8FB3BFL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Hydration/Sleep",
                     valueText = "20%",
                     sublabel = "Circadian light & water anchors",
                     weight = 20f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 )
             ),
             prescriptionTitle = "YOUR PRIMARY HABIT ANCHOR",

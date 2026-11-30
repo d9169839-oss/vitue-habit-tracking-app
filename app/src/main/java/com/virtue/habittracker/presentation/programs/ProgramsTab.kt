@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FaceRetouchingNatural
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
@@ -65,7 +66,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +82,7 @@ import com.virtue.habittracker.domain.model.program.ProgramStatus
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 import com.virtue.habittracker.domain.model.program.catalog.ProgramDefinition
 import com.virtue.habittracker.presentation.SectionLoading
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import java.time.LocalDate
 
 private enum class ProgramRoute { CATALOG, DETAIL, PERSONALIZE, ACTIVE, ADJUST_PERSONALIZE }
@@ -113,7 +114,8 @@ private fun ProgramDefinition.toPrimaryFocusProgram(): PrimaryFocusProgram {
         "cbt-sleep-30" -> Icons.Filled.Bedtime
         "gratitude-30" -> Icons.Filled.Favorite
         "dopamine-detox-30", "personal-development-30" -> Icons.Filled.AutoAwesome
-        "grooming-30", "skincare-30" -> Icons.Filled.Spa
+        "grooming-30" -> Icons.Filled.Spa
+        "skincare-30" -> Icons.Filled.FaceRetouchingNatural
         else -> Icons.Filled.SelfImprovement
     }
     val tagIcons = listOf(
@@ -249,7 +251,7 @@ fun ProgramsTab(
         modifier = modifier
             .offset(x = if (visible) 0.dp else 10_000.dp)
             .fillMaxSize()
-            .background(Color(0xFF12111A))
+            .background(VirtueLuxury.ForestNight)
     ) {
         when (effectiveRoute) {
             ProgramRoute.CATALOG, ProgramRoute.DETAIL -> {
@@ -353,9 +355,17 @@ fun ProgramsTab(
     state.message?.let { message ->
         AlertDialog(
             onDismissRequest = vm::clearMessage,
-            title = { Text("Programs") },
+            containerColor = VirtueLuxury.SmokedCard,
+            titleContentColor = VirtueLuxury.AlabasterText,
+            textContentColor = VirtueLuxury.StoneMuted,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Programs", style = MaterialTheme.typography.headlineSmall) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = vm::clearMessage) { Text("OK") } }
+            confirmButton = {
+                TextButton(onClick = vm::clearMessage) {
+                    Text("OK", color = VirtueLuxury.Hearth, fontWeight = FontWeight.Bold)
+                }
+            }
         )
     }
 }
@@ -394,7 +404,7 @@ private fun PrimaryFocusProgramScreen(
             .fillMaxSize()
             .widthIn(max = 680.dp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
             // Top Header Row with Eyebrow on left and interactive "Progress" pill on top right
@@ -404,22 +414,22 @@ private fun PrimaryFocusProgramScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "PERIODIZED TRAINING",
+                    text = "CURATED PROTOCOLS",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF8E8AA7),
-                    letterSpacing = 1.4.sp
+                    color = VirtueLuxury.Hearth,
+                    letterSpacing = 1.6.sp
                 )
 
                 Surface(
                     onClick = { activeEnrollment?.let(onOpenProgram) },
                     enabled = activeEnrollment != null,
                     shape = RoundedCornerShape(50),
-                    color = Color(0xFF1E1C2B),
+                    color = VirtueLuxury.SmokedCard,
                     border = BorderStroke(
                         1.dp,
-                        if (activeEnrollment != null) Color(0xFF00DC82).copy(alpha = 0.5f)
-                        else Color(0xFFA78BFA).copy(alpha = 0.4f)
+                        if (activeEnrollment != null) VirtueLuxury.BotanicalSage.copy(alpha = 0.5f)
+                        else VirtueLuxury.GlassBorder
                     )
                 ) {
                     Row(
@@ -431,15 +441,15 @@ private fun PrimaryFocusProgramScreen(
                             modifier = Modifier
                                 .size(6.dp)
                                 .background(
-                                    if (activeEnrollment != null) Color(0xFF00DC82) else Color(0xFFA78BFA),
+                                    if (activeEnrollment != null) VirtueLuxury.BotanicalSage else VirtueLuxury.Hearth,
                                     CircleShape
                                 )
                         )
                         Text(
-                            text = if (activeEnrollments.isNotEmpty()) "Progress (${activeEnrollments.size})" else "Progress",
+                            text = if (activeEnrollments.isNotEmpty()) "Active (${activeEnrollments.size})" else "Protocols",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (activeEnrollment != null) Color(0xFF00DC82) else Color(0xFFC4B5FD),
+                            color = if (activeEnrollment != null) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp
                         )
@@ -460,17 +470,17 @@ private fun PrimaryFocusProgramScreen(
                         Surface(
                             onClick = { selectedActiveIndex = idx },
                             shape = RoundedCornerShape(50),
-                            color = if (isSelected) Color(0xFF0D3325) else Color(0xFF1C1A28),
+                            color = if (isSelected) VirtueLuxury.SageContainer else VirtueLuxury.SmokedCard,
                             border = BorderStroke(
                                 1.dp,
-                                if (isSelected) Color(0xFF00DC82) else Color(0xFF322E45)
+                                if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.GlassBorder
                             )
                         ) {
                             Text(
                                 text = "${enrollmentProgress.enrollment.titleSnapshot} • ${enrollmentProgress.progressPercent}%",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color(0xFF00DC82) else Color(0xFFB5AFC7),
+                                color = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
@@ -491,13 +501,13 @@ private fun PrimaryFocusProgramScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = BorderStroke(1.5.dp, Color(0xFFA78BFA))
+                    border = BorderStroke(1.2.dp, VirtueLuxury.Hearth.copy(alpha = 0.55f))
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                brush = ProgramCardGradient,
+                                brush = VirtueLuxury.HeroCardGradient,
                                 shape = RoundedCornerShape(24.dp)
                             )
                             .padding(20.dp),
@@ -510,8 +520,8 @@ private fun PrimaryFocusProgramScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color(0xFF0D3325),
-                                border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.45f))
+                                color = VirtueLuxury.SageContainer,
+                                border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -521,13 +531,13 @@ private fun PrimaryFocusProgramScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(6.dp)
-                                            .background(Color(0xFF00DC82), CircleShape)
+                                            .background(VirtueLuxury.BotanicalSage, CircleShape)
                                     )
                                     Text(
                                         text = "ACTIVE ENROLLMENT",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF00DC82),
+                                        color = VirtueLuxury.BotanicalSage,
                                         fontSize = 10.sp,
                                         letterSpacing = 0.8.sp
                                     )
@@ -537,18 +547,15 @@ private fun PrimaryFocusProgramScreen(
                             Text(
                                 text = "${activeEnrollment.progressPercent}%",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFF00DC82),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = FontFamily.SansSerif
+                                color = VirtueLuxury.HearthGlow,
+                                fontWeight = FontWeight.ExtraBold
                             )
                         }
 
                         Text(
                             text = activeEnrollment.enrollment.titleSnapshot,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.SansSerif,
-                            color = Color.White
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = VirtueLuxury.AlabasterText
                         )
 
                         if (todaySession != null) {
@@ -556,7 +563,7 @@ private fun PrimaryFocusProgramScreen(
                                 text = "Today: ${todaySession.title}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFD5CFE8),
+                                color = VirtueLuxury.StoneMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -566,10 +573,10 @@ private fun PrimaryFocusProgramScreen(
                             progress = { animatedPercent },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
+                                .height(6.dp)
                                 .clip(RoundedCornerShape(50)),
-                            color = Color(0xFF00DC82),
-                            trackColor = Color(0xFF171522)
+                            color = VirtueLuxury.Hearth,
+                            trackColor = VirtueLuxury.InputSurface
                         )
 
                         Row(
@@ -580,23 +587,22 @@ private fun PrimaryFocusProgramScreen(
                             Text(
                                 text = "${activeEnrollment.completedCount}/${activeEnrollment.totalCount} sessions completed",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFB5AFC7)
+                                color = VirtueLuxury.StoneMuted
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Open dashboard",
-                                    color = Color(0xFFC4B5FD),
+                                    text = "Open protocol",
+                                    color = VirtueLuxury.HearthGlow,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.SansSerif,
                                     style = MaterialTheme.typography.labelLarge
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color(0xFFC4B5FD),
+                                    tint = VirtueLuxury.HearthGlow,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -610,17 +616,13 @@ private fun PrimaryFocusProgramScreen(
                 Text(
                     text = "What's your primary focus?",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    color = Color.White
+                    color = VirtueLuxury.AlabasterText
                 )
                 Text(
-                    text = "Choose a periodized physical, CBT mind & sleep, or dopamine & focus program. Every program is 100% free with its own dedicated clinical curriculum.",
+                    text = "Select a periodized physical, CBT sleep, focus, or aesthetic grooming protocol. Every curriculum is bespoke and complimentary.",
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = FontFamily.SansSerif,
-                    color = Color(0xFF9E8AA7),
-                    lineHeight = 20.sp
+                    color = VirtueLuxury.StoneMuted,
+                    lineHeight = 21.sp
                 )
             }
 
@@ -636,18 +638,18 @@ private fun PrimaryFocusProgramScreen(
                     Surface(
                         onClick = { onSelectCategory(category) },
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) Color(0xFFA78BFA) else Color(0xFF1E1C2B),
+                        color = if (isSelected) VirtueLuxury.Hearth else VirtueLuxury.SmokedCard,
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) Color(0xFFA78BFA) else Color(0xFF322E45)
+                            if (isSelected) VirtueLuxury.Hearth else VirtueLuxury.GlassBorder
                         )
                     ) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color(0xFF171020) else Color(0xFFC4B5FD),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
+                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -677,16 +679,14 @@ private fun PrimaryFocusProgramScreen(
                 Icon(
                     imageVector = Icons.Filled.VerifiedUser,
                     contentDescription = null,
-                    tint = Color(0xFF00DC82),
+                    tint = VirtueLuxury.Hearth,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "100% Free Forever • Adaptive periodization",
+                    text = "Complimentary Member Access • Adaptive periodization",
                     style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = FontFamily.SansSerif,
-                    color = Color(0xFF8E8AA7),
+                    color = VirtueLuxury.PewterSubtle,
                     textAlign = TextAlign.Center
                 )
             }
@@ -708,11 +708,11 @@ private fun FocusProgramCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         border = BorderStroke(
-            width = if (isEnrolled || program.isRecommended) 1.5.dp else 1.dp,
+            width = if (isEnrolled || program.isRecommended) 1.3.dp else 1.dp,
             color = when {
-                isEnrolled -> Color(0xFF00DC82)
-                program.isRecommended -> program.accentColor
-                else -> Color(0xFF383245)
+                isEnrolled -> VirtueLuxury.BotanicalSage.copy(alpha = 0.7f)
+                program.isRecommended -> program.accentColor.copy(alpha = 0.65f)
+                else -> VirtueLuxury.GlassBorder
             }
         )
     ) {
@@ -743,8 +743,8 @@ private fun FocusProgramCard(
                             .background(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        program.accentColor.copy(alpha = 0.28f),
-                                        Color(0xFF252036)
+                                        program.accentColor.copy(alpha = 0.24f),
+                                        VirtueLuxury.ElevatedSurface
                                     )
                                 ),
                                 shape = RoundedCornerShape(14.dp)
@@ -762,8 +762,8 @@ private fun FocusProgramCard(
                     if (enrolledProgress != null) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF0D3325),
-                            border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.5f))
+                            color = VirtueLuxury.SageContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.5f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -773,14 +773,14 @@ private fun FocusProgramCard(
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF00DC82),
+                                    tint = VirtueLuxury.BotanicalSage,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = "ACTIVE • ${enrolledProgress.progressPercent}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF00DC82),
+                                    color = VirtueLuxury.BotanicalSage,
                                     fontSize = 10.sp
                                 )
                             }
@@ -788,16 +788,15 @@ private fun FocusProgramCard(
                     } else if (program.isRecommended) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = program.accentColor.copy(alpha = 0.18f),
+                            color = program.accentColor.copy(alpha = 0.16f),
                             border = BorderStroke(1.dp, program.accentColor.copy(alpha = 0.45f))
                         ) {
                             Text(
-                                text = "RECOMMENDED",
+                                text = "SIGNATURE",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                fontFamily = FontFamily.SansSerif,
-                                letterSpacing = 0.7.sp,
+                                color = VirtueLuxury.HearthGlow,
+                                letterSpacing = 0.9.sp,
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
@@ -805,14 +804,14 @@ private fun FocusProgramCard(
                     } else {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF1F1C2E),
-                            border = BorderStroke(1.dp, Color(0xFF332E47))
+                            color = VirtueLuxury.ElevatedSurface,
+                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                         ) {
                             Text(
-                                text = "FREE",
+                                text = "CURATED",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00DC82),
+                                color = VirtueLuxury.StoneMuted,
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
@@ -826,8 +825,8 @@ private fun FocusProgramCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF242132),
-                        border = BorderStroke(1.dp, Color(0xFF3A344E)),
+                        color = VirtueLuxury.ElevatedSurface,
+                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                         modifier = Modifier.clickable(onClick = onPreviewClick)
                     ) {
                         Row(
@@ -838,14 +837,14 @@ private fun FocusProgramCard(
                             Icon(
                                 imageVector = Icons.Filled.Info,
                                 contentDescription = "Preview syllabus",
-                                tint = Color(0xFFB5AFC7),
+                                tint = VirtueLuxury.StoneMuted,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = "Syllabus",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFB5AFC7)
+                                color = VirtueLuxury.AlabasterText
                             )
                         }
                     }
@@ -855,7 +854,7 @@ private fun FocusProgramCard(
                         modifier = Modifier
                             .size(34.dp)
                             .background(
-                                if (isEnrolled) Color(0xFF0D3325) else Color(0xFF2E283E),
+                                if (isEnrolled) VirtueLuxury.SageContainer else VirtueLuxury.HearthContainer,
                                 CircleShape
                             ),
                         contentAlignment = Alignment.Center
@@ -863,7 +862,7 @@ private fun FocusProgramCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = if (isEnrolled) "Open active program" else "Personalize program",
-                            tint = if (isEnrolled) Color(0xFF00DC82) else Color(0xFFC4B5FD),
+                            tint = if (isEnrolled) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -874,18 +873,15 @@ private fun FocusProgramCard(
             Text(
                 text = program.title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.SansSerif,
-                color = Color.White
+                fontWeight = FontWeight.SemiBold,
+                color = VirtueLuxury.AlabasterText
             )
 
             // Description
             Text(
                 text = program.description,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Normal,
-                fontFamily = FontFamily.SansSerif,
-                color = Color(0xFF9E8AA7),
+                color = VirtueLuxury.StoneMuted,
                 lineHeight = 20.sp
             )
 
@@ -898,8 +894,8 @@ private fun FocusProgramCard(
                 program.tags.forEach { tag ->
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF221F30),
-                        border = BorderStroke(1.dp, Color(0xFF312C44))
+                        color = VirtueLuxury.InputSurface,
+                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -915,9 +911,8 @@ private fun FocusProgramCard(
                             Text(
                                 text = tag.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = FontFamily.SansSerif,
-                                color = Color(0xFFD7CEFC)
+                                fontWeight = FontWeight.Medium,
+                                color = VirtueLuxury.AlabasterText.copy(alpha = 0.9f)
                             )
                         }
                     }

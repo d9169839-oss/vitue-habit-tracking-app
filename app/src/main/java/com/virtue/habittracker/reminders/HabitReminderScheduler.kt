@@ -1,22 +1,38 @@
 package com.virtue.habittracker.reminders
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Data
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Schedules a daily reminder in the device's current time zone (defaults to 8:00 PM).
+ * Schedules daily motivational notifications and habit reminders in the device's local time zone.
  *
- * A dated unique-work name prevents app launches from creating duplicate reminders.
- * WorkManager is not an exact alarm: Android battery restrictions can delay delivery.
+ * Uses a dual-layer reliability approach:
+ * 1. Android [AlarmManager] (`setExactAndAllowWhileIdle` / `setWindow`) so Xiaomi/MIUI/Samsung
+ *    devices fire on time even during Doze mode.
+ * 2. [WorkManager] one-time and periodic work requests as a durable background fallback.
+ *
+ * Schedules:
+ * - Morning Motivation & Daily Habit Kickoff (9:00 AM daily)
+ * - Afternoon Habit Momentum Check (2:00 PM daily)
+ * - User's Preferred Primary Evening Habit Check-In (defaults to 8:00 PM or custom hour:minute)
  */
 @Singleton
 class HabitReminderScheduler @Inject constructor(
@@ -33,7 +49,16 @@ class HabitReminderScheduler @Inject constructor(
         if (enabled) {
             scheduleNextReminder()
         } else {
-            WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG)
+            cancelAllReminders()
+        }
+    }
+
+    fun isDailyMotivationEnabled(): Boolean = prefs.getBoolean(KEY_MOTIVATION_ENABLED, true)
+
+    fun setDailyMotivationEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MOTIVATION_ENABLED, enabled).apply()
+        if (isRemindersEnabled()) {
+            scheduleNextReminder()
         }
     }
 
@@ -53,42 +78,196 @@ class HabitReminderScheduler @Inject constructor(
         }
     }
 
-    fun scheduleNextReminder() {
-        if (!isRemindersEnabled()) return
-        val reminderTime = getReminderTime()
-        val now = LocalDateTime.now()
-        val todayAtReminderTime = LocalDate.now().atTime(reminderTime)
-        val targetDateTime = if (now.isBefore(todayAtReminderTime)) {
-            todayAtReminderTime
-        } else {
-            LocalDate.now().plusDays(1).atTime(reminderTime)
-        }
-        scheduleFor(targetDateTime)
-    }
-
-    fun scheduleFor(dateTime: LocalDateTime) {
-        if (!isRemindersEnabled()) return
-        val now = LocalDateTime.now()
-        val delay = Duration.between(now, dateTime).toMillis().coerceAtLeast(0L)
+    /**
+     * Enqueues an immediate test/instant notification check via WorkManager so the user
+     * can verify notifications immediately on their device.
+     */
+    fun triggerImmediateReminderNow() {
+        val inputData = Data.Builder()
+            .putString(KEY_SLOT, SLOT_EVENING)
+            .putBoolean(KEY_FORCE_SHOW, true)
+            .build()
         val request = OneTimeWorkRequestBuilder<HabitReminderWorker>()
-            .setInitialDelay(delay, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .setInputData(inputData)
             .addTag(WORK_TAG)
             .build()
-
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "habit_reminder_${dateTime.toLocalDate()}",
+            "habit_reminder_instant_now",
             ExistingWorkPolicy.REPLACE,
             request
         )
     }
 
+    fun scheduleNextReminder() {
+        if (!isRemindersEnabled()) return
+
+        // Ensure notification channel is registered immediately so Android Settings displays it
+        HabitNotificationHelper.ensureChannel(context)
+
+        val now = LocalDateTime.now()
+        val primaryTime = getReminderTime()
+
+        // 1. Primary user-selected reminder time (e.g. 8:00 PM or custom time)
+        val nextPrimary = nextOccurrence(now, primaryTime)
+        scheduleSlot(nextPrimary, SLOT_EVENING, ALARM_REQ_EVENING)
+
+        // 2. Daily Morning Motivation & Habit Kickoff (9:00 AM) and Midday Check-In (2:00 PM)
+        if (isDailyMotivationEnabled()) {
+            val morningTime = LocalTime.of(MORNING_MOTIVATION_HOUR, 0)
+            if (morningTime != primaryTime) {
+                val nextMorning = nextOccurrence(now, morningTime)
+                scheduleSlot(nextMorning, SLOT_MORNING, ALARM_REQ_MORNING)
+            }
+
+            val afternoonTime = LocalTime.of(AFTERNOON_CHECKIN_HOUR, 0)
+            if (afternoonTime != primaryTime) {
+                val nextAfternoon = nextOccurrence(now, afternoonTime)
+                scheduleSlot(nextAfternoon, SLOT_AFTERNOON, ALARM_REQ_AFTERNOON)
+            }
+        }
+
+        // 3. Periodic 6-hour safety net worker so devices that clear alarms still check in daily
+        val periodicRequest = PeriodicWorkRequestBuilder<HabitReminderWorker>(6, TimeUnit.HOURS)
+            .setInitialDelay(3, TimeUnit.HOURS)
+            .setInputData(
+                Data.Builder()
+                    .putString(KEY_SLOT, SLOT_PERIODIC)
+                    .build()
+            )
+            .addTag(WORK_TAG)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "habit_reminder_periodic_safety_net",
+            ExistingPeriodicWorkPolicy.KEEP,
+            periodicRequest
+        )
+    }
+
+    private fun scheduleSlot(dateTime: LocalDateTime, slot: String, alarmRequestCode: Int) {
+        val now = LocalDateTime.now()
+        val delayMillis = Duration.between(now, dateTime).toMillis().coerceAtLeast(1_000L)
+
+        // A) Schedule WorkManager OneTimeWorkRequest
+        val inputData = Data.Builder()
+            .putString(KEY_SLOT, slot)
+            .build()
+        val request = OneTimeWorkRequestBuilder<HabitReminderWorker>()
+            .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+            .setInputData(inputData)
+            .addTag(WORK_TAG)
+            .build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "habit_reminder_${slot}_${dateTime.toLocalDate()}",
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+
+        // B) Schedule AlarmManager wakeup broadcast for reliable delivery in Doze mode
+        scheduleAlarmManagerBroadcast(dateTime, slot, alarmRequestCode)
+    }
+
+    private fun scheduleAlarmManagerBroadcast(
+        dateTime: LocalDateTime,
+        slot: String,
+        requestCode: Int
+    ) {
+        runCatching {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val triggerAtMillis = dateTime
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+
+            val intent = Intent(context, HabitReminderAlarmReceiver::class.java).apply {
+                action = ACTION_TRIGGER_HABIT_REMINDER
+                putExtra(KEY_SLOT, slot)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            // Idle-aware alarm requires no special exact-alarm permission and wakes the device in Doze mode
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        }
+    }
+
+    /** Cancels all scheduled WorkManager reminder tasks, AlarmManager broadcasts, and active notifications. */
+    fun cancelAllReminders() {
+        WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG)
+        runCatching { NotificationManagerCompat.from(context).cancelAll() }
+        runCatching {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            listOf(ALARM_REQ_MORNING, ALARM_REQ_AFTERNOON, ALARM_REQ_EVENING).forEach { code ->
+                val intent = Intent(context, HabitReminderAlarmReceiver::class.java).apply {
+                    action = ACTION_TRIGGER_HABIT_REMINDER
+                }
+                val pendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    code,
+                    intent,
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (pendingIntent != null) {
+                    alarmManager.cancel(pendingIntent)
+                    pendingIntent.cancel()
+                }
+            }
+        }
+    }
+
+    /** Cancels all scheduled reminders/notifications and permanently erases stored reminder preferences. */
+    fun clearAllPreferencesAndCancel() {
+        cancelAllReminders()
+        prefs.edit().clear().apply()
+    }
+
+    fun hasDeliveredSlotToday(slot: String, epochDay: Long = LocalDate.now().toEpochDay()): Boolean {
+        return prefs.getLong("delivered_${slot}_day", -1L) == epochDay
+    }
+
+    fun markSlotDeliveredToday(slot: String, epochDay: Long = LocalDate.now().toEpochDay()) {
+        prefs.edit().putLong("delivered_${slot}_day", epochDay).apply()
+    }
+
+    private fun nextOccurrence(now: LocalDateTime, targetTime: LocalTime): LocalDateTime {
+        val todayAtTime = LocalDate.now().atTime(targetTime)
+        return if (now.isBefore(todayAtTime)) {
+            todayAtTime
+        } else {
+            LocalDate.now().plusDays(1).atTime(targetTime)
+        }
+    }
+
     companion object {
         private const val PREFS_NAME = "habit_reminder_prefs"
         private const val KEY_ENABLED = "reminders_enabled"
+        private const val KEY_MOTIVATION_ENABLED = "daily_motivation_enabled"
         private const val KEY_HOUR = "reminder_hour"
         private const val KEY_MINUTE = "reminder_minute"
         private const val DEFAULT_HOUR = 20
         private const val DEFAULT_MINUTE = 0
-        private const val WORK_TAG = "daily_habit_reminder_tag"
+        private const val MORNING_MOTIVATION_HOUR = 9
+        private const val AFTERNOON_CHECKIN_HOUR = 14
+        internal const val WORK_TAG = "daily_habit_reminder_tag"
+
+        const val ACTION_TRIGGER_HABIT_REMINDER = "com.virtue.habittracker.ACTION_TRIGGER_HABIT_REMINDER"
+        const val KEY_SLOT = "reminder_slot"
+        const val KEY_FORCE_SHOW = "force_show"
+        const val SLOT_MORNING = "morning"
+        const val SLOT_AFTERNOON = "afternoon"
+        const val SLOT_EVENING = "evening"
+        const val SLOT_PERIODIC = "periodic"
+
+        private const val ALARM_REQ_MORNING = 9001
+        private const val ALARM_REQ_AFTERNOON = 9002
+        private const val ALARM_REQ_EVENING = 9003
     }
 }

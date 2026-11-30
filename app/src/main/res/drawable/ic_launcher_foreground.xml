@@ -1,13 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!--
+        Virtue Signature Crest — strictly inside the 66dp adaptive safe zone (x,y in 24..84).
+        Three distilled geometric primitives:
+          1. Open Precision Ring (daily continuity & rhythm)
+          2. Sculpted Dual-Wing Ascendant V (grounding Botanical Sage + rising Brushed Hearth Gold)
+          3. Zenith Four-Point Star (clarity, intention & earned achievement)
+    -->
+
+    <!-- Soft ambient glow under the center crest -->
+    <path android:pathData="M 24,24 H 84 V 84 H 24 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="53"
+                android:gradientRadius="26"
+                android:type="radial">
+                <item android:color="#1EF0C6A2" android:offset="0.0" />
+                <item android:color="#000C110F" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 1. Open Precision Ring (radius 27 around 54,54 with a 44-degree zenith crown gap) -->
     <path
-        android:fillColor="#C4B5FD"
-        android:pathData="M22,25 L38,25 L54,66 L70,25 L86,25 L61,84 L47,84 Z" />
+        android:fillColor="#00000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M 64.11,28.97 A 27,27 0 1,1 43.89,28.97">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="78"
+                android:startY="30"
+                android:endX="30"
+                android:endY="78"
+                android:type="linear">
+                <item android:color="#FFF3D7B6" android:offset="0.0" />
+                <item android:color="#FFE0A97E" android:offset="0.42" />
+                <item android:color="#FF86BC97" android:offset="0.82" />
+                <item android:color="#FF639474" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 2a. Left Wing — Luminous Botanical Sage (grounding & healing) -->
     <path
-        android:fillColor="#8B5CF6"
-        android:pathData="M67,16 C73,10 82,10 88,12 C86,21 79,27 69,27 C66,24 65,20 67,16 Z" />
+        android:pathData="M 36.2,40.8 C 35.8,39.8 36.5,39.0 37.6,39.0 L 43.4,39.0 C 44.2,39.0 44.9,39.5 45.2,40.3 L 54.0,59.8 L 54.0,72.2 C 53.6,72.2 53.2,72.0 52.9,71.5 C 45.4,61.8 40.0,51.2 36.2,40.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="37"
+                android:startY="39"
+                android:endX="54"
+                android:endY="72"
+                android:type="linear">
+                <item android:color="#FFA6D7B5" android:offset="0.0" />
+                <item android:color="#FF86BC97" android:offset="0.52" />
+                <item android:color="#FF4B765B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 2b. Right Wing — Brushed Champagne Hearth-Gold (discipline & ascent) -->
+    <path
+        android:pathData="M 71.8,40.8 C 72.2,39.8 71.5,39.0 70.4,39.0 L 64.6,39.0 C 63.8,39.0 63.1,39.5 62.8,40.3 L 54.0,59.8 L 54.0,72.2 C 54.4,72.2 54.8,72.0 55.1,71.5 C 62.6,61.8 68.0,51.2 71.8,40.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="71"
+                android:startY="39"
+                android:endX="54"
+                android:endY="72"
+                android:type="linear">
+                <item android:color="#FFF8E2C6" android:offset="0.0" />
+                <item android:color="#FFE0A97E" android:offset="0.52" />
+                <item android:color="#FFAC7349" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle jewel-facet center crease between the two wings -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#380C110F"
+        android:strokeWidth="0.7"
+        android:pathData="M 54.0,59.8 L 54.0,72.0" />
+
+    <!-- Specular top-edge highlight on Right Wing for brushed-metal finish -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#66FFF5E6"
+        android:strokeWidth="0.65"
+        android:strokeLineCap="round"
+        android:pathData="M 64.3,39.6 L 54.4,60.4" />
+
+    <!-- 3. Zenith Four-Point Star (crowned inside the open ring gap at 54,29) -->
+    <path
+        android:pathData="M 54.0,23.6 Q 55.2,27.6 58.4,29.0 Q 55.2,30.4 54.0,34.4 Q 52.8,30.4 49.6,29.0 Q 52.8,27.6 54.0,23.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="23.6"
+                android:endX="54"
+                android:endY="34.4"
+                android:type="linear">
+                <item android:color="#FFFFF2D6" android:offset="0.0" />
+                <item android:color="#FFEBD08F" android:offset="0.55" />
+                <item android:color="#FFD9A66C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

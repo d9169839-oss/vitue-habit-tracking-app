@@ -15,15 +15,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.virtue.habittracker.presentation.splash.SplashScreen
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 
-/** Branded startup surface shown until the first local Room snapshot is ready. */
+/** Branded startup surface shown until session & initial local snapshot are ready. */
 @Composable
-fun VitueSplashScreen(modifier: Modifier = Modifier) {
-    SplashScreen(modifier = modifier)
+fun VitueSplashScreen(
+    modifier: Modifier = Modifier,
+    showSpinnerAfterDelay: Boolean = true
+) {
+    SplashScreen(
+        modifier = modifier,
+        showSpinnerAfterDelay = showSpinnerAfterDelay
+    )
 }
 
 /** Small, section-scoped loading state; it never replaces the surrounding screen. */
@@ -35,8 +41,8 @@ fun SectionLoading(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1C2A)),
-        border = BorderStroke(1.dp, Color(0xFF2E2C3D))
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
     ) {
         Column(
             modifier = Modifier
@@ -46,16 +52,16 @@ fun SectionLoading(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CircularProgressIndicator(
-                modifier = Modifier.size(26.dp),
-                color = Color(0xFFA78BFA),
-                trackColor = Color(0xFF282538),
-                strokeWidth = 2.5.dp
+                modifier = Modifier.size(24.dp),
+                color = VirtueLuxury.Hearth,
+                trackColor = VirtueLuxury.ElevatedSurface,
+                strokeWidth = 2.dp
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF9E98B3)
+                color = VirtueLuxury.StoneMuted
             )
         }
     }

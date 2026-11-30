@@ -10,17 +10,17 @@ import com.virtue.habittracker.domain.model.program.ProgramExperience
 import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
-internal val ProgramLavender = Color(0xFFC4B5FD)
-internal val ProgramMuted = Color(0xFFAAA2BB)
+internal val ProgramLavender = Color(0xFFE0A97E)
+internal val ProgramMuted = Color(0xFFA3A89F)
 
 /**
- * Cohesive card gradient matching the main progress card on the Home screen.
+ * Cohesive forest-glade gradient matching the hero sanctuary card on Home.
  */
 internal val ProgramCardGradient = Brush.linearGradient(
     colors = listOf(
-        Color(0xFF393344),
-        Color(0xFF302A3A),
-        Color(0xFF24202D)
+        Color(0xFF1F2B23),
+        Color(0xFF19221C),
+        Color(0xFF121815)
     ),
     start = Offset(0f, 0f),
     end = Offset(900f, 900f)

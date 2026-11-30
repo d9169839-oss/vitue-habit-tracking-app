@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Starting splash theme using AndroidX Core Splashscreen -->
+    <!-- Starting splash theme using AndroidX Core Splashscreen with dedicated 288dp safe-zone AVD -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_virtue_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">650</item>
         <item name="postSplashScreenTheme">@style/Theme.VirtueHabitTracker</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
@@ -15,6 +16,4 @@
         <item name="android:navigationBarColor">@color/splash_background</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
-
-    <style name="Theme.VitueHabitTracker" parent="Theme.VirtueHabitTracker" />
 </resources>

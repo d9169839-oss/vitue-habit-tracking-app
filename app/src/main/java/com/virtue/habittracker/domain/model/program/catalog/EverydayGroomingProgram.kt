@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object EverydayGroomingProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFC084FCL
+    override val accentHex: Long = 0xFFD9C3A0L
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "Executive Presence",
@@ -189,21 +189,21 @@ object EverydayGroomingProgram : ProgramDefinition {
                     valueText = "45%",
                     sublabel = "Oral microbiome & freshness",
                     weight = 45f,
-                    colorHex = 0xFFC084FCL
+                    colorHex = 0xFFD9C3A0L
                 ),
                 DiagnosticSegmentSpec(
                     label = "PM Staging",
                     valueText = "30%",
                     sublabel = "Wardrobe, shoes & EDC prep",
                     weight = 30f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Detail Polish",
                     valueText = "25%",
                     sublabel = "Edges, nails & vanity reset",
                     weight = 25f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "PRIMARY PRESENCE ANCHOR",

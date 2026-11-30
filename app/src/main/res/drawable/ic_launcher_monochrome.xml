@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Android 13+ Material You themed icon silhouette -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M 64.11,28.97 A 27,27 0 1,1 43.89,28.97" />
+
+    <!-- Left Wing -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M 36.2,40.8 C 35.8,39.8 36.5,39.0 37.6,39.0 L 43.4,39.0 C 44.2,39.0 44.9,39.5 45.2,40.3 L 54.0,59.8 L 54.0,72.2 C 53.6,72.2 53.2,72.0 52.9,71.5 C 45.4,61.8 40.0,51.2 36.2,40.8 Z" />
+
+    <!-- Right Wing -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M 71.8,40.8 C 72.2,39.8 71.5,39.0 70.4,39.0 L 64.6,39.0 C 63.8,39.0 63.1,39.5 62.8,40.3 L 54.0,59.8 L 54.0,72.2 C 54.4,72.2 54.8,72.0 55.1,71.5 C 62.6,61.8 68.0,51.2 71.8,40.8 Z" />
+
+    <!-- Zenith Four-Point Star -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M 54.0,23.6 Q 55.2,27.6 58.4,29.0 Q 55.2,30.4 54.0,34.4 Q 52.8,30.4 49.6,29.0 Q 52.8,27.6 54.0,23.6 Z" />
+</vector>

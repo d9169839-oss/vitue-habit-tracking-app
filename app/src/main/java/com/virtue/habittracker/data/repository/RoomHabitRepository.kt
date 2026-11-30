@@ -31,6 +31,64 @@ class RoomHabitRepository @Inject constructor(
     override fun observeHistoryForDay(epochDay: Long): Flow<List<HabitDayEntry>> =
         observeEntries(epochDay, includeInactive = true)
 
+    override fun observeHistoryForRange(
+        startEpochDay: Long,
+        endEpochDay: Long
+    ): Flow<Map<Long, List<HabitDayEntry>>> = channelFlow {
+        if (startEpochDay > endEpochDay) {
+            send(emptyMap())
+            return@channelFlow
+        }
+        runCatching { cloud.prepareLocalCacheForCurrentUser() }
+        syncScheduler.enqueueSync()
+        runCatching { cloud.awaitInitialRealtimeSnapshot() }
+
+        launch {
+            combine(
+                dao.observeAllHabitsCreatedByDay(endEpochDay),
+                dao.observeCheckInsThroughDay(endEpochDay)
+            ) { habits, checkIns ->
+                val recordsByHabit = checkIns
+                    .groupBy { it.habitId }
+                    .mapValues { (_, list) -> list.associateBy { it.epochDay } }
+                val domainHabits = habits.map { entity -> entity to entity.toDomain() }
+
+                buildMap<Long, List<HabitDayEntry>> {
+                    for (epochDay in startEpochDay..endEpochDay) {
+                        val entries = buildList {
+                            for ((entity, domainHabit) in domainHabits) {
+                                if (entity.createdEpochDay > epochDay) continue
+                                val recordsByDay = recordsByHabit[entity.id].orEmpty()
+                                val status = recordsByDay[epochDay]?.let {
+                                    if (it.completed) HabitDayStatus.COMPLETED else HabitDayStatus.NOT_COMPLETED
+                                } ?: HabitDayStatus.UNRECORDED
+
+                                var streak = 0
+                                var day = epochDay
+                                while (recordsByDay[day]?.completed == true) {
+                                    streak++
+                                    day--
+                                }
+
+                                val activeOnDate = entity.inactiveFromEpochDay == null ||
+                                    epochDay < entity.inactiveFromEpochDay
+                                add(
+                                    HabitDayEntry(
+                                        habit = domainHabit,
+                                        status = status,
+                                        currentStreak = streak,
+                                        isActiveOnDate = activeOnDate
+                                    )
+                                )
+                            }
+                        }
+                        put(epochDay, entries)
+                    }
+                }
+            }.collect { send(it) }
+        }
+    }
+
     /**
      * Account ownership is checked locally before exposing Room data. On startup, the first
      * emission waits for initial cloud hydration (or the offline cache/fallback); after that,

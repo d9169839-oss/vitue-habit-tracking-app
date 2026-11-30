@@ -30,7 +30,17 @@ class RegistrationValidationTest {
     private val useCase = RegisterUseCase(fake) { }
 
     @Test fun rejectsInvalidEmail() = runTest {
-        assertTrue(useCase("Test User", "not-an-email", "abc12345") is AuthOutcome.Failure)
+        val invalidEmails = listOf(
+            "not-an-email",
+            "user@",
+            "@example.com",
+            "user@localhost",
+            "user..name@example.com",
+            "user name@example.com"
+        )
+        invalidEmails.forEach { email ->
+            assertTrue("Expected failure for $email", useCase("Test User", email, "abc12345") is AuthOutcome.Failure)
+        }
         assertFalse(fake.registerCalled)
     }
 
@@ -41,6 +51,11 @@ class RegistrationValidationTest {
 
     @Test fun acceptsPasswordMatchingCurrentRules() = runTest {
         assertTrue(useCase("Test User", "a@example.com", "abc12345") is AuthOutcome.Success)
+        assertTrue(fake.registerCalled)
+    }
+
+    @Test fun acceptsStrongPasswordWithSymbols() = runTest {
+        assertTrue(useCase("Test User", "a@example.com", "Virtue@2026!") is AuthOutcome.Success)
         assertTrue(fake.registerCalled)
     }
 }

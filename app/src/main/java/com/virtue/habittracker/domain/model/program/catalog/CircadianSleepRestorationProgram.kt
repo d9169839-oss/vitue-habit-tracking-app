@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object CircadianSleepRestorationProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFF818CF8L
+    override val accentHex: Long = 0xFF9AA3C7L
     override val isRecommended: Boolean = true
     override val highlightTags: List<String> = listOf(
         "CBT-I Gold Standard",
@@ -197,21 +197,21 @@ object CircadianSleepRestorationProgram : ProgramDefinition {
                     valueText = "35%",
                     sublabel = "Morning light & caffeine cutoff",
                     weight = 35f,
-                    colorHex = 0xFF818CF8L
+                    colorHex = 0xFF9AA3C7L
                 ),
                 DiagnosticSegmentSpec(
                     label = "Stimulus Ctrl",
                     valueText = "35%",
                     sublabel = "Phone-out-of-bed & thermal drop",
                     weight = 35f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "De-Arousal",
                     valueText = "30%",
                     sublabel = "Worry dump & cognitive shuffle",
                     weight = 30f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "PRIMARY CBT-I PROTOCOL",

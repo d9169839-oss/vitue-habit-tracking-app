@@ -10,7 +10,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object PersonalDevelopmentProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFF59E0BL
+    override val accentHex: Long = 0xFFD6A65EL
     override val isRecommended: Boolean = true
     override val highlightTags: List<String> = listOf(
         "Executive Function",
@@ -186,21 +186,21 @@ object PersonalDevelopmentProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "If-Then & 5-min sprints",
                     weight = 40f,
-                    colorHex = 0xFFF59E0BL
+                    colorHex = 0xFFD6A65EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Deep Focus",
                     valueText = "35%",
                     sublabel = "Zero-residue single-tasking",
                     weight = 35f,
-                    colorHex = 0xFFA78BFAL
+                    colorHex = 0xFFE0A97EL
                 ),
                 DiagnosticSegmentSpec(
                     label = "Loop Closure",
                     valueText = "25%",
                     sublabel = "Eisenhower & evening shutdown",
                     weight = 25f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "TARGETED BOTTLENECK INTERVENTION",

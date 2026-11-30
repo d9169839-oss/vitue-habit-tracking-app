@@ -26,7 +26,8 @@ class HomeViewModel @Inject constructor(
     private val setHabitCompletion: SetHabitCompletionUseCase,
     private val archiveHabitUseCase: ArchiveHabitUseCase,
     private val clearHabitCheckInUseCase: com.virtue.habittracker.domain.usecase.ClearHabitCheckInUseCase,
-    private val habitRepository: com.virtue.habittracker.domain.repository.HabitRepository
+    private val habitRepository: com.virtue.habittracker.domain.repository.HabitRepository,
+    private val reminderScheduler: com.virtue.habittracker.reminders.HabitReminderScheduler
 ) : ViewModel() {
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     private val _isLoading = MutableStateFlow(true)
@@ -43,6 +44,15 @@ class HomeViewModel @Inject constructor(
             _hasLoadedInitialData.value = true
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        // Failsafe guarantees the startup overlay never stalls if local/cloud hydration delays.
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(2_500)
+            _isLoading.value = false
+            _hasLoadedInitialData.value = true
+        }
+    }
 
     fun selectDate(date: LocalDate) {
         val safeDate = if (date.isAfter(LocalDate.now())) LocalDate.now() else date
@@ -69,7 +79,10 @@ class HomeViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             createHabit(title, description, LocalDate.now().toEpochDay())
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    reminderScheduler.scheduleNextReminder()
+                    onSuccess()
+                }
                 .onFailure { onError(it.message ?: "Could not create habit.") }
         }
     }
@@ -80,8 +93,11 @@ class HomeViewModel @Inject constructor(
         description: String,
         onSuccess: () -> Unit = {}
     ) {
+        val cleanTitle = title.trim()
+        val cleanDesc = description.trim()
+        if (cleanTitle.isBlank() || cleanTitle.length > 60 || cleanDesc.length > 240) return
         viewModelScope.launch {
-            habitRepository.updateHabit(habitId, title.trim(), description.trim())
+            habitRepository.updateHabit(habitId, cleanTitle, cleanDesc)
             onSuccess()
         }
     }

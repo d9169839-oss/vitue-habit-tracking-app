@@ -1,29 +1,46 @@
 package com.virtue.habittracker.presentation
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +50,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +75,7 @@ import com.virtue.habittracker.presentation.onboarding.OnboardingPreferences
 import com.virtue.habittracker.presentation.onboarding.VirtueOnboardingScreen
 import com.virtue.habittracker.presentation.programs.ProgramsTab
 import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import kotlinx.coroutines.delay
 
 private enum class AppTab { HOME, PROGRAMS, HISTORY, PROFILE }
@@ -80,6 +104,16 @@ fun App(
     var showOnboarding by remember(userId) {
         mutableStateOf(!OnboardingPreferences.hasCompletedOnboarding(context, userId))
     }
+    var isManualTourReplay by remember(userId) { mutableStateOf(false) }
+
+    // Returning users who already have habits synced from cloud should not be interrupted
+    // by the first-time starter ritual picker when signing in on a new device.
+    LaunchedEffect(userId, hasLoadedInitialHomeData, habits.size, isManualTourReplay) {
+        if (hasLoadedInitialHomeData && habits.isNotEmpty() && showOnboarding && !isManualTourReplay) {
+            OnboardingPreferences.markOnboardingCompleted(context, userId)
+            showOnboarding = false
+        }
+    }
 
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var programsFullScreen by remember { mutableStateOf(false) }
@@ -87,6 +121,25 @@ fun App(
     val isOnline = rememberInternetConnectivity()
     var showOnlineBanner by remember { mutableStateOf(false) }
     var hasBeenOffline by remember { mutableStateOf(!isOnline) }
+
+    // Request POST_NOTIFICATIONS only after the user is signed in, finished onboarding,
+    // and landed on Home — never during cold start or auth screens.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* User choice is respected; reminders can always be managed in Profile. */ }
+
+    LaunchedEffect(userId, showOnboarding, hasLoadedInitialHomeData) {
+        if (userId == null || showOnboarding || !hasLoadedInitialHomeData) return@LaunchedEffect
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return@LaunchedEffect
+
+        val prefs = context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("requested", false)) return@LaunchedEffect
+        prefs.edit().putBoolean("requested", true).apply()
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     // Whenever the user is on any tab other than HOME, pressing Back returns to HOME.
     // When on HOME, BackHandler is disabled so system Back exits/closes the app.
@@ -112,7 +165,7 @@ fun App(
         Column(
             Modifier
                 .fillMaxSize()
-                .background(Color(0xFF12111A))
+                .background(VirtueLuxury.ForestNight)
                 .statusBarsPadding()
                 .padding(top = 2.dp)
         ) {
@@ -124,8 +177,8 @@ fun App(
             ) {
                 ConnectivityBanner(
                     text = "Offline mode • Local changes will sync automatically",
-                    background = Color(0xFF381418),
-                    accent = Color(0xFFFF5252)
+                    background = VirtueLuxury.TerracottaContainer,
+                    accent = VirtueLuxury.TerracottaError
                 )
             }
             AnimatedVisibility(
@@ -135,8 +188,8 @@ fun App(
             ) {
                 ConnectivityBanner(
                     text = "Back online • Cloud sync active",
-                    background = Color(0xFF0D3325),
-                    accent = Color(0xFF00DC82)
+                    background = VirtueLuxury.SageContainer,
+                    accent = VirtueLuxury.BotanicalSage
                 )
             }
 
@@ -161,7 +214,8 @@ fun App(
                 HistoryTab(
                     modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
                     visible = selectedTab == AppTab.HISTORY,
-                    vm = historyViewModel
+                    vm = historyViewModel,
+                    onNavigateToHome = { selectedTab = AppTab.HOME }
                 )
                 ProgramsTab(
                     modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
@@ -178,25 +232,46 @@ fun App(
                 ProfileTab(
                     modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
                     visible = selectedTab == AppTab.PROFILE,
-                    onSignOut = { authViewModel.signOut(onComplete = onSignOut) },
+                    onSignOut = onSignOut,
+                    onAccountDeleted = onSignOut,
                     onOpenHistory = { selectedTab = AppTab.HISTORY },
                     onOpenPrograms = { selectedTab = AppTab.PROGRAMS },
-                    onOpenOnboardingTour = { showOnboarding = true },
+                    onOpenOnboardingTour = {
+                        isManualTourReplay = true
+                        showOnboarding = true
+                    },
                     authViewModel = authViewModel
                 )
             }
-
-            if (!programsFullScreen) {
-                AppBottomNavigation(
-                    selectedTab = selectedTab,
-                    onTabSelected = { selectedTab = it }
-                )
-            }
         }
-        // Cover the complete app (including navigation) only for the first local data load.
-        if (!hasLoadedInitialHomeData) {
-            VitueSplashScreen()
-        } else if (showOnboarding) {
+
+        // Floating Dribbble-style Liquid Glass Capsule Bottom Navigation Bar
+        // Positioned over the scrolling content so cards visibly glide beneath the translucent glass.
+        AnimatedVisibility(
+            visible = !programsFullScreen,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(220)),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(180))
+        ) {
+            AppBottomNavigation(
+                selectedTab = selectedTab,
+                onTabSelected = { selectedTab = it }
+            )
+        }
+
+        // Seamless crossfade dissolve once the initial local Room snapshot is ready (no double-splash flash).
+        AnimatedVisibility(
+            visible = !hasLoadedInitialHomeData,
+            exit = fadeOut(tween(300))
+        ) {
+            VitueSplashScreen(showSpinnerAfterDelay = true)
+        }
+
+        AnimatedVisibility(
+            visible = hasLoadedInitialHomeData && showOnboarding,
+            enter = fadeIn(tween(280)),
+            exit = fadeOut(tween(220))
+        ) {
             VirtueOnboardingScreen(
                 userDisplayName = displayName,
                 existingHabitCount = habits.size,
@@ -212,6 +287,7 @@ fun App(
                 },
                 onFinishOnboarding = { openProgramsTab ->
                     OnboardingPreferences.markOnboardingCompleted(context, userId)
+                    isManualTourReplay = false
                     showOnboarding = false
                     if (openProgramsTab) {
                         selectedTab = AppTab.PROGRAMS
@@ -222,123 +298,202 @@ fun App(
     }
 }
 
+private data class GlassNavTabSpec(
+    val tab: AppTab,
+    val label: String,
+    val iconRes: Int
+)
+
+private val GlassNavTabs = listOf(
+    GlassNavTabSpec(AppTab.HOME, "Home", R.drawable.ic_home),
+    GlassNavTabSpec(AppTab.PROGRAMS, "Programs", R.drawable.ic_program),
+    GlassNavTabSpec(AppTab.HISTORY, "History", R.drawable.ic_history),
+    GlassNavTabSpec(AppTab.PROFILE, "Profile", R.drawable.ic_profile)
+)
+
 @Composable
 private fun AppBottomNavigation(
     selectedTab: AppTab,
     onTabSelected: (AppTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = Color(0xFFC4B5FD),
-        selectedTextColor = Color(0xFFC4B5FD),
-        indicatorColor = Color(0xFF2E2448),
-        unselectedIconColor = Color(0xFF8E8AA7),
-        unselectedTextColor = Color(0xFF8E8AA7)
-    )
+    val haptics = LocalHapticFeedback.current
+    val outerCapsuleShape = CircleShape
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
-        color = Color(0xFF1A1825),
-        border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.22f)),
-        tonalElevation = 6.dp
-    ) {
-        NavigationBar(
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            VirtueLuxury.ForestNight.copy(alpha = 0.62f),
+                            VirtueLuxury.ForestNight.copy(alpha = 0.88f)
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            val itemModifier = Modifier.height(72.dp)
-            NavigationBarItem(
-                modifier = itemModifier,
-                selected = selectedTab == AppTab.HOME,
-                onClick = { onTabSelected(AppTab.HOME) },
-                colors = itemColors,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_home),
-                        contentDescription = "Home",
-                        modifier = Modifier.size(20.dp)
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 12.dp)
+                    .height(64.dp)
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = outerCapsuleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.80f),
+                        spotColor = Color.Black.copy(alpha = 0.90f)
                     )
-                },
-                label = {
-                    Text(
-                        "Home",
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedTab == AppTab.HOME) FontWeight.Bold else FontWeight.Medium
+                    .clip(outerCapsuleShape)
+                    // Layer 1: Translucent smoked forest crystal glass base
+                    .background(Color(0xFF141B17).copy(alpha = 0.72f))
+                    // Layer 2: Diagonal liquid-glass specular refraction sheen
+                    .background(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFF2EDE4).copy(alpha = 0.12f),
+                                Color(0xFFF2EDE4).copy(alpha = 0.03f),
+                                VirtueLuxury.Hearth.copy(alpha = 0.08f)
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(520f, 190f)
+                        )
                     )
+                    // Layer 3: 1dp optical rim catch-light (warm linen top lip, soft hearth bottom reflection)
+                    .border(
+                        BorderStroke(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFFF2EDE4).copy(alpha = 0.30f),
+                                    Color.White.copy(alpha = 0.06f),
+                                    VirtueLuxury.Hearth.copy(alpha = 0.16f)
+                                )
+                            )
+                        ),
+                        shape = outerCapsuleShape
+                    )
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassNavTabs.forEach { spec ->
+                        val isSelected = selectedTab == spec.tab
+                        val iconTint by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                VirtueLuxury.HearthGlow
+                            } else {
+                                VirtueLuxury.AlabasterText.copy(alpha = 0.52f)
+                            },
+                            animationSpec = tween(220),
+                            label = "glassNavIconTint"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .height(50.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier
+                                            .background(
+                                                brush = Brush.linearGradient(
+                                                    colors = listOf(
+                                                        VirtueLuxury.Hearth.copy(alpha = 0.22f),
+                                                        VirtueLuxury.BotanicalSage.copy(alpha = 0.08f)
+                                                    )
+                                                ),
+                                                shape = CircleShape
+                                            )
+                                            .border(
+                                                BorderStroke(
+                                                    width = 1.dp,
+                                                    brush = Brush.verticalGradient(
+                                                        colors = listOf(
+                                                            VirtueLuxury.HearthGlow.copy(alpha = 0.44f),
+                                                            Color(0xFFF2EDE4).copy(alpha = 0.10f)
+                                                        )
+                                                    )
+                                                ),
+                                                shape = CircleShape
+                                            )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = {
+                                        if (!isSelected) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onTabSelected(spec.tab)
+                                        }
+                                    }
+                                )
+                                .animateContentSize(
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    )
+                                )
+                                .padding(
+                                    horizontal = if (isSelected) 16.dp else 14.dp,
+                                    vertical = 10.dp
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(spec.iconRes),
+                                    contentDescription = spec.label,
+                                    tint = iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                if (isSelected) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = spec.label,
+                                        color = VirtueLuxury.AlabasterText,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.4.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                 }
-            )
-            NavigationBarItem(
-                modifier = itemModifier,
-                selected = selectedTab == AppTab.PROGRAMS,
-                onClick = { onTabSelected(AppTab.PROGRAMS) },
-                colors = itemColors,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_program),
-                        contentDescription = "Programs",
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        "Programs",
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedTab == AppTab.PROGRAMS) FontWeight.Bold else FontWeight.Medium
-                    )
-                }
-            )
-            NavigationBarItem(
-                modifier = itemModifier,
-                selected = selectedTab == AppTab.HISTORY,
-                onClick = { onTabSelected(AppTab.HISTORY) },
-                colors = itemColors,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_history),
-                        contentDescription = "History",
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        "History",
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedTab == AppTab.HISTORY) FontWeight.Bold else FontWeight.Medium
-                    )
-                }
-            )
-            NavigationBarItem(
-                modifier = itemModifier,
-                selected = selectedTab == AppTab.PROFILE,
-                onClick = { onTabSelected(AppTab.PROFILE) },
-                colors = itemColors,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_profile),
-                        contentDescription = "Profile",
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        "Profile",
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedTab == AppTab.PROFILE) FontWeight.Bold else FontWeight.Medium
-                    )
-                }
-            )
+            }
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF12111A)
+@Preview(showBackground = true, backgroundColor = 0xFF0C110F)
 @Composable
 private fun AppBottomNavigationPreview() {
     VirtueHabitTheme {
-        AppBottomNavigation(
-            selectedTab = AppTab.HOME,
-            onTabSelected = {}
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(110.dp)
+                .background(VirtueLuxury.ForestNight),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            AppBottomNavigation(
+                selectedTab = AppTab.HOME,
+                onTabSelected = {}
+            )
+        }
     }
 }

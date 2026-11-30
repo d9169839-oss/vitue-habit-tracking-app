@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,6 +94,7 @@ import com.virtue.habittracker.domain.model.program.ProgramProgress
 import com.virtue.habittracker.domain.model.program.ProgramStatus
 import com.virtue.habittracker.domain.model.program.ScheduledProgramActivity
 import com.virtue.habittracker.domain.model.program.catalog.BuildLeanMuscleProgram
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -144,16 +147,18 @@ internal fun ActiveProgramScreen(
         ?: template.phases.first()
 
     val statusAccent = when (progress.enrollment.status) {
-        ProgramStatus.ACTIVE -> Color(0xFF00DC82)
-        ProgramStatus.PAUSED -> Color(0xFFFBBF24)
-        ProgramStatus.COMPLETED -> Color(0xFFA78BFA)
+        ProgramStatus.ACTIVE -> VirtueLuxury.BotanicalSage
+        ProgramStatus.PAUSED -> VirtueLuxury.Hearth
+        ProgramStatus.COMPLETED -> VirtueLuxury.RewardGoldBright
         else -> ProgramMuted
     }
 
     Scaffold(
-        containerColor = Color(0xFF12111A),
+        containerColor = VirtueLuxury.ForestNight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(
@@ -161,13 +166,13 @@ internal fun ActiveProgramScreen(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = accentColor,
-                            letterSpacing = 1.sp
+                            letterSpacing = 1.2.sp
                         )
                         Text(
                             text = progress.enrollment.titleSnapshot,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = VirtueLuxury.AlabasterText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -178,7 +183,7 @@ internal fun ActiveProgramScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = VirtueLuxury.AlabasterText
                         )
                     }
                 },
@@ -186,7 +191,7 @@ internal fun ActiveProgramScreen(
                     Surface(
                         onClick = onAdjust,
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF1F1C2E),
+                        color = VirtueLuxury.SmokedCard,
                         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                         modifier = Modifier.padding(end = 12.dp)
                     ) {
@@ -205,14 +210,14 @@ internal fun ActiveProgramScreen(
                                 text = "Recalibrate",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = VirtueLuxury.AlabasterText
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF12111A),
-                    titleContentColor = Color.White
+                    containerColor = VirtueLuxury.ForestNight,
+                    titleContentColor = VirtueLuxury.AlabasterText
                 )
             )
         }
@@ -249,9 +254,9 @@ internal fun ActiveProgramScreen(
                             .background(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        accentColor.copy(alpha = 0.16f),
-                                        Color(0xFF191726),
-                                        Color(0xFF151320)
+                                        accentColor.copy(alpha = 0.14f),
+                                        VirtueLuxury.SmokedCard,
+                                        VirtueLuxury.InputSurface
                                     )
                                 ),
                                 shape = RoundedCornerShape(24.dp)
@@ -295,12 +300,12 @@ internal fun ActiveProgramScreen(
 
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = Color(0xFF232034),
-                                    border = BorderStroke(1.dp, Color(0xFF36314C))
+                                    color = VirtueLuxury.ElevatedSurface,
+                                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                                 ) {
                                     Text(
                                         text = "Day $currentDayIndex of ${progress.enrollment.durationDays}",
-                                        color = Color(0xFFD5CFE8),
+                                        color = VirtueLuxury.AlabasterText,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -311,8 +316,7 @@ internal fun ActiveProgramScreen(
                             Text(
                                 text = "${progress.progressPercent}%",
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF00DC82)
+                                color = VirtueLuxury.HearthGlow
                             )
                         }
 
@@ -320,10 +324,10 @@ internal fun ActiveProgramScreen(
                             progress = { animatedProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(8.dp)
+                                .height(7.dp)
                                 .clip(RoundedCornerShape(50)),
-                            color = Color(0xFF00DC82),
-                            trackColor = Color(0xFF1F1C2E)
+                            color = VirtueLuxury.Hearth,
+                            trackColor = VirtueLuxury.InputSurface
                         )
 
                         Row(
@@ -334,7 +338,7 @@ internal fun ActiveProgramScreen(
                             Text(
                                 text = "${progress.completedCount} of ${progress.totalCount} sessions completed",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFB5AFC7)
+                                color = VirtueLuxury.StoneMuted
                             )
                             Text(
                                 text = "${progress.enrollment.preferences.availableMinutesPerDay}m · ${progress.enrollment.preferences.availableDaysPerWeek}d/wk",
@@ -344,7 +348,7 @@ internal fun ActiveProgramScreen(
                             )
                         }
 
-                        HorizontalDivider(color = Color(0xFF2A263D))
+                        HorizontalDivider(color = VirtueLuxury.GlassBorderSubtle)
 
                         // 3-Phase Roadmap Pills
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -366,16 +370,16 @@ internal fun ActiveProgramScreen(
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(12.dp),
                                         color = when {
-                                            isCurrentPhase -> accentColor.copy(alpha = 0.22f)
-                                            isCompletedPhase -> Color(0xFF0D3325)
-                                            else -> Color(0xFF1A1826)
+                                            isCurrentPhase -> accentColor.copy(alpha = 0.20f)
+                                            isCompletedPhase -> VirtueLuxury.SageContainer
+                                            else -> VirtueLuxury.SmokedSurface
                                         },
                                         border = BorderStroke(
                                             width = if (isCurrentPhase) 1.5.dp else 1.dp,
                                             color = when {
                                                 isCurrentPhase -> accentColor
-                                                isCompletedPhase -> Color(0xFF00DC82).copy(alpha = 0.5f)
-                                                else -> Color(0xFF2B273D)
+                                                isCompletedPhase -> VirtueLuxury.BotanicalSage.copy(alpha = 0.5f)
+                                                else -> VirtueLuxury.GlassBorderSubtle
                                             }
                                         )
                                     ) {
@@ -391,8 +395,8 @@ internal fun ActiveProgramScreen(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = when {
                                                     isCurrentPhase -> accentColor
-                                                    isCompletedPhase -> Color(0xFF00DC82)
-                                                    else -> Color(0xFF8E8AA7)
+                                                    isCompletedPhase -> VirtueLuxury.BotanicalSage
+                                                    else -> VirtueLuxury.PewterSubtle
                                                 }
                                             )
                                             Text(
@@ -400,7 +404,7 @@ internal fun ActiveProgramScreen(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = Color.White,
+                                                color = VirtueLuxury.AlabasterText,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -419,8 +423,8 @@ internal fun ActiveProgramScreen(
                     onClick = { showBlueprintExpanded = !showBlueprintExpanded },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-                    border = BorderStroke(1.dp, Color(0xFF2B273E))
+                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -461,7 +465,7 @@ internal fun ActiveProgramScreen(
                                         text = diagnosticSummary.prescriptionHeadline,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = VirtueLuxury.AlabasterText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -470,7 +474,7 @@ internal fun ActiveProgramScreen(
                             Icon(
                                 imageVector = if (showBlueprintExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                                 contentDescription = "Toggle blueprint",
-                                tint = Color(0xFFB5AFC7)
+                                tint = VirtueLuxury.StoneMuted
                             )
                         }
 
@@ -483,10 +487,10 @@ internal fun ActiveProgramScreen(
                                 Surface(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (metric.isHighlighted) Color(0xFF112A22) else Color(0xFF1E1B2C),
+                                    color = if (metric.isHighlighted) VirtueLuxury.SageContainer else VirtueLuxury.InputSurface,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (metric.isHighlighted) Color(0xFF00DC82).copy(alpha = 0.45f) else Color(0xFF2F2B44)
+                                        if (metric.isHighlighted) VirtueLuxury.BotanicalSage.copy(alpha = 0.45f) else VirtueLuxury.GlassBorderSubtle
                                     )
                                 ) {
                                     Column(
@@ -499,7 +503,7 @@ internal fun ActiveProgramScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (metric.isHighlighted) Color(0xFF00DC82) else Color(0xFF9E98B5),
+                                            color = if (metric.isHighlighted) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -507,7 +511,7 @@ internal fun ActiveProgramScreen(
                                             text = metric.value,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = if (metric.isHighlighted) Color(0xFF00DC82) else Color.White,
+                                            color = if (metric.isHighlighted) VirtueLuxury.BotanicalSage else VirtueLuxury.AlabasterText,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -515,7 +519,7 @@ internal fun ActiveProgramScreen(
                                             text = metric.unit,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontSize = 9.sp,
-                                            color = Color(0xFF8E8AA7),
+                                            color = VirtueLuxury.PewterSubtle,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -530,11 +534,11 @@ internal fun ActiveProgramScreen(
                             exit = shrinkVertically() + fadeOut()
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                HorizontalDivider(color = Color(0xFF282538))
+                                HorizontalDivider(color = VirtueLuxury.GlassBorderSubtle)
                                 Text(
                                     text = diagnosticSummary.prescriptionDetail,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFD5CFE8),
+                                    color = VirtueLuxury.AlabasterText.copy(alpha = 0.88f),
                                     lineHeight = 18.sp
                                 )
                                 if (diagnosticSummary.segments.isNotEmpty()) {
@@ -543,7 +547,7 @@ internal fun ActiveProgramScreen(
                                             .fillMaxWidth()
                                             .height(8.dp)
                                             .clip(RoundedCornerShape(50))
-                                            .background(Color(0xFF242132)),
+                                            .background(VirtueLuxury.InputSurface),
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         diagnosticSummary.segments.forEach { segment ->
@@ -602,11 +606,11 @@ internal fun ActiveProgramScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
-                                        .background(Color(0xFF00DC82), CircleShape)
+                                        .background(VirtueLuxury.BotanicalSage, CircleShape)
                                 )
                                 Text(
                                     text = "TODAY'S SESSION",
-                                    color = Color(0xFF00DC82),
+                                    color = VirtueLuxury.BotanicalSage,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp
@@ -614,7 +618,7 @@ internal fun ActiveProgramScreen(
                             }
                             Text(
                                 text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d")),
-                                color = Color(0xFFB5AFC7),
+                                color = VirtueLuxury.StoneMuted,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -647,20 +651,19 @@ internal fun ActiveProgramScreen(
                                             )
                                             Text(
                                                 text = activity.title,
-                                                style = MaterialTheme.typography.titleLarge,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White
+                                                style = MaterialTheme.typography.headlineSmall,
+                                                color = VirtueLuxury.AlabasterText
                                             )
                                         }
                                         Spacer(Modifier.width(8.dp))
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = Color(0xFF28233C),
+                                            color = VirtueLuxury.ElevatedSurface,
                                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                                         ) {
                                             Text(
                                                 text = if (activity.estimatedMinutes == 0) "Rest" else "${activity.estimatedMinutes} min",
-                                                color = Color.White,
+                                                color = VirtueLuxury.AlabasterText,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -670,7 +673,7 @@ internal fun ActiveProgramScreen(
 
                                     Text(
                                         text = activity.instructions,
-                                        color = Color(0xFFD5CFE8),
+                                        color = VirtueLuxury.StoneMuted,
                                         style = MaterialTheme.typography.bodyMedium,
                                         lineHeight = 20.sp
                                     )
@@ -678,12 +681,12 @@ internal fun ActiveProgramScreen(
                                     if (activity.estimatedMinutes == 0) {
                                         Surface(
                                             shape = RoundedCornerShape(14.dp),
-                                            color = Color(0xFF1A1828),
-                                            border = BorderStroke(1.dp, Color(0xFF2D2940))
+                                            color = VirtueLuxury.InputSurface,
+                                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
                                         ) {
                                             Text(
                                                 text = "Active Recovery Day · Neural & physiological consolidation. No formal session required today.",
-                                                color = Color(0xFFB5AFC7),
+                                                color = VirtueLuxury.StoneMuted,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 modifier = Modifier.padding(12.dp)
                                             )
@@ -702,7 +705,7 @@ internal fun ActiveProgramScreen(
                                                 shape = RoundedCornerShape(14.dp),
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = accentColor,
-                                                    contentColor = Color(0xFF130E1E)
+                                                    contentColor = VirtueLuxury.OnHearth
                                                 )
                                             ) {
                                                 Row(
@@ -736,8 +739,8 @@ internal fun ActiveProgramScreen(
                                                 },
                                                 label = { Text("✓ Mark Done", fontWeight = FontWeight.Bold) },
                                                 colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = Color(0xFF0D3325),
-                                                    selectedLabelColor = Color(0xFF00DC82)
+                                                    selectedContainerColor = VirtueLuxury.SageContainer,
+                                                    selectedLabelColor = VirtueLuxury.BotanicalSage
                                                 )
                                             )
                                             FilterChip(
@@ -746,10 +749,10 @@ internal fun ActiveProgramScreen(
                                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     onActivityStatus(activity.id, ProgramActivityStatus.SKIPPED)
                                                 },
-                                                label = { Text("✕ Skip Today", fontWeight = FontWeight.Bold) },
+                                                label = { Text("– Rest / Skip", fontWeight = FontWeight.Bold) },
                                                 colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = Color(0xFF381418),
-                                                    selectedLabelColor = Color(0xFFFF5252)
+                                                    selectedContainerColor = VirtueLuxury.RestContainer,
+                                                    selectedLabelColor = VirtueLuxury.RestNeutral
                                                 )
                                             )
                                             if (activity.status != ProgramActivityStatus.PENDING) {
@@ -785,7 +788,7 @@ internal fun ActiveProgramScreen(
                         )
                         Text(
                             text = "Tap any day to inspect or log",
-                            color = Color(0xFF8E8AA7),
+                            color = VirtueLuxury.PewterSubtle,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -808,17 +811,17 @@ internal fun ActiveProgramScreen(
                             Surface(
                                 onClick = { selectedPhaseFilter = phaseNum },
                                 shape = RoundedCornerShape(50),
-                                color = if (isSelected) accentColor else Color(0xFF1D1A2B),
+                                color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isSelected) accentColor else Color(0xFF322D46)
+                                    if (isSelected) accentColor else VirtueLuxury.GlassBorder
                                 )
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color(0xFF130E1E) else Color(0xFFD5CFE8),
+                                    color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
                                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
                                 )
                             }
@@ -846,33 +849,33 @@ internal fun ActiveProgramScreen(
                     val (badgeLabel, badgeTextColor, badgeBgColor, badgeBorderColor) = when {
                         activity.status == ProgramActivityStatus.COMPLETED -> Quad(
                             "✓ Completed",
-                            Color(0xFF00DC82),
-                            Color(0xFF0D3325),
-                            Color(0xFF00DC82).copy(alpha = 0.45f)
+                            VirtueLuxury.BotanicalSage,
+                            VirtueLuxury.SageContainer,
+                            VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
                         )
                         activity.status == ProgramActivityStatus.SKIPPED -> Quad(
-                            "✕ Skipped",
-                            Color(0xFFFF5252),
-                            Color(0xFF381418),
-                            Color(0xFFFF5252).copy(alpha = 0.45f)
+                            "– Rested",
+                            VirtueLuxury.RestNeutral,
+                            VirtueLuxury.RestContainer,
+                            VirtueLuxury.RestNeutral.copy(alpha = 0.45f)
                         )
                         isToday -> Quad(
                             "• Today",
-                            Color.White,
-                            accentColor.copy(alpha = 0.25f),
+                            VirtueLuxury.AlabasterText,
+                            accentColor.copy(alpha = 0.22f),
                             accentColor
                         )
                         activity.estimatedMinutes == 0 -> Quad(
                             "Rest",
-                            Color(0xFF9E98B3),
-                            Color(0xFF1B1928),
-                            Color(0xFF2D2940)
+                            VirtueLuxury.StoneMuted,
+                            VirtueLuxury.InputSurface,
+                            VirtueLuxury.GlassBorderSubtle
                         )
                         else -> Quad(
                             "${activity.estimatedMinutes} min",
-                            Color(0xFFD5CFE8),
-                            Color(0xFF221F30),
-                            Color(0xFF36324A)
+                            VirtueLuxury.AlabasterText,
+                            VirtueLuxury.ElevatedSurface,
+                            VirtueLuxury.GlassBorder
                         )
                     }
 
@@ -888,8 +891,8 @@ internal fun ActiveProgramScreen(
                             color = when {
                                 isToday -> accentColor
                                 isExpanded -> accentColor.copy(alpha = 0.7f)
-                                activity.status == ProgramActivityStatus.COMPLETED -> Color(0xFF00DC82).copy(alpha = 0.4f)
-                                else -> Color(0xFF312C42)
+                                activity.status == ProgramActivityStatus.COMPLETED -> VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
+                                else -> VirtueLuxury.GlassBorder
                             }
                         )
                     ) {
@@ -917,8 +920,8 @@ internal fun ActiveProgramScreen(
                                     )
                                     Text(
                                         text = activity.title,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = VirtueLuxury.AlabasterText,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                 }
@@ -943,10 +946,10 @@ internal fun ActiveProgramScreen(
                                 exit = shrinkVertically() + fadeOut()
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    HorizontalDivider(color = Color(0xFF2D2940))
+                                    HorizontalDivider(color = VirtueLuxury.GlassBorderSubtle)
                                     Text(
                                         text = activity.instructions,
-                                        color = Color(0xFFD5CFE8),
+                                        color = VirtueLuxury.StoneMuted,
                                         style = MaterialTheme.typography.bodySmall,
                                         lineHeight = 18.sp
                                     )
@@ -969,14 +972,14 @@ internal fun ActiveProgramScreen(
                                                     Icon(
                                                         imageVector = Icons.Filled.PlayArrow,
                                                         contentDescription = null,
-                                                        tint = Color(0xFF130E1E),
+                                                        tint = VirtueLuxury.OnHearth,
                                                         modifier = Modifier.size(15.dp)
                                                     )
                                                     Text(
                                                         text = "Guided Timer",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         fontWeight = FontWeight.ExtraBold,
-                                                        color = Color(0xFF130E1E)
+                                                        color = VirtueLuxury.OnHearth
                                                     )
                                                 }
                                             }
@@ -984,14 +987,14 @@ internal fun ActiveProgramScreen(
                                             Surface(
                                                 onClick = { onActivityStatus(activity.id, ProgramActivityStatus.COMPLETED) },
                                                 shape = RoundedCornerShape(10.dp),
-                                                color = Color(0xFF0D3325),
-                                                border = BorderStroke(1.dp, Color(0xFF00DC82).copy(alpha = 0.45f))
+                                                color = VirtueLuxury.SageContainer,
+                                                border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                                             ) {
                                                 Text(
                                                     text = "✓ Complete",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF00DC82),
+                                                    color = VirtueLuxury.BotanicalSage,
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                                 )
                                             }
@@ -999,14 +1002,14 @@ internal fun ActiveProgramScreen(
                                             Surface(
                                                 onClick = { onActivityStatus(activity.id, ProgramActivityStatus.SKIPPED) },
                                                 shape = RoundedCornerShape(10.dp),
-                                                color = Color(0xFF381418),
-                                                border = BorderStroke(1.dp, Color(0xFFFF5252).copy(alpha = 0.45f))
+                                                color = VirtueLuxury.RestContainer,
+                                                border = BorderStroke(1.dp, VirtueLuxury.RestNeutral.copy(alpha = 0.45f))
                                             ) {
                                                 Text(
-                                                    text = "✕ Skip",
+                                                    text = "– Rest / Skip",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFFFF5252),
+                                                    color = VirtueLuxury.RestNeutral,
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                                 )
                                             }
@@ -1029,7 +1032,7 @@ internal fun ActiveProgramScreen(
                         .height(50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
-                        contentColor = Color(0xFF140E21)
+                        contentColor = VirtueLuxury.OnHearth
                     ),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -1043,24 +1046,39 @@ internal fun ActiveProgramScreen(
                                 else ProgramStatus.PAUSED
                             )
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = VirtueLuxury.SmokedCard,
+                            contentColor = VirtueLuxury.AlabasterText
+                        ),
+                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                     ) {
-                        Text(if (progress.enrollment.status == ProgramStatus.PAUSED) "Resume Program" else "Pause Program")
+                        Text(
+                            if (progress.enrollment.status == ProgramStatus.PAUSED) "Resume Protocol" else "Pause Protocol",
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                     OutlinedButton(
                         onClick = { onProgramStatus(ProgramStatus.COMPLETED) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).height(46.dp),
                         enabled = progress.enrollment.status != ProgramStatus.COMPLETED,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = VirtueLuxury.SmokedCard,
+                            contentColor = VirtueLuxury.BotanicalSage,
+                            disabledContainerColor = VirtueLuxury.InputSurface,
+                            disabledContentColor = VirtueLuxury.PewterSubtle
+                        ),
+                        border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                     ) {
-                        Text("Mark Finished")
+                        Text("Mark Finished", fontWeight = FontWeight.SemiBold)
                     }
                 }
                 TextButton(onClick = { showDelete = true }, Modifier.fillMaxWidth()) {
-                    Text("End and remove program", color = Color(0xFFFF5252), fontWeight = FontWeight.SemiBold)
+                    Text("End and remove protocol", color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.padding(bottom = 16.dp))
+                Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
             }
         }
     }
@@ -1085,14 +1103,15 @@ internal fun ActiveProgramScreen(
     if (showDelete) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            containerColor = Color(0xFF1E1C2A),
-            titleContentColor = Color.White,
+            containerColor = VirtueLuxury.SmokedCard,
+            titleContentColor = VirtueLuxury.AlabasterText,
             textContentColor = ProgramMuted,
-            title = { Text("Remove this program?", fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Remove this protocol?", style = MaterialTheme.typography.headlineSmall) },
             text = { Text("Your local program history and pending sync changes for this enrollment will be removed. This cannot be undone from the app.") },
             confirmButton = {
                 TextButton(onClick = { showDelete = false; onDelete() }) {
-                    Text("Remove", color = Color(0xFFFF5252), fontWeight = FontWeight.Bold)
+                    Text("Remove", color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1141,9 +1160,9 @@ private fun GuidedSessionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF151320),
-        contentColor = Color.White,
-        scrimColor = Color(0xCC000000),
+        containerColor = VirtueLuxury.SmokedSurface,
+        contentColor = VirtueLuxury.AlabasterText,
+        scrimColor = Color(0xD9000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -1173,8 +1192,7 @@ private fun GuidedSessionBottomSheet(
             Text(
                 text = activity.title,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
+                color = VirtueLuxury.AlabasterText,
                 textAlign = TextAlign.Center
             )
 
@@ -1186,15 +1204,15 @@ private fun GuidedSessionBottomSheet(
                 CircularProgressIndicator(
                     progress = { 1f },
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF252136),
-                    strokeWidth = 12.dp,
+                    color = VirtueLuxury.ElevatedSurface,
+                    strokeWidth = 10.dp,
                     strokeCap = StrokeCap.Round
                 )
                 CircularProgressIndicator(
                     progress = { progressFraction },
                     modifier = Modifier.fillMaxSize(),
-                    color = if (remainingSeconds == 0) Color(0xFF00DC82) else accentColor,
-                    strokeWidth = 12.dp,
+                    color = if (remainingSeconds == 0) VirtueLuxury.BotanicalSage else accentColor,
+                    strokeWidth = 10.dp,
                     strokeCap = StrokeCap.Round
                 )
                 Column(
@@ -1205,20 +1223,20 @@ private fun GuidedSessionBottomSheet(
                         text = if (remainingSeconds == 0) "COMPLETE" else if (isRunning) "IN SESSION" else "PAUSED",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (remainingSeconds == 0) Color(0xFF00DC82) else accentColor,
-                        letterSpacing = 1.1.sp
+                        color = if (remainingSeconds == 0) VirtueLuxury.BotanicalSage else accentColor,
+                        letterSpacing = 1.2.sp
                     )
                     Text(
                         text = formattedClock,
                         style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.SansSerif,
-                        color = Color.White
+                        color = VirtueLuxury.AlabasterText
                     )
                     Text(
                         text = "${(progressFraction * 100).toInt()}% elapsed",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E98B5)
+                        color = VirtueLuxury.StoneMuted
                     )
                 }
             }
@@ -1235,8 +1253,8 @@ private fun GuidedSessionBottomSheet(
                         isRunning = false
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF211E30),
-                    border = BorderStroke(1.dp, Color(0xFF342F49))
+                    color = VirtueLuxury.SmokedCard,
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1246,14 +1264,14 @@ private fun GuidedSessionBottomSheet(
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = "Reset timer",
-                            tint = Color(0xFFD5CFE8),
+                            tint = VirtueLuxury.AlabasterText,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Reset",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD5CFE8)
+                            color = VirtueLuxury.AlabasterText
                         )
                     }
                 }
@@ -1271,14 +1289,14 @@ private fun GuidedSessionBottomSheet(
                         Icon(
                             imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isRunning) "Pause" else "Resume",
-                            tint = Color(0xFF130E1E),
+                            tint = VirtueLuxury.OnHearth,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = if (isRunning) "Pause" else "Resume",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF130E1E)
+                            color = VirtueLuxury.OnHearth
                         )
                     }
                 }
@@ -1289,14 +1307,14 @@ private fun GuidedSessionBottomSheet(
                         totalSeconds += 60
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF211E30),
-                    border = BorderStroke(1.dp, Color(0xFF342F49))
+                    color = VirtueLuxury.SmokedCard,
+                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Text(
                         text = "+1 Min",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD5CFE8),
+                        color = VirtueLuxury.AlabasterText,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     )
                 }
@@ -1306,8 +1324,8 @@ private fun GuidedSessionBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1829)),
-                border = BorderStroke(1.dp, Color(0xFF2E2942))
+                colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1323,7 +1341,7 @@ private fun GuidedSessionBottomSheet(
                     Text(
                         text = activity.instructions,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFE2DCF5),
+                        color = VirtueLuxury.AlabasterText.copy(alpha = 0.9f),
                         lineHeight = 21.sp
                     )
                 }
@@ -1336,8 +1354,8 @@ private fun GuidedSessionBottomSheet(
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF00DC82),
-                    contentColor = Color(0xFF042416)
+                    containerColor = VirtueLuxury.BotanicalSage,
+                    contentColor = VirtueLuxury.OnBotanicalSage
                 )
             ) {
                 Row(
@@ -1364,13 +1382,13 @@ private fun GuidedSessionBottomSheet(
                 Icon(
                     imageVector = Icons.Filled.VerifiedUser,
                     contentDescription = null,
-                    tint = Color(0xFF00DC82),
+                    tint = VirtueLuxury.Hearth,
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = "Free Guided Session Player • Progress syncs automatically",
+                    text = "Complimentary Guided Player • Progress syncs automatically",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8E8AA7)
+                    color = VirtueLuxury.PewterSubtle
                 )
             }
             Spacer(Modifier.height(8.dp))

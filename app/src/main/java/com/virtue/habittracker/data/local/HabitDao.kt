@@ -34,15 +34,15 @@ interface HabitDao {
     @Query("DELETE FROM habit_check_ins")
     suspend fun deleteAllCheckIns()
 
-    @Query("DELETE FROM sync_operations")
-    suspend fun clearSyncQueueForAccountSwitch()
-
     @Query("DELETE FROM habits")
     suspend fun deleteAllHabits()
 
     // These full-table reads support a simple retry pass for local writes made while offline.
     @Query("SELECT * FROM sync_operations ORDER BY queuedAtMillis LIMIT 500")
     suspend fun getPendingSyncOperations(): List<SyncOperationEntity>
+
+    @Query("SELECT COUNT(*) FROM sync_operations")
+    suspend fun getPendingSyncCount(): Int
 
     @Query("SELECT EXISTS(SELECT 1 FROM sync_operations WHERE operationKey = :operationKey)")
     suspend fun hasPendingSyncOperation(operationKey: String): Boolean
@@ -59,27 +59,14 @@ interface HabitDao {
     @Query("DELETE FROM sync_operations")
     suspend fun deleteAllSyncOperations()
 
-    @Query("SELECT * FROM habits")
-    suspend fun getAllHabits(): List<HabitEntity>
-
-    @Query("SELECT * FROM habit_check_ins")
-    suspend fun getAllCheckIns(): List<HabitCheckInEntity>
-
     @Query("SELECT * FROM habits WHERE id = :habitId LIMIT 1")
     suspend fun getHabitById(habitId: String): HabitEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHabit(habit: HabitEntity)
 
-    // Merge cloud records into Room without deleting local-only/offline changes.
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertHabitsIfMissing(habits: List<HabitEntity>)
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHabitFromCloud(habit: HabitEntity)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertCheckInsIfMissing(checkIns: List<HabitCheckInEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCheckInFromCloud(checkIn: HabitCheckInEntity)

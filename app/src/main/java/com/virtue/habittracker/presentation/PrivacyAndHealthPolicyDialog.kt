@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.virtue.habittracker.BuildConfig
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 
 object VirtuePolicyLinks {
     const val PRIVACY_POLICY_HTTPS_URL =
@@ -76,8 +77,8 @@ fun PrivacyAndHealthPolicyDialog(
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 680.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF171522)),
-            border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.35f))
+            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedSurface),
+            border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
         ) {
             Column(
                 modifier = Modifier
@@ -85,7 +86,6 @@ fun PrivacyAndHealthPolicyDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -93,13 +93,13 @@ fun PrivacyAndHealthPolicyDialog(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF28203E),
-                        border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.45f))
+                        color = VirtueLuxury.HearthContainer,
+                        border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.40f))
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Policy,
                             contentDescription = "Privacy & Health Policy",
-                            tint = Color(0xFFC4B5FD),
+                            tint = VirtueLuxury.HearthGlow,
                             modifier = Modifier
                                 .padding(10.dp)
                                 .size(22.dp)
@@ -108,19 +108,17 @@ fun PrivacyAndHealthPolicyDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Privacy & Health Policy",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = VirtueLuxury.AlabasterText
                         )
                         Text(
                             text = "Google Play Compliant • v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9E98B3)
+                            color = VirtueLuxury.StoneMuted
                         )
                     }
                 }
 
-                // Section Switcher Pills
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -137,20 +135,25 @@ fun PrivacyAndHealthPolicyDialog(
                                 Text(
                                     text = title,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFF2E2448),
-                                selectedLabelColor = Color(0xFFC4B5FD),
-                                containerColor = Color(0xFF211E30),
-                                labelColor = Color(0xFF9E98B3)
+                                selectedContainerColor = VirtueLuxury.HearthContainer,
+                                selectedLabelColor = VirtueLuxury.HearthGlow,
+                                containerColor = VirtueLuxury.ElevatedSurface,
+                                labelColor = VirtueLuxury.StoneMuted
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selectedTab == index,
+                                borderColor = VirtueLuxury.GlassBorder,
+                                selectedBorderColor = VirtueLuxury.Hearth.copy(alpha = 0.5f)
                             )
                         )
                     }
                 }
 
-                // Scrollable Content Area
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -164,7 +167,6 @@ fun PrivacyAndHealthPolicyDialog(
                     }
                 }
 
-                // Official HTTPS Web Links Dock
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -181,10 +183,10 @@ fun PrivacyAndHealthPolicyDialog(
                             .height(46.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF28203E),
-                            contentColor = Color(0xFFC4B5FD)
+                            containerColor = VirtueLuxury.HearthContainer,
+                            contentColor = VirtueLuxury.HearthGlow
                         ),
-                        border = BorderStroke(1.dp, Color(0xFFA78BFA).copy(alpha = 0.45f))
+                        border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.42f))
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -194,7 +196,7 @@ fun PrivacyAndHealthPolicyDialog(
                         Spacer(Modifier.size(8.dp))
                         Text(
                             text = "Open Official HTTPS Policy on GitHub",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
                     }
@@ -211,9 +213,9 @@ fun PrivacyAndHealthPolicyDialog(
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color(0xFFFF5252).copy(alpha = 0.4f)),
+                            border = BorderStroke(1.dp, VirtueLuxury.TerracottaError.copy(alpha = 0.42f)),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color(0xFFFF8A8A)
+                                contentColor = VirtueLuxury.TerracottaError
                             )
                         ) {
                             Text(
@@ -226,7 +228,7 @@ fun PrivacyAndHealthPolicyDialog(
                         TextButton(onClick = onDismiss) {
                             Text(
                                 text = "Done",
-                                color = Color(0xFF00DC82),
+                                color = VirtueLuxury.HearthGlow,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -242,7 +244,7 @@ fun PrivacyAndHealthPolicyDialog(
 private fun PrivacyAndDataSafetySection() {
     PolicyBannerCard(
         icon = Icons.Filled.VerifiedUser,
-        accentColor = Color(0xFF00DC82),
+        accentColor = VirtueLuxury.BotanicalSage,
         title = "100% Ad-Free & Zero Data Selling",
         body = "Virtue Habit Tracker embeds zero advertising SDKs or third-party trackers. We never sell, rent, or share your personal, behavioral, or fitness data with advertisers or data brokers."
     )
@@ -270,7 +272,7 @@ private fun PrivacyAndDataSafetySection() {
 private fun HealthAndMedicalPolicySection() {
     PolicyBannerCard(
         icon = Icons.Filled.HealthAndSafety,
-        accentColor = Color(0xFFFBBF24),
+        accentColor = VirtueLuxury.Hearth,
         title = "Google Play Health Apps Disclosure",
         body = "Virtue Habit Tracker is a general self-improvement, physical fitness, and behavioral habit-tracking app. It is NOT a medical device, clinical diagnostic tool, or licensed healthcare/psychotherapy service."
     )
@@ -298,7 +300,7 @@ private fun HealthAndMedicalPolicySection() {
 private fun AccountDeletionAndRightsSection() {
     PolicyBannerCard(
         icon = Icons.Filled.Lock,
-        accentColor = Color(0xFFA78BFA),
+        accentColor = VirtueLuxury.HearthGlow,
         title = "Instant Self-Service Account Deletion",
         body = "You own 100% of your data. Deleting your account permanently erases your Firebase Auth profile, all Cloud Firestore collections, and local device databases with zero retention period."
     )
@@ -332,7 +334,7 @@ private fun PolicyBannerCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = accentColor.copy(alpha = 0.11f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f))
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -349,13 +351,13 @@ private fun PolicyBannerCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.AlabasterText
                 )
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFE5E0F0),
+                    color = VirtueLuxury.StoneMuted,
                     lineHeight = 18.sp
                 )
             }
@@ -371,15 +373,15 @@ private fun PolicySectionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF201D2E), RoundedCornerShape(16.dp))
+            .background(VirtueLuxury.ElevatedSurface, RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFFC4B5FD)
+            fontWeight = FontWeight.SemiBold,
+            color = VirtueLuxury.HearthGlow
         )
         bullets.forEach { item ->
             Row(
@@ -388,14 +390,14 @@ private fun PolicySectionCard(
             ) {
                 Text(
                     text = "•",
-                    color = Color(0xFF00DC82),
+                    color = VirtueLuxury.Hearth,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
                 Text(
                     text = item,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFD6D1E6),
+                    color = VirtueLuxury.AlabasterText.copy(alpha = 0.85f),
                     lineHeight = 18.sp
                 )
             }

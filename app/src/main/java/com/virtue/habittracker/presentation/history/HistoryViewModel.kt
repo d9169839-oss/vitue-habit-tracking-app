@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,50 +59,58 @@ class HistoryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
-     * A Monday-to-Sunday series derived from persisted habit history. Every calendar day is
-     * represented, and the percentage uses all habits active that day as its denominator.
+     * A Monday-to-Sunday series derived from persisted habit history using a single Room range query.
+     * Every calendar day is represented, and the percentage uses all habits active that day as its denominator.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val weeklyProgress = selectedDate
         .flatMapLatest { selected ->
             val weekStart = selected.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val weekEnd = weekStart.plusDays(6)
             val dates = (0..6).map { weekStart.plusDays(it.toLong()) }
-            combine(dates.map { date -> observeHistoryForDay(date.toEpochDay()) }) { dailyEntries ->
-                dates.mapIndexed { index, day ->
-                    val dayEntries = dailyEntries[index]
-                    val active = dayEntries.filter { it.isActiveOnDate }
-                    val completed = active.count { it.status == HabitDayStatus.COMPLETED }
-                    val notCompleted = active.count { it.status == HabitDayStatus.NOT_COMPLETED }
-                    val unrecorded = active.count { it.status == HabitDayStatus.UNRECORDED }
-                    DailyProgressPoint(
-                        date = day,
-                        completedCount = completed,
-                        notCompletedCount = notCompleted,
-                        unrecordedCount = unrecorded,
-                        completionRatePercent = if (active.isEmpty()) 0 else completed * 100 / active.size,
-                        totalActiveHabits = active.size
-                    )
+            habitRepository.observeHistoryForRange(weekStart.toEpochDay(), weekEnd.toEpochDay())
+                .map { entriesByDay ->
+                    dates.map { day ->
+                        val dayEntries = entriesByDay[day.toEpochDay()].orEmpty()
+                        val active = dayEntries.filter { it.isActiveOnDate }
+                        val completed = active.count { it.status == HabitDayStatus.COMPLETED }
+                        val notCompleted = active.count { it.status == HabitDayStatus.NOT_COMPLETED }
+                        val unrecorded = active.count { it.status == HabitDayStatus.UNRECORDED }
+                        DailyProgressPoint(
+                            date = day,
+                            completedCount = completed,
+                            notCompletedCount = notCompleted,
+                            unrecordedCount = unrecorded,
+                            completionRatePercent = if (active.isEmpty()) 0 else completed * 100 / active.size,
+                            totalActiveHabits = active.size
+                        )
+                    }
                 }
-            }
         }
         .onEach { _isWeeklyProgressLoading.value = false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
-     * Multi-day range summary statistics calculated dynamically.
+     * Multi-day range summary statistics calculated from a single Room range subscription
+     * instead of combining up to 180 per-day streams.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val rangeSummary = combine(selectedRange, customDate, selectedDate) { range, custom, currentSelected ->
-        val targetDates: List<LocalDate> = when (range) {
-            HistoryRange.SEVEN_DAYS -> (6 downTo 0).map { LocalDate.now().minusDays(it.toLong()) }
-            HistoryRange.THIRTY_DAYS -> (29 downTo 0).map { LocalDate.now().minusDays(it.toLong()) }
-            HistoryRange.NINETY_DAYS -> (89 downTo 0).map { LocalDate.now().minusDays(it.toLong()) }
-            HistoryRange.ALL_TIME -> (179 downTo 0).map { LocalDate.now().minusDays(it.toLong()) }
-            HistoryRange.SPECIFIC_DATE -> listOf(custom ?: currentSelected)
+        val today = LocalDate.now()
+        when (range) {
+            HistoryRange.SEVEN_DAYS -> today.minusDays(6) to today
+            HistoryRange.THIRTY_DAYS -> today.minusDays(29) to today
+            HistoryRange.NINETY_DAYS -> today.minusDays(89) to today
+            HistoryRange.ALL_TIME -> today.minusDays(179) to today
+            HistoryRange.SPECIFIC_DATE -> {
+                val target = custom ?: currentSelected
+                target to target
+            }
         }
-        targetDates
-    }.flatMapLatest { dates ->
-        combine(dates.map { date -> observeHistoryForDay(date.toEpochDay()) }) { dailyLists ->
+    }.flatMapLatest { (startDate, endDate) ->
+        val startEpochDay = startDate.toEpochDay()
+        val endEpochDay = endDate.toEpochDay()
+        habitRepository.observeHistoryForRange(startEpochDay, endEpochDay).map { entriesByDay ->
             var totalCompleted = 0
             var totalMissed = 0
             var totalUnrecorded = 0
@@ -109,7 +118,8 @@ class HistoryViewModel @Inject constructor(
             val habitStats = mutableMapOf<String, Pair<Int, Int>>()
             val habitDetails = mutableMapOf<String, HabitDayEntry>()
 
-            dailyLists.forEach { dayEntries ->
+            for (epochDay in startEpochDay..endEpochDay) {
+                val dayEntries = entriesByDay[epochDay].orEmpty()
                 dayEntries.forEach { entry ->
                     val habitId = entry.habit.id
                     habitDetails[habitId] = entry
@@ -159,7 +169,28 @@ class HistoryViewModel @Inject constructor(
                 }.sortedByDescending { it.completionPercentage }
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RangeSummaryData())
+    }
+    .onEach { _isLoading.value = false }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RangeSummaryData())
+
+    init {
+        // Collect flows to keep data alive and guarantee loading states resolve without indefinite hanging
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(1200)
+            _isLoading.value = false
+            _isWeeklyProgressLoading.value = false
+        }
+        viewModelScope.launch {
+            rangeSummary.collect {
+                _isLoading.value = false
+            }
+        }
+        viewModelScope.launch {
+            weeklyProgress.collect {
+                _isWeeklyProgressLoading.value = false
+            }
+        }
+    }
 
     fun selectRange(range: HistoryRange) {
         _selectedRange.value = range

@@ -9,7 +9,7 @@ import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 
 object SimpleSkincareProgram : ProgramDefinition {
-    override val accentHex: Long = 0xFFFB7185L
+    override val accentHex: Long = 0xFFD49A8AL
     override val isRecommended: Boolean = false
     override val highlightTags: List<String> = listOf(
         "Dermatology Barrier-First",
@@ -191,21 +191,21 @@ object SimpleSkincareProgram : ProgramDefinition {
                     valueText = "40%",
                     sublabel = "Two-finger SPF 30+ protection",
                     weight = 40f,
-                    colorHex = 0xFFFB7185L
+                    colorHex = 0xFFD49A8AL
                 ),
                 DiagnosticSegmentSpec(
                     label = "PM Cleanse",
                     valueText = "35%",
                     sublabel = "60s gentle lipid-safe wash",
                     weight = 35f,
-                    colorHex = 0xFF38BDF8L
+                    colorHex = 0xFFD9C3A0L
                 ),
                 DiagnosticSegmentSpec(
                     label = "TEWL Lock",
                     valueText = "25%",
                     sublabel = "Damp-skin moisturizer & hygiene",
                     weight = 25f,
-                    colorHex = 0xFF00DC82L
+                    colorHex = 0xFF86BC97L
                 )
             ),
             prescriptionTitle = "CALIBRATED SKIN PROFILE",
