@@ -31,12 +31,16 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -67,12 +71,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import com.virtue.habittracker.presentation.theme.AppThemeMode
+import com.virtue.habittracker.presentation.theme.LocalIsThemeSwitching
+import com.virtue.habittracker.presentation.theme.LocalOnThemeModeChange
+import com.virtue.habittracker.presentation.theme.LocalThemeMode
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,13 +154,19 @@ fun ProfileTab(
             .joinToString("")
     }
 
+    val layout = VirtueLuxury.layout
     Column(
         modifier = modifier
             .offset(x = if (visible) 0.dp else 10_000.dp)
             .background(VirtueLuxury.ForestNight)
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(
+                start = layout.screenHorizontalPadding,
+                end = layout.screenHorizontalPadding,
+                top = 6.dp,
+                bottom = layout.bottomContentClearance
+            ),
+        verticalArrangement = Arrangement.spacedBy(layout.screenVerticalSpacing)
     ) {
         // Editorial Header
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -240,12 +259,16 @@ fun ProfileTab(
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = VirtueLuxury.AlabasterText
+                            color = VirtueLuxury.AlabasterText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = email,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = VirtueLuxury.HearthGlow
+                            color = VirtueLuxury.HearthGlow,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -272,7 +295,7 @@ fun ProfileTab(
                         Text(
                             text = "Offline-first Room vault & private Cloud sync active",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFC8EAD7),
+                            color = VirtueLuxury.OnSageContainer,
                             fontWeight = FontWeight.Medium,
                             letterSpacing = 0.2.sp
                         )
@@ -288,6 +311,12 @@ fun ProfileTab(
             color = VirtueLuxury.Hearth,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.5.sp
+        )
+
+        AppearancePreferenceCard(
+            selectedMode = LocalThemeMode.current,
+            isSwitching = LocalIsThemeSwitching.current,
+            onSelectMode = LocalOnThemeModeChange.current
         )
 
         ProfileFeatureRow(
@@ -330,7 +359,7 @@ fun ProfileTab(
 
         ProfileFeatureRow(
             icon = Icons.Filled.NotificationsActive,
-            iconTint = Color(0xFFD19A52),
+            iconTint = VirtueLuxury.AmberAccent,
             title = "Daily Motivation & Ritual Reminders",
             subtitle = reminderLabel,
             onClick = {
@@ -341,7 +370,7 @@ fun ProfileTab(
 
         ProfileFeatureRow(
             icon = Icons.Filled.Policy,
-            iconTint = Color(0xFF8CA8B8),
+            iconTint = VirtueLuxury.SlateAccent,
             title = "Privacy Policy & Health Disclaimer",
             subtitle = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • Data safety & clinical notice",
             onClick = { showPrivacyDialog = true }
@@ -357,7 +386,7 @@ fun ProfileTab(
                 Text(
                     text = errorMsg,
                     modifier = Modifier.padding(14.dp),
-                    color = Color(0xFFF3C3BE),
+                    color = VirtueLuxury.OnTerracottaContainer,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -479,7 +508,7 @@ fun ProfileTab(
                             Text(
                                 text = "$errorMsg Reconnect to retry, or choose Discard & Sign Out.",
                                 modifier = Modifier.padding(12.dp),
-                                color = Color(0xFFF3C3BE),
+                                color = VirtueLuxury.OnTerracottaContainer,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -524,7 +553,7 @@ fun ProfileTab(
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = VirtueLuxury.TerracottaError,
-                                contentColor = Color.White
+                                contentColor = VirtueLuxury.OnTerracotta
                             )
                         ) {
                             Text(
@@ -682,7 +711,7 @@ fun ProfileTab(
                             Text(
                                 text = errorMsg,
                                 modifier = Modifier.padding(12.dp),
-                                color = Color(0xFFF3C3BE),
+                                color = VirtueLuxury.OnTerracottaContainer,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -738,7 +767,7 @@ fun ProfileTab(
                     enabled = canSubmit,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VirtueLuxury.TerracottaError,
-                        contentColor = Color.White
+                        contentColor = VirtueLuxury.OnTerracotta
                     )
                 ) {
                     Text(
@@ -953,6 +982,132 @@ fun ProfileTab(
         PrivacyAndHealthPolicyDialog(
             onDismiss = { showPrivacyDialog = false }
         )
+    }
+}
+
+@Composable
+private fun AppearancePreferenceCard(
+    selectedMode: AppThemeMode,
+    isSwitching: Boolean,
+    onSelectMode: (AppThemeMode) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(VirtueLuxury.Hearth.copy(alpha = 0.14f), CircleShape)
+                        .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSwitching) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = VirtueLuxury.Hearth,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Palette,
+                            contentDescription = "Appearance theme",
+                            tint = VirtueLuxury.Hearth,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Sanctuary Appearance",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VirtueLuxury.AlabasterText
+                    )
+                    Text(
+                        text = if (isSwitching) "Applying theme across sanctuary…" else selectedMode.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isSwitching) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(VirtueLuxury.InputSurface)
+                    .border(1.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppThemeMode.entries.forEach { mode ->
+                    val isSelected = selectedMode == mode
+                    val modeIcon = when (mode) {
+                        AppThemeMode.SYSTEM -> Icons.Filled.SettingsBrightness
+                        AppThemeMode.LIGHT -> Icons.Filled.LightMode
+                        AppThemeMode.DARK -> Icons.Filled.DarkMode
+                    }
+                    Surface(
+                        onClick = {
+                            if (!isSelected && !isSwitching) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectMode(mode)
+                            }
+                        },
+                        enabled = !isSwitching,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) VirtueLuxury.HearthContainer else Color.Transparent,
+                        border = if (isSelected) {
+                            BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.48f))
+                        } else {
+                            null
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = modeIcon,
+                                contentDescription = mode.label,
+                                tint = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

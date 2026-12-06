@@ -30,11 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
+
 @Composable
 fun ConnectivityBanner(
     text: String,
     background: Color,
-    accent: Color = Color.White
+    accent: Color = VirtueLuxury.AlabasterText
 ) {
     Surface(
         modifier = Modifier
@@ -43,7 +45,7 @@ fun ConnectivityBanner(
         shape = RoundedCornerShape(12.dp),
         color = background,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-        contentColor = Color.White
+        contentColor = accent
     ) {
         Row(
             modifier = Modifier

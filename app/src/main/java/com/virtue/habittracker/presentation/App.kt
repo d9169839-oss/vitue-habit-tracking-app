@@ -259,14 +259,7 @@ fun App(
             )
         }
 
-        // Seamless crossfade dissolve once the initial local Room snapshot is ready (no double-splash flash).
-        AnimatedVisibility(
-            visible = !hasLoadedInitialHomeData,
-            exit = fadeOut(tween(300))
-        ) {
-            VitueSplashScreen(showSpinnerAfterDelay = true)
-        }
-
+        // Home renders immediately with skeleton placeholders while habits load—never re-shows a second splash.
         AnimatedVisibility(
             visible = hasLoadedInitialHomeData && showOnboarding,
             enter = fadeIn(tween(280)),
@@ -318,171 +311,227 @@ private fun AppBottomNavigation(
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
+    val isDark = VirtueLuxury.isDark
+    val layout = VirtueLuxury.layout
     val outerCapsuleShape = CircleShape
+
+    val glassBaseColor = if (isDark) {
+        Color(0xFF141B17).copy(alpha = 0.72f)
+    } else {
+        Color(0xFFFDFBF7).copy(alpha = 0.90f)
+    }
+    val glassSheenColors = if (isDark) {
+        listOf(
+            Color(0xFFF2EDE4).copy(alpha = 0.12f),
+            Color(0xFFF2EDE4).copy(alpha = 0.03f),
+            VirtueLuxury.Hearth.copy(alpha = 0.08f)
+        )
+    } else {
+        listOf(
+            Color.White.copy(alpha = 0.65f),
+            Color(0xFFF5F1E9).copy(alpha = 0.18f),
+            VirtueLuxury.Hearth.copy(alpha = 0.07f)
+        )
+    }
+    val glassRimColors = if (isDark) {
+        listOf(
+            Color(0xFFF2EDE4).copy(alpha = 0.30f),
+            Color.White.copy(alpha = 0.06f),
+            VirtueLuxury.Hearth.copy(alpha = 0.16f)
+        )
+    } else {
+        listOf(
+            Color.White.copy(alpha = 0.85f),
+            VirtueLuxury.GlassBorder,
+            VirtueLuxury.Hearth.copy(alpha = 0.24f)
+        )
+    }
+    val shadowAmbient = if (isDark) Color.Black.copy(alpha = 0.80f) else Color(0xFF1B2620).copy(alpha = 0.18f)
+    val shadowSpot = if (isDark) Color.Black.copy(alpha = 0.90f) else Color(0xFF1B2620).copy(alpha = 0.24f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        VirtueLuxury.ForestNight.copy(alpha = 0.62f),
+                        VirtueLuxury.ForestNight.copy(alpha = 0.88f)
+                    )
+                )
+            ),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(
+                    horizontal = layout.bottomNavHorizontalPadding,
+                    vertical = layout.bottomNavVerticalPadding
+                )
+                .height(layout.bottomNavHeight)
+                .shadow(
+                    elevation = if (isDark) 24.dp else 14.dp,
+                    shape = outerCapsuleShape,
+                    ambientColor = shadowAmbient,
+                    spotColor = shadowSpot
+                )
+                .clip(outerCapsuleShape)
+                // Layer 1: Translucent crystal glass base (smoked forest dark / frosted porcelain light)
+                .background(glassBaseColor)
+                // Layer 2: Diagonal liquid-glass specular refraction sheen
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            VirtueLuxury.ForestNight.copy(alpha = 0.62f),
-                            VirtueLuxury.ForestNight.copy(alpha = 0.88f)
-                        )
+                    brush = Brush.linearGradient(
+                        colors = glassSheenColors,
+                        start = Offset(0f, 0f),
+                        end = Offset(520f, 190f)
                     )
-                ),
-            contentAlignment = Alignment.BottomCenter
+                )
+                // Layer 3: 1dp optical rim catch-light
+                .border(
+                    BorderStroke(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(colors = glassRimColors)
+                    ),
+                    shape = outerCapsuleShape
+                )
+                .padding(
+                    horizontal = if (layout.isCompact) 6.dp else 8.dp,
+                    vertical = if (layout.isCompact) 5.dp else 7.dp
+                )
         ) {
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 420.dp)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 22.dp, vertical = 12.dp)
-                    .height(64.dp)
-                    .shadow(
-                        elevation = 24.dp,
-                        shape = outerCapsuleShape,
-                        ambientColor = Color.Black.copy(alpha = 0.80f),
-                        spotColor = Color.Black.copy(alpha = 0.90f)
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassNavTabs.forEach { spec ->
+                    val isSelected = selectedTab == spec.tab
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            VirtueLuxury.HearthGlow
+                        } else {
+                            VirtueLuxury.AlabasterText.copy(alpha = if (isDark) 0.52f else 0.56f)
+                        },
+                        animationSpec = tween(220),
+                        label = "glassNavIconTint"
                     )
-                    .clip(outerCapsuleShape)
-                    // Layer 1: Translucent smoked forest crystal glass base
-                    .background(Color(0xFF141B17).copy(alpha = 0.72f))
-                    // Layer 2: Diagonal liquid-glass specular refraction sheen
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFFF2EDE4).copy(alpha = 0.12f),
-                                Color(0xFFF2EDE4).copy(alpha = 0.03f),
-                                VirtueLuxury.Hearth.copy(alpha = 0.08f)
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(520f, 190f)
-                        )
-                    )
-                    // Layer 3: 1dp optical rim catch-light (warm linen top lip, soft hearth bottom reflection)
-                    .border(
-                        BorderStroke(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFF2EDE4).copy(alpha = 0.30f),
-                                    Color.White.copy(alpha = 0.06f),
-                                    VirtueLuxury.Hearth.copy(alpha = 0.16f)
+
+                    Box(
+                        modifier = Modifier
+                            .height(if (layout.isCompact) 42.dp else 50.dp)
+                            .clip(CircleShape)
+                            .then(
+                                if (isSelected) {
+                                    Modifier
+                                        .background(
+                                            brush = Brush.linearGradient(
+                                                colors = listOf(
+                                                    VirtueLuxury.Hearth.copy(alpha = if (isDark) 0.22f else 0.16f),
+                                                    VirtueLuxury.BotanicalSage.copy(alpha = 0.08f)
+                                                )
+                                            ),
+                                            shape = CircleShape
+                                        )
+                                        .border(
+                                            BorderStroke(
+                                                width = 1.dp,
+                                                brush = Brush.verticalGradient(
+                                                    colors = listOf(
+                                                        VirtueLuxury.HearthGlow.copy(alpha = if (isDark) 0.44f else 0.34f),
+                                                        VirtueLuxury.GlassBorderSubtle
+                                                    )
+                                                )
+                                            ),
+                                            shape = CircleShape
+                                        )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onTabSelected(spec.tab)
+                                    }
+                                }
+                            )
+                            .animateContentSize(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium
                                 )
                             )
-                        ),
-                        shape = outerCapsuleShape
-                    )
-                    .padding(horizontal = 8.dp, vertical = 7.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GlassNavTabs.forEach { spec ->
-                        val isSelected = selectedTab == spec.tab
-                        val iconTint by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                VirtueLuxury.HearthGlow
-                            } else {
-                                VirtueLuxury.AlabasterText.copy(alpha = 0.52f)
-                            },
-                            animationSpec = tween(220),
-                            label = "glassNavIconTint"
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .height(50.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier
-                                            .background(
-                                                brush = Brush.linearGradient(
-                                                    colors = listOf(
-                                                        VirtueLuxury.Hearth.copy(alpha = 0.22f),
-                                                        VirtueLuxury.BotanicalSage.copy(alpha = 0.08f)
-                                                    )
-                                                ),
-                                                shape = CircleShape
-                                            )
-                                            .border(
-                                                BorderStroke(
-                                                    width = 1.dp,
-                                                    brush = Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            VirtueLuxury.HearthGlow.copy(alpha = 0.44f),
-                                                            Color(0xFFF2EDE4).copy(alpha = 0.10f)
-                                                        )
-                                                    )
-                                                ),
-                                                shape = CircleShape
-                                            )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Tab,
-                                    onClick = {
-                                        if (!isSelected) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onTabSelected(spec.tab)
-                                        }
-                                    }
-                                )
-                                .animateContentSize(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMedium
-                                    )
-                                )
-                                .padding(
-                                    horizontal = if (isSelected) 16.dp else 14.dp,
-                                    vertical = 10.dp
-                                ),
-                            contentAlignment = Alignment.Center
+                            .padding(
+                                horizontal = if (isSelected) {
+                                    if (layout.isCompact) 13.dp else 16.dp
+                                } else {
+                                    if (layout.isCompact) 11.dp else 14.dp
+                                },
+                                vertical = if (layout.isCompact) 7.dp else 10.dp
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(spec.iconRes),
-                                    contentDescription = spec.label,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(20.dp)
+                            Icon(
+                                painter = painterResource(spec.iconRes),
+                                contentDescription = spec.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(if (layout.isCompact) 18.dp else 20.dp)
+                            )
+                            if (isSelected) {
+                                Spacer(Modifier.width(if (layout.isCompact) 6.dp else 8.dp))
+                                Text(
+                                    text = spec.label,
+                                    color = VirtueLuxury.AlabasterText,
+                                    fontSize = if (layout.isCompact) 11.5.sp else 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.3.sp,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
-                                if (isSelected) {
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = spec.label,
-                                        color = VirtueLuxury.AlabasterText,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 0.4.sp,
-                                        maxLines = 1
-                                    )
-                                }
                             }
                         }
+                    }
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C110F)
+@Preview(name = "Nav Bar - Dark", showBackground = true, backgroundColor = 0xFF0C110F)
 @Composable
-private fun AppBottomNavigationPreview() {
-    VirtueHabitTheme {
+private fun AppBottomNavigationDarkPreview() {
+    VirtueHabitTheme(darkTheme = true) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(110.dp)
+                .background(VirtueLuxury.ForestNight),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            AppBottomNavigation(
+                selectedTab = AppTab.HOME,
+                onTabSelected = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "Nav Bar - Light", showBackground = true, backgroundColor = 0xFFF5F1E9)
+@Composable
+private fun AppBottomNavigationLightPreview() {
+    VirtueHabitTheme(darkTheme = false) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

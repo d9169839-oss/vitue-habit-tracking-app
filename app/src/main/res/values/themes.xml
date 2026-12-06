@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Starting splash theme using AndroidX Core Splashscreen with dedicated 288dp safe-zone AVD -->
+    <!-- Starting splash theme using static 288dp safe-zone crest for instant zero-lag launch -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash_logo</item>
-        <item name="windowSplashScreenAnimationDuration">650</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.VirtueHabitTracker</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>

@@ -46,6 +46,19 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".widget.VirtueSanctuaryWidgetProvider"
+            android:enabled="true"
+            android:exported="true"
+            android:label="Virtue Daily Sanctuary">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/virtue_sanctuary_widget_info" />
+        </receiver>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

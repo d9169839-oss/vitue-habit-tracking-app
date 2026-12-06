@@ -103,7 +103,7 @@ fun LoopingBackgroundVideo(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             VirtueLuxury.HearthGlow.copy(alpha = 0.28f),
-                            Color(0xFF1F2B23),
+                            VirtueLuxury.BannerTintStart,
                             VirtueLuxury.ForestNight
                         ),
                         center = Offset(540f, 520f),

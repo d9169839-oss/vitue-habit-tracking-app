@@ -121,7 +121,7 @@ internal fun ActiveProgramScreen(
         ProgramCatalog.findDefinition(progress.enrollment.templateId) ?: BuildLeanMuscleProgram
     }
     val template = definition.template
-    val accentColor = Color(definition.accentHex)
+    val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
 
     val diagnosticSummary = remember(definition, progress.enrollment.preferences) {
         val prefs = progress.enrollment.preferences
@@ -551,11 +551,12 @@ internal fun ActiveProgramScreen(
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         diagnosticSummary.segments.forEach { segment ->
+                                            val segmentColor = VirtueLuxury.adaptiveAccent(segment.colorHex)
                                             Box(
                                                 modifier = Modifier
                                                     .weight(segment.weight.coerceAtLeast(1f))
                                                     .fillMaxHeight()
-                                                    .background(Color(segment.colorHex))
+                                                    .background(segmentColor)
                                             )
                                         }
                                     }
@@ -568,7 +569,7 @@ internal fun ActiveProgramScreen(
                                                 text = "${segment.label}: ${segment.valueText}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(segment.colorHex)
+                                                color = VirtueLuxury.adaptiveAccent(segment.colorHex)
                                             )
                                         }
                                     }
@@ -1162,7 +1163,7 @@ private fun GuidedSessionBottomSheet(
         sheetState = sheetState,
         containerColor = VirtueLuxury.SmokedSurface,
         contentColor = VirtueLuxury.AlabasterText,
-        scrimColor = Color(0xD9000000),
+        scrimColor = VirtueLuxury.ModalScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(

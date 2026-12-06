@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -173,15 +172,7 @@ fun VirtueOnboardingScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF131B16),
-                        VirtueLuxury.ForestNight,
-                        VirtueLuxury.ForestNight
-                    )
-                )
-            )
+            .background(brush = VirtueLuxury.OnboardingBackdropGradient)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {

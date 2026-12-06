@@ -70,7 +70,7 @@ internal fun ProgramDetailScreen(
     val definition = remember(template.id) {
         ProgramCatalog.findDefinition(template.id) ?: BuildLeanMuscleProgram
     }
-    val accentColor = Color(definition.accentHex)
+    val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -78,7 +78,7 @@ internal fun ProgramDetailScreen(
         sheetState = sheetState,
         containerColor = VirtueLuxury.SmokedSurface,
         contentColor = VirtueLuxury.AlabasterText,
-        scrimColor = Color(0xD9000000),
+        scrimColor = VirtueLuxury.ModalScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(

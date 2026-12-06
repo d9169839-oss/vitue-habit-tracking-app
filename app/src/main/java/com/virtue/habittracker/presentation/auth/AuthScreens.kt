@@ -112,6 +112,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -122,33 +124,67 @@ import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val AuthBg = VirtueLuxury.ForestNight
-private val AuthGold = VirtueLuxury.Hearth
-private val AuthGoldBright = VirtueLuxury.HearthGlow
-private val AuthText = VirtueLuxury.AlabasterText
-private val AuthMuted = VirtueLuxury.StoneMuted
+private val AuthBg: Color
+    @Composable @ReadOnlyComposable get() = VirtueLuxury.ForestNight
+private val AuthGold: Color
+    @Composable @ReadOnlyComposable get() = VirtueLuxury.Hearth
+private val AuthGoldBright: Color
+    @Composable @ReadOnlyComposable get() = VirtueLuxury.HearthGlow
+private val AuthText: Color
+    @Composable @ReadOnlyComposable get() = VirtueLuxury.AlabasterText
+private val AuthMuted: Color
+    @Composable @ReadOnlyComposable get() = VirtueLuxury.StoneMuted
 
-// High-contrast accessible secondary copy (~9.8:1 on ForestNight, exceeding WCAG AA/AAA)
-private val AuthFooterText = Color(0xFFB8BDB4)
+// High-contrast accessible secondary copy (exceeds WCAG AA on both Dark & Light canvases)
+private val AuthFooterText: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFFB8BDB4) else Color(0xFF4D5750)
 
-// Luxury dark-mode tonal surface hierarchy (Linear / Oura elevation without harsh outlines)
-private val InputFillUnfocused = Color(0xFF141B17)
-private val InputFillFocused = Color(0xFF19221D)
-private val InputHairlineBorder = Color(0x1AF2EDE4)
-private val SegmentedTrackSurface = Color(0xFF121815)
-private val SegmentedTrackBorder = Color(0x1FF2EDE4)
-private val SageReadyText = Color(0xFFA7D6B6)
-private val TerracottaSoftText = Color(0xFFF3B3AB)
+// Quiet-luxury tonal surface hierarchy (Linear / Oura elevation without harsh outlines)
+private val InputFillUnfocused: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFF141B17) else Color(0xFFFDFBF7)
+private val InputFillFocused: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFF19221D) else Color(0xFFFFFFFF)
+private val InputHairlineBorder: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0x1AF2EDE4) else Color(0x261B2620)
+private val SegmentedTrackSurface: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFF121815) else Color(0xFFEAE4D8)
+private val SegmentedTrackBorder: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0x1FF2EDE4) else Color(0x1F1B2620)
+private val SageReadyText: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFFA7D6B6) else VirtueLuxury.BotanicalSage
+private val TerracottaSoftText: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFFF3B3AB) else VirtueLuxury.TerracottaError
 
-// Luminous Hearth gradient engineered for > 9:1 contrast across the full width with deep espresso ink
-private val HearthPrimaryGradient = Brush.horizontalGradient(
-    colors = listOf(
-        Color(0xFFF7DEC0),
-        Color(0xFFEDC096),
-        Color(0xFFE4AE80)
-    )
-)
-private val HearthPrimaryInk = Color(0xFF1D0E05)
+// Luminous Hearth gradient tuned for high WCAG contrast in both Dark (espresso ink) and Light (ivory ink)
+private val HearthPrimaryGradient: Brush
+    @Composable @ReadOnlyComposable get() = if (VirtueLuxury.isDark) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color(0xFFF7DEC0),
+                Color(0xFFEDC096),
+                Color(0xFFE4AE80)
+            )
+        )
+    } else {
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color(0xFFC47342),
+                Color(0xFFB36538),
+                Color(0xFF9F542A)
+            )
+        )
+    }
+private val HearthPrimaryInk: Color
+    @Composable @ReadOnlyComposable get() =
+        if (VirtueLuxury.isDark) Color(0xFF1D0E05) else Color(0xFFFFFBF7)
 
 // Official Google Sign-In Light & Dark button styling tokens
 private val GoogleLightSurface = Color(0xFFF8F6F2)
@@ -231,18 +267,37 @@ internal fun AuthGatewayContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Hero video stage above the app logo text: 4.dp from top system bar & 4.dp from logo text
+            val isDark = VirtueLuxury.isDark
+            val videoTheaterShape = RoundedCornerShape(26.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(top = 4.dp, bottom = 4.dp),
+                    .padding(top = 4.dp, bottom = 4.dp)
+                    .then(if (isDark) Modifier else Modifier.padding(horizontal = horizontalPadding)),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = screenHeight * 0.65f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .then(
+                            if (isDark) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .shadow(
+                                        elevation = 10.dp,
+                                        shape = videoTheaterShape,
+                                        ambientColor = Color(0xFF1B2620).copy(alpha = 0.20f),
+                                        spotColor = Color(0xFF1B2620).copy(alpha = 0.25f)
+                                    )
+                                    .clip(videoTheaterShape)
+                                    .background(Color(0xFF0C110F))
+                                    .border(1.dp, VirtueLuxury.GlassBorderStrong, videoTheaterShape)
+                            }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     LoopingBackgroundVideo(
@@ -250,7 +305,7 @@ internal fun AuthGatewayContent(
                         modifier = Modifier.fillMaxSize(),
                         scaleMode = VideoScaleMode.FIT_CENTER,
                         defaultAspectRatio = 1080f / 1350f,
-                        edgeFadeColor = AuthBg
+                        edgeFadeColor = if (isDark) AuthBg else Color(0xFF0C110F)
                     )
                 }
             }
@@ -1330,12 +1385,12 @@ private fun AuthStatusBanners(
                     Icon(
                         imageVector = Icons.Filled.ErrorOutline,
                         contentDescription = "Error",
-                        tint = Color(0xFFF3B3AB),
+                        tint = TerracottaSoftText,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = msg,
-                        color = Color(0xFFFFDDD8),
+                        color = VirtueLuxury.OnTerracottaContainer,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -1365,7 +1420,7 @@ private fun AuthStatusBanners(
                     )
                     Text(
                         text = msg,
-                        color = Color(0xFFD7F3E2),
+                        color = VirtueLuxury.OnSageContainer,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -1387,6 +1442,7 @@ private fun GooglePrimaryButton(
 ) {
     val pillShape = RoundedCornerShape(27.dp)
 
+    val isDark = VirtueLuxury.isDark
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -1395,10 +1451,13 @@ private fun GooglePrimaryButton(
             .height(54.dp)
             .alpha(if (enabled || loading) 1f else 0.55f),
         shape = pillShape,
-        color = GoogleLightSurface,
+        color = if (isDark) GoogleLightSurface else Color.White,
         contentColor = GoogleLightInk,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
+        shadowElevation = if (isDark) 4.dp else 2.dp,
+        border = BorderStroke(
+            1.dp,
+            if (isDark) Color.White.copy(alpha = 0.25f) else VirtueLuxury.GlassBorderStrong
+        )
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (loading) {
@@ -1453,6 +1512,7 @@ private fun OutlinedEmailButton(
     onClick: () -> Unit
 ) {
     val pillShape = RoundedCornerShape(27.dp)
+    val isDark = VirtueLuxury.isDark
 
     Surface(
         onClick = onClick,
@@ -1462,7 +1522,7 @@ private fun OutlinedEmailButton(
             .height(54.dp)
             .alpha(if (enabled) 1f else 0.45f),
         shape = pillShape,
-        color = Color(0x52161E1A),
+        color = if (isDark) Color(0x52161E1A) else VirtueLuxury.SmokedCard.copy(alpha = 0.88f),
         contentColor = AuthText,
         border = BorderStroke(1.2.dp, VirtueLuxury.GlassBorderStrong)
     ) {
@@ -1580,6 +1640,10 @@ private fun GoogleDarkOutlinedButton(
     height: Dp = 52.dp
 ) {
     val shape = RoundedCornerShape(26.dp)
+    val isDark = VirtueLuxury.isDark
+    val containerColor = if (isDark) GoogleDarkSurface else Color.White
+    val inkColor = if (isDark) GoogleDarkInk else GoogleLightInk
+    val borderColor = if (isDark) GoogleDarkBorder.copy(alpha = 0.65f) else Color(0xFF747775).copy(alpha = 0.45f)
 
     Surface(
         onClick = onClick,
@@ -1589,9 +1653,9 @@ private fun GoogleDarkOutlinedButton(
             .height(height)
             .alpha(if (enabled || loading) 1f else 0.45f),
         shape = shape,
-        color = GoogleDarkSurface,
-        contentColor = GoogleDarkInk,
-        border = BorderStroke(1.dp, GoogleDarkBorder.copy(alpha = 0.65f))
+        color = containerColor,
+        contentColor = inkColor,
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (loading) {
@@ -1601,12 +1665,12 @@ private fun GoogleDarkOutlinedButton(
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(19.dp),
-                        color = GoogleDarkInk,
+                        color = inkColor,
                         strokeWidth = 2.2.dp
                     )
                     Text(
                         text = "Continuing with Google…",
-                        color = GoogleDarkInk,
+                        color = inkColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.5.sp
                     )
@@ -1625,7 +1689,7 @@ private fun GoogleDarkOutlinedButton(
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = "Continue with Google",
-                        color = GoogleDarkInk,
+                        color = inkColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -1819,11 +1883,25 @@ private fun isCurrentlyOnline(context: Context): Boolean = try {
     true
 }
 
-@Preview(name = "Gateway - Tall 20:9", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
+@Preview(name = "Gateway - Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
 @Preview(name = "Gateway - Compact", showBackground = true, widthDp = 360, heightDp = 640, backgroundColor = 0xFF0C110F)
 @Composable
 private fun AuthGatewayPreview() {
-    VirtueHabitTheme {
+    VirtueHabitTheme(darkTheme = true) {
+        AuthGatewayContent(
+            state = AuthUiState(),
+            isOnline = true,
+            onContinueWithEmail = {},
+            onGoogle = {},
+            onError = {}
+        )
+    }
+}
+
+@Preview(name = "Gateway - Light", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFFF5F1E9)
+@Composable
+private fun AuthGatewayLightPreview() {
+    VirtueHabitTheme(darkTheme = false) {
         AuthGatewayContent(
             state = AuthUiState(),
             isOnline = true,
@@ -1837,7 +1915,7 @@ private fun AuthGatewayPreview() {
 @Preview(name = "Gateway - Offline & Loading", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
 @Composable
 private fun AuthGatewayOfflinePreview() {
-    VirtueHabitTheme {
+    VirtueHabitTheme(darkTheme = true) {
         AuthGatewayContent(
             state = AuthUiState(isLoading = true),
             isOnline = false,
@@ -1848,11 +1926,11 @@ private fun AuthGatewayOfflinePreview() {
     }
 }
 
-@Preview(name = "Login - Tall 20:9", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
+@Preview(name = "Login - Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
 @Preview(name = "Login - Compact", showBackground = true, widthDp = 360, heightDp = 640, backgroundColor = 0xFF0C110F)
 @Composable
 private fun LoginScreenPreview() {
-    VirtueHabitTheme {
+    VirtueHabitTheme(darkTheme = true) {
         EmailAuthTabContent(
             initialMode = AuthFormMode.SIGN_IN,
             state = AuthUiState(),
@@ -1871,11 +1949,60 @@ private fun LoginScreenPreview() {
     }
 }
 
-@Preview(name = "Register - Tall 20:9", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
+@Preview(name = "Login - Light", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFFF5F1E9)
+@Composable
+private fun LoginScreenLightPreview() {
+    VirtueHabitTheme(darkTheme = false) {
+        EmailAuthTabContent(
+            initialMode = AuthFormMode.SIGN_IN,
+            state = AuthUiState(),
+            isOnline = true,
+            onNameChanged = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onConfirmPasswordChanged = {},
+            onSignIn = {},
+            onRegister = {},
+            onForgot = {},
+            onGoogle = {},
+            onError = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Register - Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)
 @Preview(name = "Register - Compact", showBackground = true, widthDp = 360, heightDp = 640, backgroundColor = 0xFF0C110F)
 @Composable
 private fun RegisterScreenPreview() {
-    VirtueHabitTheme {
+    VirtueHabitTheme(darkTheme = true) {
+        EmailAuthTabContent(
+            initialMode = AuthFormMode.SIGN_UP,
+            state = AuthUiState(
+                name = "Yasir",
+                email = "yasir@virtue.app",
+                password = "Sanctuary2026",
+                confirmPassword = "Sanctuary2026"
+            ),
+            isOnline = true,
+            onNameChanged = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onConfirmPasswordChanged = {},
+            onSignIn = {},
+            onRegister = {},
+            onForgot = {},
+            onGoogle = {},
+            onError = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Register - Light", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFFF5F1E9)
+@Composable
+private fun RegisterScreenLightPreview() {
+    VirtueHabitTheme(darkTheme = false) {
         EmailAuthTabContent(
             initialMode = AuthFormMode.SIGN_UP,
             state = AuthUiState(

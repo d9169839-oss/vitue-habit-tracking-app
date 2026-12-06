@@ -8,7 +8,7 @@
 
     <!--
         Floating frameless Virtue Crest sized so the precision ring diameter is 92/108 of the
-        composable box, enabling exact optical alignment with avd_splash_logo on cold launch.
+        composable box, matching ic_splash_logo on cold launch.
     -->
     <group
         android:pivotX="54"

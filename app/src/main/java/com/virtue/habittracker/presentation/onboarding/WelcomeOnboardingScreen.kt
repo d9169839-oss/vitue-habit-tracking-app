@@ -101,15 +101,7 @@ fun WelcomeOnboardingScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF141D18),
-                        VirtueLuxury.ForestNight,
-                        VirtueLuxury.ForestNight
-                    )
-                )
-            )
+            .background(brush = VirtueLuxury.OnboardingBackdropGradient)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -467,7 +459,7 @@ private fun GuidedBlueprintsSlide() {
 
             BlueprintHighlightRow(
                 icon = Icons.Filled.Bedtime,
-                accent = Color(0xFF8CA8B8),
+                accent = VirtueLuxury.SlateAccent,
                 title = "Circadian Sleep Restoration",
                 meta = "CBT-I • 30 Days • Sleep Architecture"
             )
@@ -774,10 +766,22 @@ private fun TrustFeatureRow(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C110F)
+@Preview(name = "Welcome Onboarding - Dark", showBackground = true, backgroundColor = 0xFF0C110F)
 @Composable
 private fun WelcomeOnboardingPreview() {
-    VirtueHabitTheme {
+    VirtueHabitTheme(darkTheme = true) {
+        WelcomeOnboardingScreen(
+            onGetStarted = {},
+            onSignIn = {},
+            onSkip = {}
+        )
+    }
+}
+
+@Preview(name = "Welcome Onboarding - Light", showBackground = true, backgroundColor = 0xFFF5F1E9)
+@Composable
+private fun WelcomeOnboardingLightPreview() {
+    VirtueHabitTheme(darkTheme = false) {
         WelcomeOnboardingScreen(
             onGetStarted = {},
             onSignIn = {},

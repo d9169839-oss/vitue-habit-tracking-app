@@ -12,8 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,11 +74,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.virtue.habittracker.presentation.history.HeatmapDayCell
 import com.virtue.habittracker.presentation.history.HistoryRange
 import com.virtue.habittracker.presentation.history.HistoryViewModel
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
@@ -83,6 +90,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 private enum class HabitFilter { ACTIVE, ARCHIVED }
@@ -93,6 +102,7 @@ private data class AggregateInsightStyle(
     val headlineText: String
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryTab(
     modifier: Modifier,
@@ -104,6 +114,7 @@ fun HistoryTab(
     val customDate by vm.customDate.collectAsStateWithLifecycle()
     val rangeSummary by vm.rangeSummary.collectAsStateWithLifecycle()
     val weeklyProgress by vm.weeklyProgress.collectAsStateWithLifecycle()
+    val heatmapDays by vm.heatmapDays.collectAsStateWithLifecycle()
     val selectedChartDay by vm.selectedChartDay.collectAsStateWithLifecycle()
     val isLoading by vm.isLoading.collectAsStateWithLifecycle()
 
@@ -128,26 +139,38 @@ fun HistoryTab(
         label = "historyOverallProgress"
     )
 
-    val insightStyle = remember(rangeSummary.totalRecordedDays, rangeSummary.overallPercentage) {
+    val awaitingColor = VirtueLuxury.StoneMuted
+    val optimalColor = VirtueLuxury.BotanicalSage
+    val steadyColor = VirtueLuxury.Hearth
+    val rebuildingColor = VirtueLuxury.AmberAccent
+
+    val insightStyle = remember(
+        rangeSummary.totalRecordedDays,
+        rangeSummary.overallPercentage,
+        awaitingColor,
+        optimalColor,
+        steadyColor,
+        rebuildingColor
+    ) {
         when {
             rangeSummary.totalRecordedDays == 0 -> AggregateInsightStyle(
                 badgeText = "Awaiting",
-                badgeColor = VirtueLuxury.StoneMuted,
+                badgeColor = awaitingColor,
                 headlineText = "Complete your first check-in to unlock telemetry"
             )
             rangeSummary.overallPercentage >= 80 -> AggregateInsightStyle(
                 badgeText = "Optimal",
-                badgeColor = VirtueLuxury.BotanicalSage,
+                badgeColor = optimalColor,
                 headlineText = "Exemplary consistency across focal rituals"
             )
             rangeSummary.overallPercentage >= 50 -> AggregateInsightStyle(
                 badgeText = "Steady",
-                badgeColor = VirtueLuxury.Hearth,
+                badgeColor = steadyColor,
                 headlineText = "Disciplined momentum across your routines"
             )
             else -> AggregateInsightStyle(
                 badgeText = "Rebuilding",
-                badgeColor = Color(0xFFD19A52),
+                badgeColor = rebuildingColor,
                 headlineText = "Opportunity to refine your daily cadence"
             )
         }
@@ -161,6 +184,8 @@ fun HistoryTab(
         HistoryRange.SPECIFIC_DATE -> customDate?.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")) ?: "Selected date"
     }
 
+    val layout = VirtueLuxury.layout
+
     Box(
         modifier = modifier
             .offset(x = if (visible) 0.dp else 10_000.dp)
@@ -170,27 +195,39 @@ fun HistoryTab(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 108.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(
+                    start = layout.screenHorizontalPadding,
+                    end = layout.screenHorizontalPadding,
+                    top = 6.dp,
+                    bottom = layout.bottomContentClearance
+                ),
+            verticalArrangement = Arrangement.spacedBy(layout.screenVerticalSpacing)
         ) {
             // Editorial Screen Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
                         text = "PERFORMANCE & TELEMETRY",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = VirtueLuxury.Hearth,
-                        letterSpacing = 1.8.sp
+                        letterSpacing = 1.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Your History",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = VirtueLuxury.AlabasterText
+                        color = VirtueLuxury.AlabasterText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -200,7 +237,7 @@ fun HistoryTab(
                     border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -215,7 +252,10 @@ fun HistoryTab(
                             fontWeight = FontWeight.SemiBold,
                             color = VirtueLuxury.HearthGlow,
                             fontSize = 10.5.sp,
-                            letterSpacing = 0.4.sp
+                            letterSpacing = 0.4.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -285,32 +325,39 @@ fun HistoryTab(
                             brush = VirtueLuxury.HeroCardGradient,
                             shape = RoundedCornerShape(24.dp)
                         )
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(
+                            horizontal = layout.cardPaddingHorizontal,
+                            vertical = layout.cardPaddingVertical
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(if (layout.isCompact) 13.dp else 16.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "AGGREGATE DISCIPLINE",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = VirtueLuxury.Hearth,
-                                letterSpacing = 1.5.sp
+                                letterSpacing = 1.4.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = "Overall completion",
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = VirtueLuxury.AlabasterText
+                                color = VirtueLuxury.AlabasterText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(if (layout.isCompact) 36.dp else 40.dp)
                                 .background(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
@@ -327,7 +374,7 @@ fun HistoryTab(
                                 imageVector = Icons.Filled.Insights,
                                 contentDescription = null,
                                 tint = insightStyle.badgeColor,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(if (layout.isCompact) 18.dp else 20.dp)
                             )
                         }
                     }
@@ -336,11 +383,11 @@ fun HistoryTab(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(18.dp)
+                        horizontalArrangement = Arrangement.spacedBy(if (layout.isCompact) 14.dp else 18.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(86.dp)
+                                .size(layout.historyRingSize)
                                 .background(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
@@ -357,27 +404,34 @@ fun HistoryTab(
                                 modifier = Modifier.fillMaxSize(),
                                 color = insightStyle.badgeColor,
                                 trackColor = VirtueLuxury.InputSurface,
-                                strokeWidth = 7.5.dp
+                                strokeWidth = if (layout.isCompact) 6.dp else 7.5.dp
                             )
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = "${rangeSummary.overallPercentage}%",
                                     fontFamily = VirtueLuxury.EditorialSerif,
-                                    fontSize = 20.sp,
+                                    fontSize = if (layout.isCompact) 17.sp else 20.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = VirtueLuxury.AlabasterText
+                                    color = VirtueLuxury.AlabasterText,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 Text(
                                     text = insightStyle.badgeText,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 9.5.sp,
-                                    color = insightStyle.badgeColor
+                                    fontSize = if (layout.isCompact) 8.5.sp else 9.5.sp,
+                                    color = insightStyle.badgeColor,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
                                 text = insightStyle.headlineText,
                                 style = MaterialTheme.typography.titleMedium,
@@ -571,7 +625,7 @@ fun HistoryTab(
                                     label = "barHeight"
                                 )
                                 val barColor = when {
-                                    !hasCompletions && isSelected -> Color(0xFF332D24)
+                                    !hasCompletions && isSelected -> VirtueLuxury.SelectedEmptyBar
                                     !hasCompletions -> VirtueLuxury.ElevatedSurface
                                     isSelected -> VirtueLuxury.Hearth
                                     else -> VirtueLuxury.BotanicalSage.copy(alpha = 0.62f)
@@ -645,16 +699,31 @@ fun HistoryTab(
                 }
             }
 
-            // Habit Performance Section Header + Active / Archived Filter Pills
-            Row(
+            // 12-Week Botanical Consistency Heatmap
+            if (heatmapDays.isNotEmpty()) {
+                ConsistencyHeatmapCard(
+                    cells = heatmapDays,
+                    selectedDate = selectedChartDay,
+                    onSelectDay = { cellDate ->
+                        vm.selectChartDay(cellDate)
+                    }
+                )
+            }
+
+            // Habit Performance Section Header + Active / Archived Filter Pills (FlowRow prevents collision on 320-360dp)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Ritual Ledger",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = VirtueLuxury.AlabasterText
+                    color = VirtueLuxury.AlabasterText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 8.dp)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -672,7 +741,9 @@ fun HistoryTab(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (habitFilter == HabitFilter.ACTIVE) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                         )
                     }
                     Surface(
@@ -689,7 +760,9 @@ fun HistoryTab(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (habitFilter == HabitFilter.ARCHIVED) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -818,9 +891,11 @@ private fun HistoryTabChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
+                letterSpacing = 0.3.sp,
                 color = if (selected) VirtueLuxury.OnHearth else VirtueLuxury.StoneMuted,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1467,5 +1542,285 @@ private fun HabitLedgerEmptyCard(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConsistencyHeatmapCard(
+    cells: List<HeatmapDayCell>,
+    selectedDate: LocalDate,
+    onSelectDay: (LocalDate) -> Unit
+) {
+    val layout = VirtueLuxury.layout
+    val haptics = LocalHapticFeedback.current
+    val weeks = remember(cells) { cells.chunked(7) }
+    val today = remember { LocalDate.now() }
+    val activeCell = remember(cells, selectedDate) {
+        cells.firstOrNull { it.date == selectedDate }
+            ?: cells.lastOrNull { !it.isFuture }
+            ?: cells.lastOrNull()
+    }
+    val perfectDaysCount = remember(cells) {
+        cells.count { !it.isFuture && it.intensityLevel == 4 }
+    }
+    val activeDaysCount = remember(cells) {
+        cells.count { !it.isFuture && it.completedCount > 0 }
+    }
+    val dayOfWeekLabels = remember { listOf("M", "", "W", "", "F", "", "S") }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
+        ),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = layout.cardPaddingHorizontal,
+                    vertical = layout.cardPaddingVertical
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Header + 12-week summary pill
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.padding(end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "12-WEEK CONSISTENCY",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VirtueLuxury.Hearth,
+                        letterSpacing = 1.4.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "Ritual Heatmap",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VirtueLuxury.AlabasterText,
+                        maxLines = 1
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (perfectDaysCount > 0) VirtueLuxury.RewardContainer else VirtueLuxury.ElevatedSurface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (perfectDaysCount > 0) VirtueLuxury.RewardGold.copy(alpha = 0.42f) else VirtueLuxury.GlassBorder
+                    )
+                ) {
+                    Text(
+                        text = if (perfectDaysCount > 0) {
+                            "$perfectDaysCount perfect · $activeDaysCount active"
+                        } else {
+                            "$activeDaysCount active days"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (perfectDaysCount > 0) VirtueLuxury.RewardGoldBright else VirtueLuxury.StoneMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            // Month markers row aligned to the 12 week columns
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(modifier = Modifier.width(18.dp))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    weeks.forEachIndexed { index, week ->
+                        val firstDay = week.firstOrNull()?.date
+                        val prevMonth = weeks.getOrNull(index - 1)?.firstOrNull()?.date?.month
+                        val showMonth = firstDay != null && (index == 0 || firstDay.month != prevMonth)
+                        Text(
+                            text = if (showMonth) {
+                                firstDay.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                            } else {
+                                ""
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VirtueLuxury.PewterSubtle,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // 7 rows (Mon..Sun) x 12 columns (weeks)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // Weekday labels
+                Column(
+                    modifier = Modifier.width(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    dayOfWeekLabels.forEach { dayLabel ->
+                        Box(
+                            modifier = Modifier
+                                .height(16.dp)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = dayLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 9.sp,
+                                color = VirtueLuxury.PewterSubtle
+                            )
+                        }
+                    }
+                }
+
+                // 12 Week Columns
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    weeks.forEach { week ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            week.forEach { cell ->
+                                val isSelected = cell.date == selectedDate
+                                val isToday = cell.date == today
+                                val cellColor = heatmapColorForLevel(
+                                    level = cell.intensityLevel,
+                                    isFuture = cell.isFuture
+                                )
+                                val borderColor = when {
+                                    isSelected -> VirtueLuxury.HearthGlow
+                                    isToday -> VirtueLuxury.AlabasterText.copy(alpha = 0.72f)
+                                    cell.intensityLevel == 4 && !cell.isFuture -> VirtueLuxury.RewardGold.copy(alpha = 0.65f)
+                                    else -> VirtueLuxury.GlassBorderSubtle
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(cellColor)
+                                        .border(
+                                            width = if (isSelected || isToday) 1.5.dp else 0.5.dp,
+                                            color = borderColor,
+                                            shape = RoundedCornerShape(4.dp)
+                                        )
+                                        .clickable(enabled = !cell.isFuture) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelectDay(cell.date)
+                                        }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Interactive selected-day callout + intensity legend (FlowRow wraps cleanly on compact / large-font screens)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                if (activeCell != null) {
+                    val dateLabel = activeCell.date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                    val detailText = when {
+                        activeCell.totalActiveCount == 0 -> "$dateLabel · No active rituals"
+                        activeCell.intensityLevel == 4 -> "$dateLabel · ${activeCell.completedCount}/${activeCell.totalActiveCount} (Perfect)"
+                        else -> "$dateLabel · ${activeCell.completedCount}/${activeCell.totalActiveCount} (${activeCell.completionRatePercent}%)"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = VirtueLuxury.InputSurface,
+                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
+                    ) {
+                        Text(
+                            text = detailText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = if (activeCell.intensityLevel == 4) VirtueLuxury.RewardGoldBright else VirtueLuxury.AlabasterText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Less",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 9.5.sp,
+                        color = VirtueLuxury.PewterSubtle,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    listOf(0, 1, 2, 3, 4).forEach { lvl ->
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(RoundedCornerShape(2.5.dp))
+                                .background(heatmapColorForLevel(lvl, isFuture = false))
+                                .border(0.5.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(2.5.dp))
+                        )
+                    }
+                    Text(
+                        text = "Peak",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 9.5.sp,
+                        color = VirtueLuxury.PewterSubtle,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun heatmapColorForLevel(level: Int, isFuture: Boolean): Color {
+    if (isFuture) return VirtueLuxury.InputSurface.copy(alpha = 0.35f)
+    return when (level) {
+        0 -> VirtueLuxury.InputSurface
+        1 -> VirtueLuxury.BotanicalSage.copy(alpha = if (VirtueLuxury.isDark) 0.28f else 0.26f)
+        2 -> VirtueLuxury.BotanicalSage.copy(alpha = if (VirtueLuxury.isDark) 0.54f else 0.52f)
+        3 -> VirtueLuxury.BotanicalSage.copy(alpha = if (VirtueLuxury.isDark) 0.84f else 0.82f)
+        else -> VirtueLuxury.RewardGold
     }
 }

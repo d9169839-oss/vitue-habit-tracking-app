@@ -1,6 +1,7 @@
 package com.virtue.habittracker.presentation.programs
 
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.virtue.habittracker.domain.model.program.ProgramArtwork
@@ -9,22 +10,25 @@ import com.virtue.habittracker.domain.model.program.ProgramEquipment
 import com.virtue.habittracker.domain.model.program.ProgramExperience
 import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
+import com.virtue.habittracker.presentation.theme.VirtueLuxury
 
-internal val ProgramLavender = Color(0xFFE0A97E)
-internal val ProgramMuted = Color(0xFFA3A89F)
+internal val ProgramLavender: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = VirtueLuxury.Hearth
+
+internal val ProgramMuted: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = VirtueLuxury.StoneMuted
 
 /**
- * Cohesive forest-glade gradient matching the hero sanctuary card on Home.
+ * Cohesive sanctuary gradient matching the hero card on Home in both Dark and Light themes.
  */
-internal val ProgramCardGradient = Brush.linearGradient(
-    colors = listOf(
-        Color(0xFF1F2B23),
-        Color(0xFF19221C),
-        Color(0xFF121815)
-    ),
-    start = Offset(0f, 0f),
-    end = Offset(900f, 900f)
-)
+internal val ProgramCardGradient: Brush
+    @Composable
+    @ReadOnlyComposable
+    get() = VirtueLuxury.ProgramCardGradient
 
 internal fun ProgramCategory.displayName(): String = when (this) {
     ProgramCategory.FITNESS -> "FITNESS"

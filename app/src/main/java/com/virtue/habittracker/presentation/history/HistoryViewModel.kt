@@ -91,6 +91,54 @@ class HistoryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
+     * 12-week Monday-aligned consistency heatmap (84 calendar days ending on this week's Sunday)
+     * powered by a single Room range subscription.
+     */
+    val heatmapDays = run {
+        val today = LocalDate.now()
+        val thisWeekMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val startMonday = thisWeekMonday.minusWeeks(11)
+        val endSunday = thisWeekMonday.plusDays(6)
+        val totalDays = java.time.temporal.ChronoUnit.DAYS.between(startMonday, endSunday).toInt() + 1
+        val allDates = (0 until totalDays).map { startMonday.plusDays(it.toLong()) }
+        habitRepository.observeHistoryForRange(startMonday.toEpochDay(), today.toEpochDay())
+            .map { entriesByDay ->
+                allDates.map { day ->
+                    if (day.isAfter(today)) {
+                        HeatmapDayCell(
+                            date = day,
+                            completedCount = 0,
+                            totalActiveCount = 0,
+                            completionRatePercent = 0,
+                            intensityLevel = 0,
+                            isFuture = true
+                        )
+                    } else {
+                        val active = entriesByDay[day.toEpochDay()].orEmpty().filter { it.isActiveOnDate }
+                        val completed = active.count { it.status == HabitDayStatus.COMPLETED }
+                        val rate = if (active.isEmpty()) 0 else (completed * 100) / active.size
+                        val level = when {
+                            completed == 0 || active.isEmpty() -> 0
+                            rate >= 100 -> 4
+                            rate >= 70 -> 3
+                            rate >= 40 -> 2
+                            else -> 1
+                        }
+                        HeatmapDayCell(
+                            date = day,
+                            completedCount = completed,
+                            totalActiveCount = active.size,
+                            completionRatePercent = rate,
+                            intensityLevel = level,
+                            isFuture = false
+                        )
+                    }
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+
+    /**
      * Multi-day range summary statistics calculated from a single Room range subscription
      * instead of combining up to 180 per-day streams.
      */
@@ -305,4 +353,13 @@ data class HabitPerformanceItem(
     val completedDays: Int,
     val totalDays: Int,
     val completionPercentage: Int
+)
+
+data class HeatmapDayCell(
+    val date: LocalDate,
+    val completedCount: Int,
+    val totalActiveCount: Int,
+    val completionRatePercent: Int,
+    val intensityLevel: Int,
+    val isFuture: Boolean = false
 )

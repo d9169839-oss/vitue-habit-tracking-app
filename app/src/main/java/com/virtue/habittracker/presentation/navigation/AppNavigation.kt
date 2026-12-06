@@ -12,9 +12,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,7 +32,6 @@ import com.virtue.habittracker.presentation.auth.SessionState
 import com.virtue.habittracker.presentation.onboarding.OnboardingPreferences
 import com.virtue.habittracker.presentation.onboarding.WelcomeOnboardingScreen
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
-import kotlinx.coroutines.delay
 
 internal object AppRoutes {
     const val SPLASH = "session_check"
@@ -60,12 +56,11 @@ internal fun resolvePostSplashDestination(
 }
 
 /**
- * Enterprise-level cold start & authentication navigation flow:
- * 1. Branded Splash Screen (~750ms reveal, zero blink) while session resolves in parallel.
+ * Cold start & authentication navigation flow:
+ * 1. Clean static Splash Screen while session state resolves (zero artificial delay).
  * 2. First-Install Welcome Onboarding (swipeable 3-slide brand story) -> Atmospheric Auth Gateway.
- * 3. Returning Signed-Out User -> Atmospheric Auth Gateway (looping video + Google / Email card)
- *    with smooth transitions into Email Sign-Up, Email Sign-In, and Password Recovery.
- * 4. Returning Signed-In User -> Smooth crossfade directly into Home Sanctuary.
+ * 3. Returning Signed-Out User -> Atmospheric Auth Gateway (looping video + Google / Email card).
+ * 4. Returning Signed-In User -> Immediate handoff into Home Sanctuary (skeleton cards show while habits load).
  */
 @Composable
 fun AppNavigation() {
@@ -74,20 +69,11 @@ fun AppNavigation() {
     val sessionViewModel: AuthStateViewModel = hiltViewModel()
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
 
-    // Short intentional brand beat so the editorial reveal completes smoothly without sluggish delay.
-    var minSplashElapsed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(750)
-        minSplashElapsed = true
-    }
-
-    LaunchedEffect(session, minSplashElapsed) {
+    LaunchedEffect(session) {
         if (session is SessionState.SignedIn) {
             // Existing signed-in accounts should not be shown first-install welcome slides after future sign-out.
             OnboardingPreferences.markWelcomeOnboardingSeen(context)
         }
-
-        if (!minSplashElapsed) return@LaunchedEffect
 
         val currentRoute = navController.currentDestination?.route
         val targetDestination = when {
@@ -117,10 +103,10 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = AppRoutes.SPLASH,
-            enterTransition = { fadeIn(tween(300, easing = FastOutSlowInEasing)) },
-            exitTransition = { fadeOut(tween(220, easing = FastOutSlowInEasing)) },
-            popEnterTransition = { fadeIn(tween(260, easing = FastOutSlowInEasing)) },
-            popExitTransition = { fadeOut(tween(200, easing = FastOutSlowInEasing)) }
+            enterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
+            exitTransition = { fadeOut(tween(140, easing = FastOutSlowInEasing)) },
+            popEnterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
+            popExitTransition = { fadeOut(tween(140, easing = FastOutSlowInEasing)) }
         ) {
             composable(AppRoutes.SPLASH) {
                 VitueSplashScreen()

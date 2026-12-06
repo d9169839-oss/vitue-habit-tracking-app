@@ -120,7 +120,7 @@ internal fun ProgramPersonalizationScreen(
         ProgramCatalog.findDefinition(template.id) ?: BuildLeanMuscleProgram
     }
     val onboarding = definition.onboarding
-    val accentColor = Color(definition.accentHex)
+    val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
     val previewEngine = remember { ProgramPersonalizationEngine() }
 
     var currentStep by remember(template.id) { mutableIntStateOf(1) }
@@ -1261,7 +1261,7 @@ private fun Step4BespokeDiagnosticReview(
                                 modifier = Modifier
                                     .weight(segment.weight.coerceAtLeast(1f))
                                     .fillMaxHeight()
-                                    .background(Color(segment.colorHex))
+                                    .background(VirtueLuxury.adaptiveAccent(segment.colorHex))
                             )
                         }
                     }
@@ -1275,7 +1275,7 @@ private fun Step4BespokeDiagnosticReview(
                                 label = segment.label,
                                 value = segment.valueText,
                                 sublabel = segment.sublabel,
-                                color = Color(segment.colorHex),
+                                color = VirtueLuxury.adaptiveAccent(segment.colorHex),
                                 modifier = Modifier.weight(1f)
                             )
                         }
