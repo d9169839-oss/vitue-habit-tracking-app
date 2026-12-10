@@ -13,51 +13,90 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/**
+ * Atomic UI state pairing the active habit list with its loading flag so Compose can never
+ * observe `isLoading == false` with an unemitted empty list (preventing empty-state flashes).
+ */
+data class HomeHabitsState(
+    val habits: List<HabitDayEntry> = emptyList(),
+    val isLoading: Boolean = true,
+    val hasLoadedInitialData: Boolean = false
+)
+
 @HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel internal constructor(
     observeHabitsForDay: ObserveHabitsForDayUseCase,
     private val createHabit: CreateHabitUseCase,
     private val setHabitCompletion: SetHabitCompletionUseCase,
     private val archiveHabitUseCase: ArchiveHabitUseCase,
     private val clearHabitCheckInUseCase: com.virtue.habittracker.domain.usecase.ClearHabitCheckInUseCase,
     private val habitRepository: com.virtue.habittracker.domain.repository.HabitRepository,
-    private val reminderScheduler: com.virtue.habittracker.reminders.HabitReminderScheduler
+    private val onScheduleNextReminder: () -> Unit
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        observeHabitsForDay: ObserveHabitsForDayUseCase,
+        createHabit: CreateHabitUseCase,
+        setHabitCompletion: SetHabitCompletionUseCase,
+        archiveHabitUseCase: ArchiveHabitUseCase,
+        clearHabitCheckInUseCase: com.virtue.habittracker.domain.usecase.ClearHabitCheckInUseCase,
+        habitRepository: com.virtue.habittracker.domain.repository.HabitRepository,
+        reminderScheduler: com.virtue.habittracker.reminders.HabitReminderScheduler
+    ) : this(
+        observeHabitsForDay = observeHabitsForDay,
+        createHabit = createHabit,
+        setHabitCompletion = setHabitCompletion,
+        archiveHabitUseCase = archiveHabitUseCase,
+        clearHabitCheckInUseCase = clearHabitCheckInUseCase,
+        habitRepository = habitRepository,
+        onScheduleNextReminder = reminderScheduler::scheduleNextReminder
+    )
     private val _selectedDate = MutableStateFlow(LocalDate.now())
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading = _isLoading.asStateFlow()
-    private val _hasLoadedInitialData = MutableStateFlow(false)
-    val hasLoadedInitialData = _hasLoadedInitialData.asStateFlow()
     val selectedDate = _selectedDate.asStateFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val habits = selectedDate.flatMapLatest { observeHabitsForDay(it.toEpochDay()) }
-        // The first Room emission (including a legitimate empty list) completes loading.
-        .onEach {
-            _isLoading.value = false
-            _hasLoadedInitialData.value = true
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    @Volatile
+    private var hasLoadedOnce = false
 
-    init {
-        // Failsafe guarantees the startup overlay never stalls if local/cloud hydration delays.
-        viewModelScope.launch {
-            kotlinx.coroutines.delay(2_500)
-            _isLoading.value = false
-            _hasLoadedInitialData.value = true
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val habitsState: StateFlow<HomeHabitsState> = selectedDate.flatMapLatest { date ->
+        flow {
+            emit(
+                HomeHabitsState(
+                    habits = emptyList(),
+                    isLoading = true,
+                    hasLoadedInitialData = hasLoadedOnce
+                )
+            )
+            emitAll(
+                observeHabitsForDay(date.toEpochDay()).map { entries ->
+                    hasLoadedOnce = true
+                    HomeHabitsState(
+                        habits = entries,
+                        isLoading = false,
+                        hasLoadedInitialData = true
+                    )
+                }
+            )
         }
-    }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = HomeHabitsState(isLoading = true, hasLoadedInitialData = false)
+    )
 
     fun selectDate(date: LocalDate) {
         val safeDate = if (date.isAfter(LocalDate.now())) LocalDate.now() else date
         if (safeDate != _selectedDate.value) {
-            _isLoading.value = true
             _selectedDate.value = safeDate
         }
     }
@@ -80,7 +119,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             createHabit(title, description, LocalDate.now().toEpochDay())
                 .onSuccess {
-                    reminderScheduler.scheduleNextReminder()
+                    onScheduleNextReminder()
                     onSuccess()
                 }
                 .onFailure { onError(it.message ?: "Could not create habit.") }
@@ -108,6 +147,10 @@ class HomeViewModel @Inject constructor(
 
     fun archiveHabit(entry: HabitDayEntry) {
         viewModelScope.launch { archiveHabitUseCase(entry.habit.id, LocalDate.now().toEpochDay()) }
+    }
+
+    fun unarchiveHabit(habitId: String) {
+        viewModelScope.launch { habitRepository.unarchiveHabit(habitId) }
     }
 
     fun toggleCompletion(entry: HabitDayEntry) {

@@ -19,7 +19,9 @@ sealed interface SessionState {
 class AuthStateViewModel @Inject constructor(
     observeAuthState: ObserveAuthStateUseCase
 ) : ViewModel() {
-    private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
+    private val _state = MutableStateFlow<SessionState>(
+        observeAuthState.cachedUser()?.let { SessionState.SignedIn(it) } ?: SessionState.Loading
+    )
     val state = _state.asStateFlow()
     init {
         viewModelScope.launch {

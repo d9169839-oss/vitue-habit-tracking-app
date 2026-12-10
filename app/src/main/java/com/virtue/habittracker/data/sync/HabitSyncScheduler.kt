@@ -18,9 +18,10 @@ import javax.inject.Singleton
  */
 @Singleton
 class HabitSyncScheduler @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext context: Context
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: Context
 ) {
-    private val workManager = WorkManager.getInstance(context)
+    // Lazy so constructing ViewModels/Repositories on the main thread never stalls on WorkManager init.
+    private val workManager: WorkManager by lazy { WorkManager.getInstance(context) }
     private val connectedConstraint = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()

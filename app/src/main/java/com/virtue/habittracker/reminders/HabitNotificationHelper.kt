@@ -27,16 +27,16 @@ object HabitNotificationHelper {
     private const val HABIT_NOTIFICATION_BASE_ID = 8100
 
     private val dailyMotivationalQuotes = listOf(
-        "Discipline is choosing between what you want now and what you want most. Keep building your streak!",
-        "Small daily improvements over time lead to stunning results. Show up for your habits today.",
-        "Your future self is watching you right now through memories. Make today a day to be proud of.",
-        "Success isn't always about greatness. It's about consistency. Consistent hard work leads to greatness.",
-        "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
-        "Every completed habit is a vote for the person you wish to become. Cast your votes today!",
-        "Motivation gets you started. Habit is what keeps you going. Stay locked in on your daily rhythm.",
-        "Don't break the chain! Even 5 minutes of effort keeps your momentum alive.",
-        "Master your morning, elevate your evening, and own your day with Virtue.",
-        "The secret of your future is hidden in your daily routine. Take one step forward right now."
+        "One small promise kept today is more than enough. Show up gently.",
+        "Progress isn't all-or-nothing. Even two calm minutes keep your rhythm alive.",
+        "Need a slower pace today? Take a gentle rest day — your momentum is safe.",
+        "Breathe first, drop your shoulders, then pick the easiest ritual on your list.",
+        "Small, steady habits quietly reshape how your days feel. Start light today.",
+        "Be kind to yourself today — consistency grows from care, never guilt.",
+        "You don't need a perfect day. One tiny step forward still counts.",
+        "Pause for a quiet moment with yourself. Your calm space is ready whenever you are.",
+        "Honor your energy today — whether that means a full ritual or gentle rest.",
+        "Every calm check-in is a quiet vote for the life you want to feel at home in."
     )
 
     fun hasNotificationPermission(context: Context): Boolean {
@@ -49,14 +49,16 @@ object HabitNotificationHelper {
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // Remove old lower-importance channel if present
-        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        // Remove old lower-importance channel once if present (avoid repeated delete IPC).
+        if (manager.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
+            runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+        }
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Daily Motivation & Habit Reminders",
+            "Gentle Daily Check-Ins & Reminders",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Daily motivational boosts and reminders for all your active habits."
+            description = "Calm daily reflections and gentle reminders for your active rituals."
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
@@ -96,7 +98,7 @@ object HabitNotificationHelper {
 
         val slotPrefix = when (slot) {
             HabitReminderScheduler.SLOT_MORNING -> "✨ Morning Check-In"
-            HabitReminderScheduler.SLOT_AFTERNOON -> "⚡ Midday Check-In"
+            HabitReminderScheduler.SLOT_AFTERNOON -> "🌿 Midday Pause"
             else -> "🌙 Evening Check-In"
         }
 
@@ -106,31 +108,31 @@ object HabitNotificationHelper {
             .setContentIntent(openAppIntent)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
 
         if (totalCount == 0) {
-            val body = "$quote\n\nTap to add a daily habit or start a guided program in Virtue."
+            val body = "$quote\n\nTap to add a tiny daily ritual or explore a guided plan in Virtue."
             builder
-                .setContentTitle("$slotPrefix • Today is Yours")
+                .setContentTitle("$slotPrefix • A quiet moment for you")
                 .setContentText(quote)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         } else {
             val title = when {
-                remainingCount == 0 -> "✅ $slotPrefix • All $totalCount Habits Complete"
-                remainingCount == 1 -> "$slotPrefix • 1 Habit Left: ${pendingHabitTitles.first()}"
-                else -> "$slotPrefix • $remainingCount of $totalCount Habits Left"
+                remainingCount == 0 -> "✅ $slotPrefix • All $totalCount Rituals Honored"
+                remainingCount == 1 -> "$slotPrefix • 1 Gentle Ritual: ${pendingHabitTitles.first()}"
+                else -> "$slotPrefix • $remainingCount Gentle Rituals Waiting"
             }
             val collapsedText = if (remainingCount > 0) {
-                "Pending: ${pendingHabitTitles.take(3).joinToString(", ")}" +
+                "Waiting: ${pendingHabitTitles.take(3).joinToString(", ")}" +
                     if (remainingCount > 3) " +${remainingCount - 3} more" else ""
             } else {
                 quote
             }
             val inboxStyle = NotificationCompat.InboxStyle()
                 .setBigContentTitle(title)
-                .setSummaryText("$completedCount/$totalCount completed • Tap to check in")
+                .setSummaryText("$completedCount/$totalCount honored • Tap to check in or rest")
                 .addLine(quote)
 
             val pendingSet = pendingHabitTitles.toSet()
@@ -157,12 +159,19 @@ object HabitNotificationHelper {
     }
 
     private fun createOpenAppPendingIntent(context: Context): PendingIntent {
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            action = MainActivity.ACTION_OPEN_FROM_NOTIFICATION
+            putExtra(MainActivity.EXTRA_LAUNCH_SOURCE, MainActivity.LAUNCH_SOURCE_NOTIFICATION)
+            // SINGLE_TOP + CLEAR_TOP resumes an existing MainActivity in <50ms via onNewIntent()
+            // instead of destroying and cold-recreating the Activity (which causes a blank window).
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
         return PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
+            launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

@@ -20,9 +20,12 @@ import com.virtue.habittracker.domain.service.ProgramPersonalizationEngine
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 import android.content.Context
@@ -43,12 +46,17 @@ class RoomProgramRepository @Inject constructor(
     }
 
     override fun observePrograms(): Flow<List<ProgramProgress>> = channelFlow {
-        // Clear another account's local cache before exposing program data, then sync in background.
+        // Clear another account's local cache before exposing program data.
         runCatching { cloud.prepareLocalCacheForCurrentUser() }
-        syncScheduler.enqueueSync()
-        // Avoid showing a misleading empty "Your programs" state while the first cloud snapshot
-        // is still being merged into Room on a newly installed or second device.
-        runCatching { cloud.awaitInitialProgramSnapshot() }
+        // Only block on initial cloud hydration once on a fresh device when local cache is empty;
+        // returning users (even with 0 active programs) never stall waiting for network.
+        if (!cloud.isInitialProgramsHydratedForCurrentUser()) {
+            val hasLocalEnrollments = runCatching { dao.observeEnrollments().first().isNotEmpty() }
+                .getOrDefault(false)
+            if (!hasLocalEnrollments) {
+                runCatching { cloud.awaitInitialProgramSnapshot() }
+            }
+        }
         launch {
             combine(dao.observeEnrollments(), dao.observeActivities()) { enrollments, activities ->
                 val activitiesByEnrollment = activities.groupBy { it.enrollmentId }
@@ -57,7 +65,7 @@ class RoomProgramRepository @Inject constructor(
                 }
             }.collect { send(it) }
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
     override suspend fun startProgram(templateId: String, startEpochDay: Long, preferences: ProgramPreferences): String {
         val template = ProgramCatalog.find(templateId) ?: error("Program template not found.")

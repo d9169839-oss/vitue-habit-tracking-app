@@ -53,7 +53,7 @@ class ProgramsViewModel @Inject constructor(
         ProgramsUiState(category, progress, starting, msg, !_hasLoadedPrograms.value)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramsUiState())
 
-    val catalog = ProgramCatalog.all
+    val catalog by lazy { ProgramCatalog.all }
 
     fun selectCategory(category: ProgramCategory?) { selectedCategory.value = category }
     fun clearMessage() { message.value = null }

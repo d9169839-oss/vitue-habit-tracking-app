@@ -125,7 +125,7 @@ fun PrivacyAndHealthPolicyDialog(
                 ) {
                     listOf(
                         0 to "Privacy & Data",
-                        1 to "Health Policy",
+                        1 to "Health & Terms",
                         2 to "Deletion & Rights"
                     ).forEach { (index, title) ->
                         FilterChip(
@@ -252,8 +252,8 @@ private fun PrivacyAndDataSafetySection() {
     PolicySectionCard(
         title = "1. What Data We Collect (Data Safety)",
         bullets = listOf(
-            "Account Identity: Email address, Display Name, and Firebase User ID (UID) via Email/Password or Google Sign-In for authentication and cloud backup isolation.",
-            "Habits & Program Progress: Your custom habit titles, daily check-in dates, enrolled program IDs, and lightweight completed/skipped day checkpoints stored locally in Room SQLite and synced over HTTPS to your private Cloud Firestore workspace.",
+            "Account Identity: Email address, Display Name, optional Google profile photo URL, and Firebase User ID (UID) via Email/Password or Google Sign-In for authentication and cloud backup isolation.",
+            "Habits & Program Progress: Your custom habit titles, daily check-in dates, enrolled program metadata, and completed/skipped program activity records stored locally in Room SQLite and synced over HTTPS to your private Cloud Firestore workspace.",
             "On-Device Biometric Calibration: Biological sex, age, height (cm), and weight (kg) entered during fitness onboarding are stored strictly on your device (SharedPreferences) to calculate BMR/TDEE targets. They are never uploaded to Cloud Firestore."
         )
     )
@@ -263,7 +263,7 @@ private fun PrivacyAndDataSafetySection() {
         bullets = listOf(
             "In-Transit & At-Rest Encryption: All network traffic uses HTTPS / TLS 1.3 and AES-256 encryption at rest in Google Cloud Firestore.",
             "Strict UID Isolation: Firestore security rules guarantee that only your authenticated session (request.auth.uid == userId) can read, write, or delete your documents.",
-            "Permissions Used: POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED are used solely to schedule optional local daily habit reminders via Android WorkManager."
+            "Permissions Used: INTERNET and ACCESS_NETWORK_STATE power encrypted cloud sync; POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED are used solely to deliver optional local daily habit reminders."
         )
     )
 }
@@ -292,6 +292,15 @@ private fun HealthAndMedicalPolicySection() {
             "Our stress regulation, sleep hygiene (CBT-I principles), social confidence, and dopamine/focus programs provide evidence-informed behavioral self-help exercises (box breathing, cognitive reframing, stimulus control, somatic grounding).",
             "These programs do NOT diagnose, treat, cure, or replace professional psychiatric, psychological, or medical treatment for clinical depression, anxiety disorders, ADHD, PTSD, or chronic insomnia.",
             "Emergency Notice: If you are experiencing a medical emergency or mental health crisis, stop using the app immediately and contact emergency services (e.g., 911 or 988 in the US/Canada, 112 in Europe)."
+        )
+    )
+
+    PolicySectionCard(
+        title = "3. Terms of Use Summary",
+        bullets = listOf(
+            "Personal Non-Commercial Use: Virtue Habit Tracker and its 12 guided curricula are provided free of charge for your personal self-improvement and wellness tracking.",
+            "Account Responsibility: You are responsible for maintaining the confidentiality of your sign-in credentials and for any habit data saved under your account.",
+            "Availability & As-Is Service: Offline-first storage keeps your data available on-device at all times; cloud sync is provided on a best-effort basis without warranty of uninterrupted availability."
         )
     )
 }

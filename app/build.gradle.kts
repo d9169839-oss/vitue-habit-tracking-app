@@ -64,6 +64,12 @@ android {
             )
         }
     }
+    sourceSets {
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+}
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 kotlin {
     compilerOptions {
@@ -106,5 +112,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

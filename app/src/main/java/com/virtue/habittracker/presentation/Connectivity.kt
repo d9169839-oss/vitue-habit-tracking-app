@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -73,41 +74,49 @@ fun ConnectivityBanner(
 /** Observe validated internet, rather than treating a connected-but-unvalidated network as online. */
 @Composable
 internal fun rememberInternetConnectivity(): Boolean {
-    val context = LocalContext.current
-    var online by remember { mutableStateOf(hasValidatedInternet(context)) }
+    if (LocalInspectionMode.current) return true
+    val appContext = LocalContext.current.applicationContext
+    var online by remember(appContext) { mutableStateOf(hasValidatedInternet(appContext)) }
 
-    DisposableEffect(context) {
-        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                online = hasValidatedInternet(context)
-            }
+    DisposableEffect(appContext) {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (manager == null) {
+            onDispose { }
+        } else {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    online = hasValidatedInternet(appContext)
+                }
 
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                online = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-            }
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                    online = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                }
 
-            override fun onLost(network: Network) {
-                online = hasValidatedInternet(context)
+                override fun onLost(network: Network) {
+                    online = hasValidatedInternet(appContext)
+                }
             }
-        }
-        try {
-            manager.registerDefaultNetworkCallback(callback)
-        } catch (_: RuntimeException) {
-            // Preserve the last known value if Android cannot register the callback.
-        }
-        onDispose {
-            try { manager.unregisterNetworkCallback(callback) } catch (_: RuntimeException) { }
+            try {
+                manager.registerDefaultNetworkCallback(callback)
+            } catch (_: RuntimeException) {
+                // Preserve the last known value if Android cannot register the callback.
+            }
+            onDispose {
+                try { manager.unregisterNetworkCallback(callback) } catch (_: RuntimeException) { }
+            }
         }
     }
     return online
 }
 
-private fun hasValidatedInternet(context: Context): Boolean {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+internal fun hasValidatedInternet(context: Context): Boolean = try {
+    val manager = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val network = manager?.activeNetwork
+    val capabilities = manager?.getNetworkCapabilities(network)
+    capabilities != null &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+} catch (_: RuntimeException) {
+    true
 }

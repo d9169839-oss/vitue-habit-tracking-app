@@ -97,6 +97,8 @@ import com.virtue.habittracker.domain.model.program.catalog.ProgramDiagnosticSum
 import com.virtue.habittracker.domain.model.program.catalog.ProgramOnboardingSpec
 import com.virtue.habittracker.domain.service.ProgramPersonalizationEngine
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -228,17 +230,21 @@ internal fun ProgramPersonalizationScreen(
         )
     }
 
-    val previewActivities = remember(template, startEpochDay, currentPreferences, isAdjusting) {
-        val generated = previewEngine.buildSchedule(
-            template = template,
-            enrollmentId = "preview-${template.id}",
-            startEpochDay = startEpochDay,
-            preferences = currentPreferences
-        )
-        if (isAdjusting) {
-            generated.filter { it.epochDay >= LocalDate.now().toEpochDay() }.take(7)
+    val previewActivities = remember(currentStep, template, startEpochDay, currentPreferences, isAdjusting) {
+        if (currentStep != 4) {
+            emptyList()
         } else {
-            generated.take(7)
+            val generated = previewEngine.buildSchedule(
+                template = template,
+                enrollmentId = "preview-${template.id}",
+                startEpochDay = startEpochDay,
+                preferences = currentPreferences
+            )
+            if (isAdjusting) {
+                generated.filter { it.epochDay >= LocalDate.now().toEpochDay() }.take(7)
+            } else {
+                generated.take(7)
+            }
         }
     }
 
@@ -249,17 +255,24 @@ internal fun ProgramPersonalizationScreen(
         else -> if (isAdjusting) "Apply Recalibrated Schedule" else "Begin ${template.durationDays}-Day Protocol"
     }
 
+    val isDark = VirtueLuxury.isDark
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        accentColor.copy(alpha = 0.09f),
-                        VirtueLuxury.ForestNight,
-                        VirtueLuxury.ForestNight
+            .then(
+                if (isDark) {
+                    Modifier.background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                accentColor.copy(alpha = 0.09f),
+                                VirtueLuxury.ForestNight,
+                                VirtueLuxury.ForestNight
+                            )
+                        )
                     )
-                )
+                } else {
+                    Modifier.background(VirtueTabBackdropColor)
+                }
             )
     ) {
         val isCompactWidth = maxWidth < 360.dp
@@ -592,8 +605,8 @@ internal fun ProgramPersonalizationScreen(
             // 3. PINNED BOTTOM ACTION DOCK (NEVER LOST BELOW THE FOLD ON SMALL PHONES)
             // =========================================================================
             Surface(
-                color = VirtueLuxury.SmokedSurface,
-                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
+                color = if (isDark) VirtueLuxury.SmokedSurface else Color(0xDDFBF7F1),
+                border = BorderStroke(1.dp, if (isDark) VirtueLuxury.GlassBorder else Color(0xE8FFFFFF)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -962,11 +975,14 @@ private fun Step3BespokeScheduleAndSetup(
         }
 
         // Live Weekly Dosage Summary Pill Card
+        val isDarkStep3 = VirtueLuxury.isDark
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDarkStep3) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(20.dp))),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = if (isDarkStep3) VirtueLuxury.SmokedCard else Color.Transparent),
+            border = if (isDarkStep3) BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)) else null
         ) {
             Row(
                 modifier = Modifier
@@ -1081,10 +1097,12 @@ private fun Step3BespokeScheduleAndSetup(
         SectionHeaderPill(label = "START DATE", badge = "Flexible", accentColor = accentColor)
         Card(
             onClick = onOpenDatePicker,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDarkStep3) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(20.dp))),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+            colors = CardDefaults.cardColors(containerColor = if (isDarkStep3) VirtueLuxury.SmokedCard else Color.Transparent),
+            border = if (isDarkStep3) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
         ) {
             Row(
                 modifier = Modifier
@@ -1209,12 +1227,15 @@ private fun Step4BespokeDiagnosticReview(
         }
 
         // MULTI-SEGMENT PROTOCOL / MACRO DISTRIBUTION CARD
+        val isDarkStep4 = VirtueLuxury.isDark
         if (summary.segments.isNotEmpty()) {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isDarkStep4) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                colors = CardDefaults.cardColors(containerColor = if (isDarkStep4) VirtueLuxury.SmokedCard else Color.Transparent),
+                border = if (isDarkStep4) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1286,22 +1307,30 @@ private fun Step4BespokeDiagnosticReview(
 
         // BESPOKE PRESCRIPTION & CADENCE SUMMARY CARD
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDarkStep4) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp), warmChampagneTint = true)),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f))
+            border = if (isDarkStep4) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f)) else null
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.16f),
-                                VirtueLuxury.SmokedCard
+                    .then(
+                        if (isDarkStep4) {
+                            Modifier.background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        accentColor.copy(alpha = 0.16f),
+                                        VirtueLuxury.SmokedCard
+                                    )
+                                ),
+                                shape = RoundedCornerShape(22.dp)
                             )
-                        ),
-                        shape = RoundedCornerShape(22.dp)
+                        } else {
+                            Modifier
+                        }
                     )
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1363,10 +1392,12 @@ private fun Step4BespokeDiagnosticReview(
 
         // 3-PHASE SYLLABUS ROADMAP
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDarkStep4) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+            colors = CardDefaults.cardColors(containerColor = if (isDarkStep4) VirtueLuxury.SmokedCard else Color.Transparent),
+            border = if (isDarkStep4) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),

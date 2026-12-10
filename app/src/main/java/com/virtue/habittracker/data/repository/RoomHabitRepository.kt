@@ -7,12 +7,16 @@ import com.virtue.habittracker.data.sync.HabitSyncScheduler
 import com.virtue.habittracker.domain.model.Habit
 import com.virtue.habittracker.domain.model.HabitDayEntry
 import com.virtue.habittracker.domain.model.HabitDayStatus
+import com.virtue.habittracker.domain.model.calculateForgivingStreak
 import com.virtue.habittracker.domain.repository.HabitRepository
+import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /**
@@ -40,8 +44,13 @@ class RoomHabitRepository @Inject constructor(
             return@channelFlow
         }
         runCatching { cloud.prepareLocalCacheForCurrentUser() }
-        syncScheduler.enqueueSync()
-        runCatching { cloud.awaitInitialRealtimeSnapshot() }
+        if (!cloud.isInitialHabitsHydratedForCurrentUser()) {
+            val hasLocalCache = runCatching { dao.getActiveHabitsForDay(endEpochDay).isNotEmpty() }
+                .getOrDefault(false)
+            if (!hasLocalCache) {
+                runCatching { cloud.awaitInitialRealtimeSnapshot() }
+            }
+        }
 
         launch {
             combine(
@@ -50,25 +59,27 @@ class RoomHabitRepository @Inject constructor(
             ) { habits, checkIns ->
                 val recordsByHabit = checkIns
                     .groupBy { it.habitId }
-                    .mapValues { (_, list) -> list.associateBy { it.epochDay } }
+                    .mapValues { (_, list) ->
+                        list.associate { entity ->
+                            entity.epochDay to if (entity.completed) HabitDayStatus.COMPLETED else HabitDayStatus.NOT_COMPLETED
+                        }
+                    }
                 val domainHabits = habits.map { entity -> entity to entity.toDomain() }
+                val todayEpochDay = LocalDate.now().toEpochDay()
 
                 buildMap<Long, List<HabitDayEntry>> {
                     for (epochDay in startEpochDay..endEpochDay) {
+                        val allowLookback = epochDay >= todayEpochDay
                         val entries = buildList {
                             for ((entity, domainHabit) in domainHabits) {
                                 if (entity.createdEpochDay > epochDay) continue
-                                val recordsByDay = recordsByHabit[entity.id].orEmpty()
-                                val status = recordsByDay[epochDay]?.let {
-                                    if (it.completed) HabitDayStatus.COMPLETED else HabitDayStatus.NOT_COMPLETED
-                                } ?: HabitDayStatus.UNRECORDED
-
-                                var streak = 0
-                                var day = epochDay
-                                while (recordsByDay[day]?.completed == true) {
-                                    streak++
-                                    day--
-                                }
+                                val statusesByDay = recordsByHabit[entity.id].orEmpty()
+                                val status = statusesByDay[epochDay] ?: HabitDayStatus.UNRECORDED
+                                val streak = calculateForgivingStreak(
+                                    epochDay = epochDay,
+                                    statusesByDay = statusesByDay,
+                                    allowOpenDayLookback = allowLookback
+                                )
 
                                 val activeOnDate = entity.inactiveFromEpochDay == null ||
                                     epochDay < entity.inactiveFromEpochDay
@@ -87,7 +98,7 @@ class RoomHabitRepository @Inject constructor(
                 }
             }.collect { send(it) }
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
     /**
      * Account ownership is checked locally before exposing Room data. On startup, the first
@@ -97,10 +108,17 @@ class RoomHabitRepository @Inject constructor(
     private fun observeEntries(epochDay: Long, includeInactive: Boolean): Flow<List<HabitDayEntry>> =
         channelFlow {
             runCatching { cloud.prepareLocalCacheForCurrentUser() }
-            syncScheduler.enqueueSync()
-            // Wait for both initial cloud snapshots before emitting the first Room value.
-            // This prevents an empty/partial cache from flashing before remote records arrive.
-            runCatching { cloud.awaitInitialRealtimeSnapshot() }
+
+            // True local-first startup: if Room already has cached habits OR this device already
+            // completed initial hydration for this UID, emit immediately (zero network delay)
+            // while realtime Firestore updates merge live in the background.
+            if (!cloud.isInitialHabitsHydratedForCurrentUser()) {
+                val hasLocalCache = runCatching { dao.getActiveHabitsForDay(epochDay).isNotEmpty() }
+                    .getOrDefault(false)
+                if (!hasLocalCache) {
+                    runCatching { cloud.awaitInitialRealtimeSnapshot() }
+                }
+            }
 
             val habitsFlow = if (includeInactive) {
                 dao.observeAllHabitsCreatedByDay(epochDay)
@@ -111,19 +129,19 @@ class RoomHabitRepository @Inject constructor(
             launch {
                 combine(habitsFlow, dao.observeCheckInsThroughDay(epochDay)) { habits, checkIns ->
                     val recordsByHabit = checkIns.groupBy { it.habitId }
+                    val allowLookback = epochDay >= LocalDate.now().toEpochDay()
                     habits.map { entity ->
-                        val recordsByDay = recordsByHabit[entity.id].orEmpty().associateBy { it.epochDay }
-                        val status = recordsByDay[epochDay]?.let {
-                            if (it.completed) HabitDayStatus.COMPLETED else HabitDayStatus.NOT_COMPLETED
-                        } ?: HabitDayStatus.UNRECORDED
-
-                        // A streak is derived from consecutive completed dates, not a stored counter.
-                        var streak = 0
-                        var day = epochDay
-                        while (recordsByDay[day]?.completed == true) {
-                            streak++
-                            day--
+                        val statusesByDay = recordsByHabit[entity.id].orEmpty().associate { record ->
+                            record.epochDay to if (record.completed) HabitDayStatus.COMPLETED else HabitDayStatus.NOT_COMPLETED
                         }
+                        val status = statusesByDay[epochDay] ?: HabitDayStatus.UNRECORDED
+
+                        // Forgiving momentum streak: planned Gentle Rest days pause without breaking progress.
+                        val streak = calculateForgivingStreak(
+                            epochDay = epochDay,
+                            statusesByDay = statusesByDay,
+                            allowOpenDayLookback = allowLookback
+                        )
 
                         val activeOnDate = entity.inactiveFromEpochDay == null ||
                             epochDay < entity.inactiveFromEpochDay
@@ -136,7 +154,7 @@ class RoomHabitRepository @Inject constructor(
                     }
                 }.collect { send(it) }
             }
-        }
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun createHabit(title: String, description: String, createdEpochDay: Long) {
         val habit = HabitEntity(UUID.randomUUID().toString(), title, description, createdEpochDay)

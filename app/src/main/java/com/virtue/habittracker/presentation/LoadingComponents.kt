@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.virtue.habittracker.presentation.splash.SplashScreen
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 
 /** Clean static brand splash shown briefly while initial session state resolves. */
 @Composable
@@ -79,14 +77,14 @@ fun HomeHeroSkeletonCard(
     modifier: Modifier = Modifier
 ) {
     val layout = VirtueLuxury.layout
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-        ),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 24.dp else 26.dp),
+                warmChampagneTint = true,
+                lightElevation = 14.dp
+            )
     ) {
         Column(
             modifier = Modifier
@@ -222,14 +220,13 @@ fun HabitCardSkeleton(
     titleWidthFraction: Float = 0.62f,
     subtitleWidthFraction: Float = 0.80f
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-        ),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 18.dp else 22.dp),
+                lightElevation = 12.dp
+            )
     ) {
         Row(
             modifier = Modifier
@@ -283,11 +280,13 @@ fun SectionLoading(
     modifier: Modifier = Modifier,
     message: String = "Loading…"
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(22.dp),
+                lightElevation = 12.dp
+            )
     ) {
         Column(
             modifier = Modifier

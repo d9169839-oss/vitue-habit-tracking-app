@@ -1,9 +1,5 @@
 package com.virtue.habittracker.presentation.auth
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -69,7 +65,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,8 +114,12 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import com.virtue.habittracker.R
 import com.virtue.habittracker.presentation.PrivacyAndHealthPolicyDialog
+import com.virtue.habittracker.presentation.hasValidatedInternet
+import com.virtue.habittracker.presentation.onboarding.OnboardingSanctuaryDraft
+import com.virtue.habittracker.presentation.rememberInternetConnectivity
 import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.virtueCanvasBackground
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -143,19 +142,19 @@ private val AuthFooterText: Color
 // Quiet-luxury tonal surface hierarchy (Linear / Oura elevation without harsh outlines)
 private val InputFillUnfocused: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF141B17) else Color(0xFFFDFBF7)
+        if (VirtueLuxury.isDark) Color(0xFF141B17) else Color(0xCCFFFFFF)
 private val InputFillFocused: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF19221D) else Color(0xFFFFFFFF)
+        if (VirtueLuxury.isDark) Color(0xFF19221D) else Color(0xF5FFFFFF)
 private val InputHairlineBorder: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0x1AF2EDE4) else Color(0x261B2620)
+        if (VirtueLuxury.isDark) Color(0x1AF2EDE4) else Color(0xD9FFFFFF)
 private val SegmentedTrackSurface: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF121815) else Color(0xFFEAE4D8)
+        if (VirtueLuxury.isDark) Color(0xFF121815) else Color(0x99FFFFFF)
 private val SegmentedTrackBorder: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0x1FF2EDE4) else Color(0x1F1B2620)
+        if (VirtueLuxury.isDark) Color(0x1FF2EDE4) else Color(0xE0FFFFFF)
 private val SageReadyText: Color
     @Composable @ReadOnlyComposable get() =
         if (VirtueLuxury.isDark) Color(0xFFA7D6B6) else VirtueLuxury.BotanicalSage
@@ -212,12 +211,14 @@ fun AuthGatewayScreen(
     vm: AuthViewModel,
     onContinueWithEmail: () -> Unit,
     onGoogle: (String) -> Unit,
+    pendingDraft: OnboardingSanctuaryDraft? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    val isOnline = rememberIsOnline()
+    val isOnline = rememberInternetConnectivity()
     AuthGatewayContent(
         state = state,
         isOnline = isOnline,
+        pendingDraft = pendingDraft,
         onContinueWithEmail = onContinueWithEmail,
         onGoogle = onGoogle,
         onError = vm::showError,
@@ -229,6 +230,7 @@ fun AuthGatewayScreen(
 internal fun AuthGatewayContent(
     state: AuthUiState,
     isOnline: Boolean = true,
+    pendingDraft: OnboardingSanctuaryDraft? = null,
     onContinueWithEmail: () -> Unit,
     onGoogle: (String) -> Unit,
     onError: (String) -> Unit,
@@ -237,14 +239,14 @@ internal fun AuthGatewayContent(
     val context = LocalContext.current
     val provider = credentialProvider ?: remember(context) { GoogleCredentialClient(context) }
     val scope = rememberCoroutineScope()
-    var showPolicyDialog by remember { mutableStateOf(false) }
+    var policyDialogSection by remember { mutableStateOf<Int?>(null) }
     var isFetchingGoogleToken by remember { mutableStateOf(false) }
     val isBusy = state.isLoading || isFetchingGoogleToken
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(AuthBg)
+            .virtueCanvasBackground()
     ) {
         val horizontalPadding = when {
             maxWidth >= 600.dp -> 32.dp
@@ -336,12 +338,56 @@ internal fun AuthGatewayContent(
                     letterSpacing = 2.6.sp
                 )
                 Text(
-                    text = "Calm daily rituals, built to last.",
+                    text = if (pendingDraft?.completedPreAuthSetup == true) {
+                        "Your calm space is ready. Sign in to save it."
+                    } else {
+                        "Calm daily rituals, built to last."
+                    },
                     color = AuthText.copy(alpha = 0.86f),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center
                 )
+                if (pendingDraft?.completedPreAuthSetup == true) {
+                    val habitCount = pendingDraft.starterHabits.size
+                    val focusLabel = pendingDraft.primaryFocus?.title
+                    val summaryLabel = when {
+                        habitCount > 0 && focusLabel != null ->
+                            "$habitCount gentle ritual${if (habitCount == 1) "" else "s"} · $focusLabel plan ready"
+                        habitCount > 0 ->
+                            "$habitCount gentle starter ritual${if (habitCount == 1) "" else "s"} ready"
+                        focusLabel != null ->
+                            "$focusLabel plan matched & waiting"
+                        else ->
+                            "Personal sanctuary ready to save"
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = VirtueLuxury.SageContainer.copy(alpha = 0.80f),
+                        border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.50f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = SageReadyText,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = summaryLabel,
+                                color = SageReadyText,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
             // Bottom action dock (no redundant card wrapper — clean hierarchy & generous tap targets)
@@ -364,7 +410,7 @@ internal fun AuthGatewayContent(
                     loading = isBusy,
                     enabled = !isBusy,
                     onClick = {
-                        if (!isCurrentlyOnline(context)) {
+                        if (!hasValidatedInternet(context)) {
                             onError(OFFLINE_ERROR_MESSAGE)
                             return@GooglePrimaryButton
                         }
@@ -393,13 +439,19 @@ internal fun AuthGatewayContent(
                     onClick = onContinueWithEmail
                 )
 
-                AuthLegalFooter(onOpenPolicy = { showPolicyDialog = true })
+                AuthLegalFooter(
+                    onOpenPrivacy = { policyDialogSection = 0 },
+                    onOpenTerms = { policyDialogSection = 1 }
+                )
             }
         }
     }
 
-    if (showPolicyDialog) {
-        PrivacyAndHealthPolicyDialog(onDismiss = { showPolicyDialog = false })
+    policyDialogSection?.let { initialTab ->
+        PrivacyAndHealthPolicyDialog(
+            onDismiss = { policyDialogSection = null },
+            initialSection = initialTab
+        )
     }
 }
 
@@ -418,7 +470,7 @@ fun LoginScreen(
     onBack: (() -> Unit)? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    val isOnline = rememberIsOnline()
+    val isOnline = rememberInternetConnectivity()
     EmailAuthTabContent(
         initialMode = AuthFormMode.SIGN_IN,
         state = state,
@@ -452,7 +504,7 @@ fun RegisterScreen(
     onForgot: (() -> Unit)? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    val isOnline = rememberIsOnline()
+    val isOnline = rememberInternetConnectivity()
     EmailAuthTabContent(
         initialMode = AuthFormMode.SIGN_UP,
         state = state,
@@ -506,7 +558,7 @@ internal fun EmailAuthTabContent(
     val submitAction: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
-        if (!isCurrentlyOnline(context)) {
+        if (!hasValidatedInternet(context)) {
             onError(OFFLINE_ERROR_MESSAGE)
         } else {
             autofillManager?.commit()
@@ -517,7 +569,7 @@ internal fun EmailAuthTabContent(
     val handleGoogleTap: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
-        if (!isCurrentlyOnline(context)) {
+        if (!hasValidatedInternet(context)) {
             onError(OFFLINE_ERROR_MESSAGE)
         } else {
             scope.launch {
@@ -716,11 +768,11 @@ fun ForgotPasswordScreen(state: AuthUiState, vm: AuthViewModel, onBack: () -> Un
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val isOnline = rememberIsOnline()
+    val isOnline = rememberInternetConnectivity()
     val submitReset: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
-        if (!isCurrentlyOnline(context)) {
+        if (!hasValidatedInternet(context)) {
             vm.showError(OFFLINE_ERROR_MESSAGE)
         } else {
             vm.sendPasswordReset()
@@ -801,12 +853,12 @@ private fun CleanEmailAuthScaffold(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var showPolicyDialog by remember { mutableStateOf(false) }
+    var policyDialogSection by remember { mutableStateOf<Int?>(null) }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(AuthBg)
+            .virtueCanvasBackground()
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = {
@@ -1063,14 +1115,18 @@ private fun CleanEmailAuthScaffold(
 
             // Accessible Legal Footer anchored cleanly at the bottom (48dp min touch targets)
             AuthLegalFooter(
-                onOpenPolicy = { showPolicyDialog = true },
+                onOpenPrivacy = { policyDialogSection = 0 },
+                onOpenTerms = { policyDialogSection = 1 },
                 modifier = Modifier.padding(bottom = if (isCompactHeight) 2.dp else 6.dp)
             )
         }
     }
 
-    if (showPolicyDialog) {
-        PrivacyAndHealthPolicyDialog(onDismiss = { showPolicyDialog = false })
+    policyDialogSection?.let { initialTab ->
+        PrivacyAndHealthPolicyDialog(
+            onDismiss = { policyDialogSection = null },
+            initialSection = initialTab
+        )
     }
 }
 
@@ -1283,7 +1339,8 @@ private fun PasswordRuleChip(
  */
 @Composable
 private fun AuthLegalFooter(
-    onOpenPolicy: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenTerms: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -1295,7 +1352,7 @@ private fun AuthLegalFooter(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(role = Role.Button, onClick = onOpenPolicy)
+                .clickable(role = Role.Button, onClick = onOpenPrivacy)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -1317,12 +1374,12 @@ private fun AuthLegalFooter(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(role = Role.Button, onClick = onOpenPolicy)
+                .clickable(role = Role.Button, onClick = onOpenTerms)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Terms of Service",
+                text = "Terms & Health Policy",
                 color = AuthFooterText,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium
@@ -1828,59 +1885,6 @@ private fun AuthDivider() {
         )
         Spacer(Modifier.weight(1f).height(1.dp).background(InputHairlineBorder))
     }
-}
-
-@Composable
-private fun rememberIsOnline(): Boolean {
-    if (LocalInspectionMode.current) return true
-    val context = LocalContext.current
-    var online by remember(context) { mutableStateOf(isCurrentlyOnline(context)) }
-
-    DisposableEffect(context) {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        if (cm == null) {
-            onDispose { }
-        } else {
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    online = true
-                }
-
-                override fun onLost(network: Network) {
-                    online = isCurrentlyOnline(context)
-                }
-
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    online = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                }
-            }
-            try {
-                cm.registerDefaultNetworkCallback(callback)
-            } catch (_: Exception) {
-                // Fall back to initial connectivity check if OEM restricts callback registration.
-            }
-            onDispose {
-                try {
-                    cm.unregisterNetworkCallback(callback)
-                } catch (_: Exception) {
-                    // Ignore if already unregistered.
-                }
-            }
-        }
-    }
-    return online
-}
-
-private fun isCurrentlyOnline(context: Context): Boolean = try {
-    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-    val active = cm?.activeNetwork
-    val caps = cm?.getNetworkCapabilities(active)
-    caps != null &&
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-} catch (_: Exception) {
-    true
 }
 
 @Preview(name = "Gateway - Dark", showBackground = true, widthDp = 412, heightDp = 892, backgroundColor = 0xFF0C110F)

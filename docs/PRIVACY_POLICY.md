@@ -27,10 +27,10 @@ In full compliance with Google Play's **Data Safety** requirements, the table be
 
 | Data Category | Specific Data Elements | Where Stored | Purpose | Shared with Third Parties? |
 | :--- | :--- | :--- | :--- | :--- |
-| **Personal Info (Account Identity)** | Email address, Display Name, Firebase User ID (`UID`) | Device & Google Firebase Authentication / Cloud Firestore (`users/{uid}`) | Account creation, session authentication, and cross-device cloud backup isolation | **No** (Processed solely by Google Firebase as infrastructure sub-processor) |
-| **Health & Fitness / Behavioral Wellness Progress** | Custom habit titles & notes, daily check-in completion status, enrolled program IDs, schedule preferences, and completed/skipped day numbers | Local Room SQLite Database & Google Cloud Firestore (`users/{uid}/habits`, `habitCheckIns`, `programEnrollments`) | Core app functionality: tracking daily habit streaks, rendering consistency charts, and restoring program progress across logins | **No** |
+| **Personal Info (Account Identity)** | Email address, Display Name, optional Google profile photo URL, Firebase User ID (`UID`) | Device & Google Firebase Authentication / Cloud Firestore (`users/{uid}`) | Account creation, session authentication, and cross-device cloud backup isolation | **No** (Processed solely by Google Firebase as infrastructure sub-processor) |
+| **Health & Fitness / Behavioral Wellness Progress** | Custom habit titles & notes, daily check-in completion status, enrolled program metadata, schedule preferences, and completed/skipped program activity records | Local Room SQLite Database & Google Cloud Firestore (`users/{uid}/habits`, `habitCheckIns`, `programEnrollments`, `programActivities`) | Core app functionality: tracking daily habit streaks, rendering consistency charts, and restoring program progress across logins | **No** |
 | **On-Device Biometric & Intake Calibration** | Biological sex, age, height (cm), weight (kg), domain intake focus, and daily time budget | **Local Device Only** (`SharedPreferences` in private app sandbox) | Computing on-device BMR/TDEE calorie estimates, training volume, and personalized 4-step program blueprints | **Never leaves your device** |
-| **Device Permissions** | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `INTERNET` | Local Android OS | Scheduling optional local daily habit reminder notifications via `WorkManager` and syncing with Firebase | **No** |
+| **Device Permissions** | `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Local Android OS | Detecting connectivity for encrypted Firebase sync and scheduling optional local daily habit reminder notifications | **No** |
 
 ### Data We Do NOT Collect
 Virtue Habit Tracker does **not** collect, access, or request:
@@ -69,7 +69,7 @@ We treat your habit and program progress data with the highest level of confiden
 
 We process your data solely to deliver the features you explicitly initiate:
 1. **Authentication & Security:** Verifying your identity via Email/Password or Google Sign-In (`androidx.credentials.CredentialManager` and Firebase Authentication).
-2. **Offline-First Habit & Program Tracking:** Storing your daily habits, check-ins, and 28–56 day curriculum schedules in a local Room SQLite database so the App works seamlessly offline.
+2. **Offline-First Habit & Program Tracking:** Storing your daily habits, check-ins, and 30–90 day curriculum schedules in a local Room SQLite database so the App works seamlessly offline.
 3. **Lightweight Cloud Backup & Multi-Device Sync:** Syncing your habits, check-in records, and compact program progress checkpoints (`completedDays` and `skippedDays`) to Google Cloud Firestore so your progress is automatically restored when you sign in on a new device.
 4. **Local Smart Reminders:** Running a local Android `WorkManager` task on your device to display a daily reminder notification at your chosen hour (only if you grant notification permission).
 

@@ -9,97 +9,85 @@
     tools:ignore="VectorRaster">
 
     <!--
-        Crisp static Android 12+ SplashScreen crest (288x288dp canvas, 192dp safe circle).
-        Zero animation overhead for instant, jank-free cold launch handoff.
+        Crisp static Android 12+ SplashScreen emblem (288x288dp canvas, strictly inside 192dp safe circle).
+        Matches Compose SplashScreen pixel-for-pixel for an invisible native-to-Compose handoff.
     -->
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="1.85"
-        android:scaleY="1.85"
+        android:scaleX="2.05"
+        android:scaleY="2.05"
         android:translateX="90"
         android:translateY="90">
 
-        <!-- 1. Sweeping Open Precision Ring -->
+        <!-- 1. Sculpted Right Ascending Fold -->
+        <path
+            android:pathData="M 76.2,36.8 C 77.3,34.1 75.3,31.5 72.3,31.5 L 67.2,31.5 C 65.1,31.5 63.2,32.8 62.3,34.8 L 51.4,60.6 C 49.8,64.4 50.6,73.6 54.0,77.2 C 57.1,77.0 59.8,75.0 61.4,71.4 L 76.2,36.8 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="77"
+                    android:startY="31"
+                    android:endX="52"
+                    android:endY="77"
+                    android:type="linear">
+                    <item android:color="#FFE7B78C" android:offset="0.0" />
+                    <item android:color="#FFC68757" android:offset="0.52" />
+                    <item android:color="#FF87522E" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 2. Subtle shadow cast across fold junction -->
+        <path android:pathData="M 55.6,51.0 L 61.8,65.5 L 57.8,72.2 L 51.8,59.0 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="53"
+                    android:startY="60"
+                    android:endX="62"
+                    android:endY="64"
+                    android:type="linear">
+                    <item android:color="#73070B09" android:offset="0.0" />
+                    <item android:color="#00070B09" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 3. Sculpted Left Primary Ribbon -->
+        <path
+            android:pathData="M 31.8,36.8 C 30.7,34.1 32.7,31.5 35.7,31.5 L 40.8,31.5 C 42.9,31.5 44.8,32.8 45.7,34.8 L 56.9,61.6 C 58.2,64.8 57.9,70.2 55.6,74.8 C 55.0,76.0 54.5,76.8 54.0,77.2 C 50.9,77.0 48.2,75.0 46.6,71.4 L 31.8,36.8 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="31"
+                    android:startY="31"
+                    android:endX="58"
+                    android:endY="77"
+                    android:type="linear">
+                    <item android:color="#FFFFF5E6" android:offset="0.0" />
+                    <item android:color="#FFECC299" android:offset="0.46" />
+                    <item android:color="#FFC28658" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 4. Crisp brushed-metal specular rim -->
         <path
             android:fillColor="#00000000"
-            android:strokeWidth="1.75"
+            android:strokeColor="#73FFF9F0"
+            android:strokeWidth="0.85"
             android:strokeLineCap="round"
-            android:pathData="M 64.11,28.97 A 27,27 0 1,1 43.89,28.97">
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:startX="78"
-                    android:startY="30"
-                    android:endX="30"
-                    android:endY="78"
-                    android:type="linear">
-                    <item android:color="#FFF5DCBE" android:offset="0.0" />
-                    <item android:color="#FFE0A97E" android:offset="0.44" />
-                    <item android:color="#FF86BC97" android:offset="0.82" />
-                    <item android:color="#FF639474" android:offset="1.0" />
-                </gradient>
-            </aapt:attr>
-        </path>
+            android:pathData="M 41.2,32.5 L 56.2,62.4" />
 
-        <!-- 2. Sculpted Dual-Wing Ascendant V -->
-        <path
-            android:pathData="M 36.2,40.8 C 35.8,39.8 36.5,39.0 37.6,39.0 L 43.4,39.0 C 44.2,39.0 44.9,39.5 45.2,40.3 L 54.0,59.8 L 54.0,72.2 C 53.6,72.2 53.2,72.0 52.9,71.5 C 45.4,61.8 40.0,51.2 36.2,40.8 Z">
+        <!-- 5. Serene Zenith Sun-Pearl -->
+        <path android:pathData="M 54.0,31.7 A 4.5,4.5 0 1,1 53.99,31.7 Z">
             <aapt:attr name="android:fillColor">
                 <gradient
-                    android:startX="37"
-                    android:startY="39"
-                    android:endX="54"
-                    android:endY="72"
-                    android:type="linear">
-                    <item android:color="#FFA6D7B5" android:offset="0.0" />
-                    <item android:color="#FF86BC97" android:offset="0.52" />
-                    <item android:color="#FF4B765B" android:offset="1.0" />
-                </gradient>
-            </aapt:attr>
-        </path>
-
-        <path
-            android:pathData="M 71.8,40.8 C 72.2,39.8 71.5,39.0 70.4,39.0 L 64.6,39.0 C 63.8,39.0 63.1,39.5 62.8,40.3 L 54.0,59.8 L 54.0,72.2 C 54.4,72.2 54.8,72.0 55.1,71.5 C 62.6,61.8 68.0,51.2 71.8,40.8 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="71"
-                    android:startY="39"
-                    android:endX="54"
-                    android:endY="72"
-                    android:type="linear">
-                    <item android:color="#FFF8E2C6" android:offset="0.0" />
-                    <item android:color="#FFE0A97E" android:offset="0.52" />
-                    <item android:color="#FFAC7349" android:offset="1.0" />
-                </gradient>
-            </aapt:attr>
-        </path>
-
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#380C110F"
-            android:strokeWidth="0.65"
-            android:pathData="M 54.0,59.8 L 54.0,72.0" />
-
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#73FFF5E6"
-            android:strokeWidth="0.6"
-            android:strokeLineCap="round"
-            android:pathData="M 64.3,39.6 L 54.4,60.4" />
-
-        <!-- 3. Zenith Four-Point Star -->
-        <path
-            android:pathData="M 54.0,23.6 Q 55.2,27.6 58.4,29.0 Q 55.2,30.4 54.0,34.4 Q 52.8,30.4 49.6,29.0 Q 52.8,27.6 54.0,23.6 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="54"
-                    android:startY="23.6"
-                    android:endX="54"
-                    android:endY="34.4"
-                    android:type="linear">
-                    <item android:color="#FFFFF2D6" android:offset="0.0" />
-                    <item android:color="#FFEBD08F" android:offset="0.55" />
-                    <item android:color="#FFD9A66C" android:offset="1.0" />
+                    android:centerX="52.6"
+                    android:centerY="34.7"
+                    android:gradientRadius="6.2"
+                    android:type="radial">
+                    <item android:color="#FFFFFBF2" android:offset="0.0" />
+                    <item android:color="#FFF1C99A" android:offset="0.55" />
+                    <item android:color="#FFC78858" android:offset="1.0" />
                 </gradient>
             </aapt:attr>
         </path>

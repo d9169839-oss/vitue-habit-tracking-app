@@ -43,12 +43,23 @@ class FirebaseAuthRepository @Inject constructor(
     private var pendingDisplayName: Pair<String, String>? = null
 
     private val rawAuthState: Flow<User?> = callbackFlow {
+        // Emit cached session immediately so returning users don't wait an extra async tick on Splash.
+        firebaseAuth.currentUser?.let { current ->
+            trySend(User(current.uid, current.email, current.displayName))
+        }
         val listener = FirebaseAuth.AuthStateListener { auth ->
             val current = auth.currentUser
             trySend(current?.let { User(it.uid, it.email, it.displayName) })
         }
         firebaseAuth.addAuthStateListener(listener)
         awaitClose { firebaseAuth.removeAuthStateListener(listener) }
+    }
+
+    override fun currentCachedUser(): User? {
+        val current = firebaseAuth.currentUser ?: return null
+        val fallbackName = pendingDisplayName?.takeIf { it.first == current.uid }?.second
+        val resolvedName = current.displayName?.takeIf(String::isNotBlank) ?: fallbackName
+        return User(current.uid, current.email, resolvedName)
     }
 
     override val authState: Flow<User?> = combine(rawAuthState, profileRefreshSignal) { _, _ ->

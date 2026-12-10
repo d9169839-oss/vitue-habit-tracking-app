@@ -13,20 +13,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -45,8 +46,6 @@ import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -82,7 +82,13 @@ import com.virtue.habittracker.domain.model.program.ProgramStatus
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 import com.virtue.habittracker.domain.model.program.catalog.ProgramDefinition
 import com.virtue.habittracker.presentation.SectionLoading
+import com.virtue.habittracker.presentation.theme.VirtueGlassPill
+import com.virtue.habittracker.presentation.theme.VirtueGlassTokens
+import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueCanvasBackground
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import java.time.LocalDate
 
 private enum class ProgramRoute { CATALOG, DETAIL, PERSONALIZE, ACTIVE, ADJUST_PERSONALIZE }
@@ -156,34 +162,41 @@ private val ProgramCategoriesFilterList: List<Pair<ProgramCategory?, String>> by
 fun ProgramsTab(
     modifier: Modifier,
     visible: Boolean,
+    recommendedProgramId: String? = null,
     onFullScreenChange: (Boolean) -> Unit,
     openActiveEnrollmentId: String? = null,
     onConsumedOpenActiveEnrollment: () -> Unit = {},
+    onNavigationLoadingChange: (String?) -> Unit = {},
     onBackToHome: () -> Unit = {},
     vm: ProgramsViewModel = hiltViewModel()
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
-    var route by remember { mutableStateOf(ProgramRoute.CATALOG) }
-    var selectedTemplateId by remember { mutableStateOf<String?>(null) }
-    var selectedEnrollmentId by remember { mutableStateOf<String?>(null) }
-    var openedDirectlyFromHome by remember { mutableStateOf(false) }
+    val initialPendingId = openActiveEnrollmentId?.takeIf { it.isNotBlank() }
+    var route by remember {
+        mutableStateOf(if (initialPendingId != null) ProgramRoute.ACTIVE else ProgramRoute.CATALOG)
+    }
+    var selectedTemplateId by remember {
+        mutableStateOf(
+            initialPendingId?.let { id ->
+                state.programs.firstOrNull { it.enrollment.id == id }?.enrollment?.templateId
+            }
+        )
+    }
+    var selectedEnrollmentId by remember { mutableStateOf(initialPendingId) }
+    var openedDirectlyFromHome by remember { mutableStateOf(initialPendingId != null) }
     var draftPreferences by remember { mutableStateOf(ProgramPreferences()) }
     var draftStartEpochDay by remember { mutableStateOf(LocalDate.now().toEpochDay()) }
 
-    // Synchronous zero-frame jump: if HomeTab requested an active enrollment, switch route immediately
-    // on the same composition pass so the Programs catalog never flashes for even 1 frame.
     val pendingOpenId = openActiveEnrollmentId
-    if (!pendingOpenId.isNullOrBlank()) {
-        val targetProgress = state.programs.firstOrNull { it.enrollment.id == pendingOpenId }
-            ?: state.programs.firstOrNull { it.enrollment.status == ProgramStatus.ACTIVE }
-        selectedEnrollmentId = targetProgress?.enrollment?.id ?: pendingOpenId
-        selectedTemplateId = targetProgress?.enrollment?.templateId
-        route = ProgramRoute.ACTIVE
-        openedDirectlyFromHome = true
-    }
-
     LaunchedEffect(openActiveEnrollmentId, state.programs) {
-        if (!openActiveEnrollmentId.isNullOrBlank()) {
+        val targetId = openActiveEnrollmentId
+        if (!targetId.isNullOrBlank()) {
+            val targetProgress = state.programs.firstOrNull { it.enrollment.id == targetId }
+                ?: state.programs.firstOrNull { it.enrollment.status == ProgramStatus.ACTIVE }
+            selectedEnrollmentId = targetProgress?.enrollment?.id ?: targetId
+            selectedTemplateId = targetProgress?.enrollment?.templateId
+            route = ProgramRoute.ACTIVE
+            openedDirectlyFromHome = true
             onFullScreenChange(true)
             onConsumedOpenActiveEnrollment()
         }
@@ -193,10 +206,11 @@ fun ProgramsTab(
     val selectedProgress = state.programs.firstOrNull { it.enrollment.id == selectedEnrollmentId }
 
     val exitActiveProgram: () -> Unit = {
+        onNavigationLoadingChange(null)
         if (openedDirectlyFromHome) {
             openedDirectlyFromHome = false
-            route = ProgramRoute.CATALOG
             onFullScreenChange(false)
+            route = ProgramRoute.CATALOG
             onBackToHome()
         } else {
             route = ProgramRoute.CATALOG
@@ -249,14 +263,14 @@ fun ProgramsTab(
 
     Column(
         modifier = modifier
-            .offset(x = if (visible) 0.dp else 10_000.dp)
             .fillMaxSize()
-            .background(VirtueLuxury.ForestNight)
+            .background(VirtueTabBackdropColor)
     ) {
         when (effectiveRoute) {
             ProgramRoute.CATALOG, ProgramRoute.DETAIL -> {
                 PrimaryFocusProgramScreen(
                     state = state,
+                    recommendedProgramId = recommendedProgramId,
                     onSelectCategory = vm::selectCategory,
                     onOpenTemplate = openPersonalizeOrActiveForTemplate,
                     onPreviewTemplate = { templateId ->
@@ -373,6 +387,7 @@ fun ProgramsTab(
 @Composable
 private fun PrimaryFocusProgramScreen(
     state: ProgramsUiState,
+    recommendedProgramId: String? = null,
     onSelectCategory: (ProgramCategory?) -> Unit,
     onOpenTemplate: (String) -> Unit,
     onPreviewTemplate: (String) -> Unit,
@@ -394,33 +409,41 @@ private fun PrimaryFocusProgramScreen(
             .associateBy { it.enrollment.templateId }
     }
 
-    val visiblePrograms = remember(state.selectedCategory) {
+    val visiblePrograms = remember(state.selectedCategory, recommendedProgramId) {
         val category = state.selectedCategory
-        if (category == null) focusPrograms else focusPrograms.filter { it.category == category }
+        val base = if (category == null) focusPrograms else focusPrograms.filter { it.category == category }
+        if (recommendedProgramId.isNullOrBlank()) {
+            base
+        } else {
+            val matched = base.filter { it.templateId == recommendedProgramId }
+            val others = base.filterNot { it.templateId == recommendedProgramId }
+            matched + others
+        }
     }
 
+    val isDark = VirtueLuxury.isDark
     val layout = VirtueLuxury.layout
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .widthIn(max = 680.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = layout.screenHorizontalPadding,
-                end = layout.screenHorizontalPadding,
-                top = 6.dp,
-                bottom = layout.bottomContentClearance
-            ),
+            .widthIn(max = 680.dp),
+        contentPadding = PaddingValues(
+            start = layout.screenHorizontalPadding,
+            end = layout.screenHorizontalPadding,
+            top = 6.dp,
+            bottom = layout.bottomContentClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(layout.screenVerticalSpacing)
     ) {
-            // Top Header Row with Eyebrow on left and interactive "Progress" pill on top right
+            // Top Header Row with Eyebrow on left and interactive "Active" pill on top right
+            item(key = "programs_header", contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "CURATED PROTOCOLS",
+                    text = "GUIDED WELLNESS PLANS",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = VirtueLuxury.Hearth,
@@ -430,19 +453,13 @@ private fun PrimaryFocusProgramScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                Surface(
-                    onClick = { activeEnrollment?.let(onOpenProgram) },
+                VirtueGlassPill(
+                    selected = false,
                     enabled = activeEnrollment != null,
-                    shape = RoundedCornerShape(50),
-                    color = VirtueLuxury.SmokedCard,
-                    border = BorderStroke(
-                        1.dp,
-                        if (activeEnrollment != null) VirtueLuxury.BotanicalSage.copy(alpha = 0.5f)
-                        else VirtueLuxury.GlassBorder
-                    )
+                    onClick = { activeEnrollment?.let(onOpenProgram) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -450,26 +467,36 @@ private fun PrimaryFocusProgramScreen(
                             modifier = Modifier
                                 .size(6.dp)
                                 .background(
-                                    if (activeEnrollment != null) VirtueLuxury.BotanicalSage else VirtueLuxury.Hearth,
+                                    when {
+                                        !isDark -> VirtueLuxury.AlabasterText
+                                        activeEnrollment != null -> VirtueLuxury.BotanicalSage
+                                        else -> VirtueLuxury.Hearth
+                                    },
                                     CircleShape
                                 )
                         )
                         Text(
-                            text = if (activeEnrollments.isNotEmpty()) "Active (${activeEnrollments.size})" else "Protocols",
+                            text = if (activeEnrollments.isNotEmpty()) "Active (${activeEnrollments.size})" else "Plans",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (activeEnrollment != null) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
+                            color = when {
+                                !isDark -> VirtueLuxury.AlabasterText
+                                activeEnrollment != null -> VirtueLuxury.BotanicalSage
+                                else -> VirtueLuxury.HearthGlow
+                            },
                             fontSize = 11.sp,
-                            letterSpacing = 0.6.sp,
+                            letterSpacing = 0.4.sp,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
                 }
             }
+            }
 
             // Multi-Enrollment Switcher Pills (when user has >1 active program, e.g., Fitness + Sleep)
             if (activeEnrollments.size > 1) {
+                item(key = "programs_active_switcher", contentType = "switcher") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -478,49 +505,67 @@ private fun PrimaryFocusProgramScreen(
                 ) {
                     activeEnrollments.forEachIndexed { idx, enrollmentProgress ->
                         val isSelected = idx == selectedActiveIndex
-                        Surface(
-                            onClick = { selectedActiveIndex = idx },
-                            shape = RoundedCornerShape(50),
-                            color = if (isSelected) VirtueLuxury.SageContainer else VirtueLuxury.SmokedCard,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.GlassBorder
-                            )
-                        ) {
-                            Text(
-                                text = "${enrollmentProgress.enrollment.titleSnapshot} • ${enrollmentProgress.progressPercent}%",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                        if (isDark) {
+                            Surface(
+                                onClick = { selectedActiveIndex = idx },
+                                shape = RoundedCornerShape(50),
+                                color = if (isSelected) VirtueLuxury.SageContainer else VirtueLuxury.SmokedCard,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.GlassBorder
+                                )
+                            ) {
+                                Text(
+                                    text = "${enrollmentProgress.enrollment.titleSnapshot} • ${enrollmentProgress.progressPercent}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
+                        } else {
+                            VirtueGlassPill(
+                                selected = isSelected,
+                                onClick = { selectedActiveIndex = idx }
+                            ) {
+                                Text(
+                                    text = "${enrollmentProgress.enrollment.titleSnapshot} · ${enrollmentProgress.progressPercent}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) Color.White else VirtueLuxury.AlabasterText,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                     }
+                }
                 }
             }
 
             // Ongoing Program Summary Hero Card
             if (activeEnrollment != null) {
+                item(key = "programs_active_hero", contentType = "active_hero") {
                 val animatedPercent by animateFloatAsState(
                     targetValue = (activeEnrollment.progressPercent / 100f).coerceIn(0f, 1f),
                     animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
                     label = "ongoingProgramProgress"
                 )
                 val todaySession = activeEnrollment.todayActivities.firstOrNull()
-                Card(
-                    onClick = { onOpenProgram(activeEnrollment) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = BorderStroke(1.2.dp, VirtueLuxury.Hearth.copy(alpha = 0.55f))
+                val enrollmentShape = RoundedCornerShape(if (isDark) 24.dp else 26.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .virtueGlassCard(
+                            shape = enrollmentShape,
+                            darkBackground = VirtueLuxury.HeroCardGradient,
+                            darkBorderColor = VirtueLuxury.Hearth.copy(alpha = 0.55f),
+                            lightElevation = 16.dp
+                        )
+                        .clickable { onOpenProgram(activeEnrollment) }
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                brush = VirtueLuxury.HeroCardGradient,
-                                shape = RoundedCornerShape(24.dp)
-                            )
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -531,11 +576,14 @@ private fun PrimaryFocusProgramScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = VirtueLuxury.SageContainer,
-                                border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
+                                color = if (isDark) VirtueLuxury.SageContainer else Color(0xEBFFFFFF),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isDark) VirtueLuxury.BotanicalSage.copy(alpha = 0.45f) else Color.White
+                                )
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
@@ -558,7 +606,7 @@ private fun PrimaryFocusProgramScreen(
                             Text(
                                 text = "${activeEnrollment.progressPercent}%",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = VirtueLuxury.HearthGlow,
+                                color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }
@@ -575,19 +623,19 @@ private fun PrimaryFocusProgramScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = VirtueLuxury.StoneMuted,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
                         LinearProgressIndicator(
-                            progress = { animatedPercent },
+                            progress = { animatedPercent.coerceAtLeast(0.03f) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(50)),
-                            color = VirtueLuxury.Hearth,
-                            trackColor = VirtueLuxury.InputSurface
+                            color = if (isDark) VirtueLuxury.Hearth else Color(0xFFBC6D42),
+                            trackColor = if (isDark) VirtueLuxury.InputSurface else Color(0x22000000)
                         )
 
                         Row(
@@ -605,39 +653,43 @@ private fun PrimaryFocusProgramScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Open protocol",
-                                    color = VirtueLuxury.HearthGlow,
+                                    text = "Open plan",
+                                    color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelLarge
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = VirtueLuxury.HearthGlow,
+                                    tint = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
                     }
                 }
+                }
             }
 
             // Main Headline & Subtitle
+            item(key = "programs_headline", contentType = "headline") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "What's your primary focus?",
+                    text = "What would you like support with?",
                     style = MaterialTheme.typography.headlineMedium,
                     color = VirtueLuxury.AlabasterText
                 )
                 Text(
-                    text = "Select a periodized physical, CBT sleep, focus, or aesthetic grooming protocol. Every curriculum is bespoke and complimentary.",
+                    text = "Choose a step-by-step plan for sleep, calm, focus, strength, or daily care. Every plan adapts to your schedule and is 100% free.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = VirtueLuxury.StoneMuted,
                     lineHeight = 21.sp
                 )
             }
+            }
 
             // Category Filter Pills
+            item(key = "programs_category_filters", contentType = "filters") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -646,40 +698,44 @@ private fun PrimaryFocusProgramScreen(
             ) {
                 ProgramCategoriesFilterList.forEach { (category, label) ->
                     val isSelected = state.selectedCategory == category
-                    Surface(
-                        onClick = { onSelectCategory(category) },
-                        shape = RoundedCornerShape(50),
-                        color = if (isSelected) VirtueLuxury.Hearth else VirtueLuxury.SmokedCard,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isSelected) VirtueLuxury.Hearth else VirtueLuxury.GlassBorder
-                        )
+                    VirtueGlassPill(
+                        selected = isSelected,
+                        onClick = { onSelectCategory(category) }
                     ) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
-                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)
+                            color = when {
+                                isSelected && isDark -> VirtueLuxury.OnHearth
+                                isSelected -> Color.White
+                                else -> VirtueLuxury.AlabasterText
+                            },
+                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)
                         )
                     }
                 }
             }
+            }
 
-            // Focus Program Cards List
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                visiblePrograms.forEach { program ->
-                    val enrolledProgress = enrolledByTemplateId[program.templateId]
-                    FocusProgramCard(
-                        program = program,
-                        enrolledProgress = enrolledProgress,
-                        onClick = { onOpenTemplate(program.templateId) },
-                        onPreviewClick = { onPreviewTemplate(program.templateId) }
-                    )
-                }
+            // Virtualized Focus Program Cards List (composes only visible cards for instant back transitions)
+            items(
+                items = visiblePrograms,
+                key = { it.id },
+                contentType = { "program_card" }
+            ) { program ->
+                val enrolledProgress = enrolledByTemplateId[program.templateId]
+                FocusProgramCard(
+                    program = program,
+                    enrolledProgress = enrolledProgress,
+                    isPersonalMatch = program.templateId == recommendedProgramId,
+                    onClick = { onOpenTemplate(program.templateId) },
+                    onPreviewClick = { onPreviewTemplate(program.templateId) }
+                )
             }
 
             // Subtle trust badge footer
+            item(key = "programs_footer", contentType = "footer") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -695,11 +751,12 @@ private fun PrimaryFocusProgramScreen(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Complimentary Member Access • Adaptive periodization",
+                    text = "100% free · Tailored to your pace & schedule",
                     style = MaterialTheme.typography.bodySmall,
                     color = VirtueLuxury.PewterSubtle,
                     textAlign = TextAlign.Center
                 )
+            }
             }
         }
 }
@@ -709,32 +766,33 @@ private fun PrimaryFocusProgramScreen(
 private fun FocusProgramCard(
     program: PrimaryFocusProgram,
     enrolledProgress: ProgramProgress?,
+    isPersonalMatch: Boolean = false,
     onClick: () -> Unit,
     onPreviewClick: () -> Unit
 ) {
+    val isDark = VirtueLuxury.isDark
     val isEnrolled = enrolledProgress != null
     val cardAccent = VirtueLuxury.adaptiveAccent(program.accentColor)
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(
-            width = if (isEnrolled || program.isRecommended) 1.3.dp else 1.dp,
-            color = when {
-                isEnrolled -> VirtueLuxury.BotanicalSage.copy(alpha = 0.7f)
-                program.isRecommended -> cardAccent.copy(alpha = 0.65f)
-                else -> VirtueLuxury.GlassBorder
-            }
-        )
+    val cardShape = RoundedCornerShape(if (isDark) 24.dp else 26.dp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = cardShape,
+                darkBackground = ProgramCardGradient,
+                darkBorderColor = when {
+                    isEnrolled -> VirtueLuxury.BotanicalSage.copy(alpha = 0.7f)
+                    program.isRecommended -> cardAccent.copy(alpha = 0.65f)
+                    else -> VirtueLuxury.GlassBorder
+                },
+                lightElevation = 15.dp
+            )
+            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = ProgramCardGradient,
-                    shape = RoundedCornerShape(24.dp)
-                )
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
@@ -747,38 +805,43 @@ private fun FocusProgramCard(
                 Row(
                     modifier = Modifier.weight(1f, fill = false),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .background(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        cardAccent.copy(alpha = 0.24f),
-                                        VirtueLuxury.ElevatedSurface
+                            .then(
+                                if (isDark) {
+                                    Modifier.background(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                cardAccent.copy(alpha = 0.24f),
+                                                VirtueLuxury.ElevatedSurface
+                                            )
+                                        ),
+                                        shape = RoundedCornerShape(14.dp)
                                     )
-                                ),
-                                shape = RoundedCornerShape(14.dp)
+                                } else {
+                                    Modifier.background(
+                                        VirtueGlassTokens.LightMutedIconWell,
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = program.iconVector,
                             contentDescription = null,
-                            tint = cardAccent,
+                            tint = if (isDark) cardAccent else VirtueLuxury.BotanicalSage,
                             modifier = Modifier.size(22.dp)
                         )
                     }
 
                     if (enrolledProgress != null) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = VirtueLuxury.SageContainer,
-                            border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.5f))
-                        ) {
+                        VirtueGlassPill(selected = false) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -789,7 +852,7 @@ private fun FocusProgramCard(
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "ACTIVE • ${enrolledProgress.progressPercent}%",
+                                    text = "ACTIVE · ${enrolledProgress.progressPercent}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = VirtueLuxury.BotanicalSage,
@@ -797,35 +860,39 @@ private fun FocusProgramCard(
                                 )
                             }
                         }
-                    } else if (program.isRecommended) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = cardAccent.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.45f))
-                        ) {
+                    } else if (isPersonalMatch) {
+                        VirtueGlassPill(selected = false) {
                             Text(
-                                text = "SIGNATURE",
+                                text = "MATCHED FOR YOU",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VirtueLuxury.BotanicalSage,
+                                letterSpacing = 0.8.sp,
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else if (program.isRecommended) {
+                        VirtueGlassPill(selected = false) {
+                            Text(
+                                text = "POPULAR",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = VirtueLuxury.HearthGlow,
+                                color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                 letterSpacing = 0.9.sp,
                                 fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                             )
                         }
                     } else {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = VirtueLuxury.ElevatedSurface,
-                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
-                        ) {
+                        VirtueGlassPill(selected = false) {
                             Text(
-                                text = "CURATED",
+                                text = "GUIDED",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = VirtueLuxury.StoneMuted,
                                 fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -835,23 +902,23 @@ private fun FocusProgramCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.ElevatedSurface,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                        modifier = Modifier.clickable(onClick = onPreviewClick)
+                    VirtueGlassPill(
+                        selected = false,
+                        onClick = onPreviewClick
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Info,
-                                contentDescription = "Preview syllabus",
-                                tint = VirtueLuxury.StoneMuted,
-                                modifier = Modifier.size(13.dp)
-                            )
+                            if (isDark) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = "Preview syllabus",
+                                    tint = VirtueLuxury.StoneMuted,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
                             Text(
                                 text = "Syllabus",
                                 style = MaterialTheme.typography.labelSmall,
@@ -861,22 +928,24 @@ private fun FocusProgramCard(
                         }
                     }
 
-                    // Action Arrow Affordance
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(
-                                if (isEnrolled) VirtueLuxury.SageContainer else VirtueLuxury.HearthContainer,
-                                CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = if (isEnrolled) "Open active program" else "Personalize program",
-                            tint = if (isEnrolled) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    // Action Arrow Affordance (dark mode keeps round badge; light mode card is tappable cleanly)
+                    if (isDark) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(
+                                    if (isEnrolled) VirtueLuxury.SageContainer else VirtueLuxury.HearthContainer,
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = if (isEnrolled) "Open active program" else "Personalize program",
+                                tint = if (isEnrolled) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -897,39 +966,156 @@ private fun FocusProgramCard(
                 lineHeight = 20.sp
             )
 
-            // Vector-Icon Tags Row
+            // Feature Highlight Tag Pills (frosted white pills in Light Mode matching mockup)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 program.tags.forEach { tag ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = VirtueLuxury.InputSurface,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    if (isDark) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = VirtueLuxury.InputSurface,
+                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
                         ) {
-                            Icon(
-                                imageVector = tag.icon,
-                                contentDescription = null,
-                                tint = cardAccent,
-                                modifier = Modifier.size(13.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = tag.icon,
+                                    contentDescription = null,
+                                    tint = cardAccent,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = tag.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = VirtueLuxury.AlabasterText.copy(alpha = 0.9f)
+                                )
+                            }
+                        }
+                    } else {
+                        VirtueGlassPill(selected = false) {
                             Text(
                                 text = tag.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = VirtueLuxury.AlabasterText.copy(alpha = 0.9f)
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.AlabasterText,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Preview(
+    name = "Programs Light Glass (412x915dp)",
+    device = "spec:width=412dp,height=915dp,dpi=420",
+    showBackground = true,
+    backgroundColor = 0xFFF2EDE3
+)
+@Composable
+private fun ProgramsLightGlassPreview() {
+    VirtueHabitTheme(darkTheme = false) {
+        val sampleProgram = focusPrograms.first()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .virtueCanvasBackground()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "CURATED PROTOCOLS",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = VirtueLuxury.Hearth,
+                    letterSpacing = 1.6.sp
+                )
+                VirtueGlassPill(selected = false) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(Modifier.size(6.dp).background(VirtueLuxury.AlabasterText, CircleShape))
+                        Text("Active (2)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = VirtueLuxury.AlabasterText)
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VirtueGlassPill(selected = true) {
+                    Text("Build Lean Muscle · 2%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+                VirtueGlassPill(selected = false) {
+                    Text("Aerobic Engine · 2%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = VirtueLuxury.AlabasterText, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .virtueGlassCard(shape = RoundedCornerShape(26.dp), lightElevation = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Surface(shape = CircleShape, color = Color(0xEBFFFFFF)) {
+                            Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(6.dp).background(VirtueLuxury.BotanicalSage, CircleShape))
+                                Text("ACTIVE ENROLLMENT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = VirtueLuxury.BotanicalSage, fontSize = 10.sp)
+                            }
+                        }
+                        Text("2%", style = MaterialTheme.typography.titleMedium, color = VirtueGlassTokens.LightAccentText, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text("Build Lean Muscle", style = MaterialTheme.typography.headlineSmall, color = VirtueLuxury.AlabasterText)
+                    Text("Today: Foundational Compound Mechanics • Upper Body", style = MaterialTheme.typography.bodySmall, color = VirtueLuxury.StoneMuted)
+                    LinearProgressIndicator(
+                        progress = { 0.04f },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        color = Color(0xFFBC6D42),
+                        trackColor = Color(0x22000000)
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("1/36 sessions completed", style = MaterialTheme.typography.bodySmall, color = VirtueLuxury.StoneMuted)
+                        Text("Open protocol →", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VirtueGlassTokens.LightAccentText)
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("What's your primary focus?", style = MaterialTheme.typography.headlineMedium, color = VirtueLuxury.AlabasterText)
+                Text(
+                    "Select a periodized physical, CBT sleep, focus, or aesthetic grooming protocol.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VirtueLuxury.StoneMuted
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VirtueGlassPill(selected = true) { Text("All (12)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)) }
+                VirtueGlassPill(selected = false) { Text("Fitness", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = VirtueLuxury.AlabasterText, modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)) }
+                VirtueGlassPill(selected = false) { Text("Mind & Sleep", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = VirtueLuxury.AlabasterText, modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)) }
+            }
+
+            FocusProgramCard(
+                program = sampleProgram,
+                enrolledProgress = null,
+                onClick = {},
+                onPreviewClick = {}
+            )
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,11 +97,16 @@ import com.virtue.habittracker.domain.model.program.ProgramProgress
 import com.virtue.habittracker.domain.model.program.ProgramStatus
 import com.virtue.habittracker.domain.model.program.ScheduledProgramActivity
 import com.virtue.habittracker.domain.model.program.catalog.BuildLeanMuscleProgram
+import com.virtue.habittracker.presentation.theme.VirtueGlassPill
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
+
+private val ActiveProgramDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -153,8 +161,9 @@ internal fun ActiveProgramScreen(
         else -> ProgramMuted
     }
 
+    val isDark = VirtueLuxury.isDark
     Scaffold(
-        containerColor = VirtueLuxury.ForestNight,
+        containerColor = VirtueTabBackdropColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
@@ -188,35 +197,63 @@ internal fun ActiveProgramScreen(
                     }
                 },
                 actions = {
-                    Surface(
-                        onClick = onAdjust,
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                        modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    if (isDark) {
+                        Surface(
+                            onClick = onAdjust,
+                            shape = RoundedCornerShape(50),
+                            color = VirtueLuxury.SmokedCard,
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                            modifier = Modifier.padding(end = 12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Tune,
-                                contentDescription = "Recalibrate",
-                                tint = accentColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Recalibrate",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = VirtueLuxury.AlabasterText
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Tune,
+                                    contentDescription = "Recalibrate",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Recalibrate",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = VirtueLuxury.AlabasterText
+                                )
+                            }
+                        }
+                    } else {
+                        Box(modifier = Modifier.padding(end = 12.dp)) {
+                            VirtueGlassPill(
+                                selected = false,
+                                onClick = onAdjust
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Tune,
+                                        contentDescription = "Recalibrate",
+                                        tint = accentColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Recalibrate",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = VirtueLuxury.AlabasterText
+                                    )
+                                }
+                            }
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = VirtueLuxury.ForestNight,
+                    containerColor = VirtueTabBackdropColor,
                     titleContentColor = VirtueLuxury.AlabasterText
                 )
             )
@@ -229,37 +266,57 @@ internal fun ActiveProgramScreen(
         ) {
             val isCompactWidth = maxWidth < 360.dp
             val horizontalPad = if (isCompactWidth) 14.dp else 18.dp
+            val filteredActivities = remember(progress.activities, selectedPhaseFilter, todayEpochDay, template.phases) {
+                if (selectedPhaseFilter == 0) {
+                    progress.activities.filter { it.epochDay >= todayEpochDay - 3L }.take(14)
+                } else {
+                    val phase = template.phases.firstOrNull { it.number == selectedPhaseFilter }
+                    if (phase != null) {
+                        progress.activities.filter { it.dayIndex in phase.startDay..phase.endDay }
+                    } else {
+                        progress.activities.take(14)
+                    }
+                }
+            }
 
-            Column(
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 680.dp)
-                    .align(Alignment.TopCenter)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = horizontalPad, vertical = 12.dp),
+                    .align(Alignment.TopCenter),
+                contentPadding = PaddingValues(horizontal = horizontalPad, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // =========================================================================
                 // 1. HERO MASTERY & PHASE ROADMAP CARD
                 // =========================================================================
+                item(key = "active_hero", contentType = "hero") {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp), warmChampagneTint = true)),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = BorderStroke(1.2.dp, accentColor.copy(alpha = 0.5f))
+                    border = if (isDark) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.5f)) else null
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        accentColor.copy(alpha = 0.14f),
-                                        VirtueLuxury.SmokedCard,
-                                        VirtueLuxury.InputSurface
+                            .then(
+                                if (isDark) {
+                                    Modifier.background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(
+                                                accentColor.copy(alpha = 0.14f),
+                                                VirtueLuxury.SmokedCard,
+                                                VirtueLuxury.InputSurface
+                                            )
+                                        ),
+                                        shape = RoundedCornerShape(24.dp)
                                     )
-                                ),
-                                shape = RoundedCornerShape(24.dp)
+                                } else {
+                                    Modifier
+                                }
                             )
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -415,16 +472,20 @@ internal fun ActiveProgramScreen(
                         }
                     }
                 }
+                }
 
                 // =========================================================================
                 // 2. COLLAPSIBLE PERSONALIZED DIAGNOSTIC BLUEPRINT CARD
                 // =========================================================================
+                item(key = "active_blueprint", contentType = "blueprint") {
                 Card(
                     onClick = { showBlueprintExpanded = !showBlueprintExpanded },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.SmokedCard else Color.Transparent),
+                    border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -578,20 +639,24 @@ internal fun ActiveProgramScreen(
                         }
                     }
                 }
+                }
 
                 // =========================================================================
                 // 3. TODAY'S GUIDED SESSION HERO CARD (WITH INTERACTIVE TIMER PLAYER)
                 // =========================================================================
+                item(key = "active_today_session", contentType = "today_session") {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp))),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = BorderStroke(1.5.dp, accentColor)
+                    border = if (isDark) BorderStroke(1.5.dp, accentColor) else null
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(ProgramCardGradient, RoundedCornerShape(24.dp))
+                            .then(if (isDark) Modifier.background(ProgramCardGradient, RoundedCornerShape(24.dp)) else Modifier)
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -618,7 +683,7 @@ internal fun ActiveProgramScreen(
                                 )
                             }
                             Text(
-                                text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d")),
+                                text = LocalDate.now().format(ActiveProgramDateFormatter),
                                 color = VirtueLuxury.StoneMuted,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold
@@ -628,7 +693,7 @@ internal fun ActiveProgramScreen(
                         val today = progress.todayActivities
                         if (today.isEmpty()) {
                             Text(
-                                "Your program starts on ${LocalDate.ofEpochDay(progress.enrollment.startEpochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d"))}. Tap any session in the timeline below to preview or start early.",
+                                "Your program starts on ${LocalDate.ofEpochDay(progress.enrollment.startEpochDay).format(ActiveProgramDateFormatter)}. Tap any session in the timeline below to preview or start early.",
                                 color = ProgramMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -770,10 +835,12 @@ internal fun ActiveProgramScreen(
                         }
                     }
                 }
+                }
 
                 // =========================================================================
                 // 4. INTERACTIVE PHASE-FILTERED TIMELINE (EXPANDABLE & ACTIONABLE)
                 // =========================================================================
+                item(key = "active_schedule_header", contentType = "schedule_header") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -809,44 +876,53 @@ internal fun ActiveProgramScreen(
                         }
                         filters.forEach { (phaseNum, label) ->
                             val isSelected = selectedPhaseFilter == phaseNum
-                            Surface(
-                                onClick = { selectedPhaseFilter = phaseNum },
-                                shape = RoundedCornerShape(50),
-                                color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) accentColor else VirtueLuxury.GlassBorder
-                                )
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
-                                )
+                            if (isDark) {
+                                Surface(
+                                    onClick = { selectedPhaseFilter = phaseNum },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isSelected) accentColor else VirtueLuxury.SmokedCard,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isSelected) accentColor else VirtueLuxury.GlassBorder
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                                    )
+                                }
+                            } else {
+                                VirtueGlassPill(
+                                    selected = isSelected,
+                                    onClick = { selectedPhaseFilter = phaseNum }
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else VirtueLuxury.AlabasterText,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-
-                val filteredActivities = remember(progress.activities, selectedPhaseFilter, todayEpochDay, template.phases) {
-                    if (selectedPhaseFilter == 0) {
-                        progress.activities.filter { it.epochDay >= todayEpochDay - 3L }.take(14)
-                    } else {
-                        val phase = template.phases.firstOrNull { it.number == selectedPhaseFilter }
-                        if (phase != null) {
-                            progress.activities.filter { it.dayIndex in phase.startDay..phase.endDay }
-                        } else {
-                            progress.activities.take(14)
-                        }
-                    }
                 }
 
-                filteredActivities.forEach { activity ->
+                items(
+                    items = filteredActivities,
+                    key = { it.id },
+                    contentType = { "program_activity_card" }
+                ) { activity ->
                     val isToday = activity.epochDay == todayEpochDay
                     val isExpanded = expandedActivityId == activity.id
-                    val formattedDate = LocalDate.ofEpochDay(activity.epochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                    val formattedDate = remember(activity.epochDay) {
+                        LocalDate.ofEpochDay(activity.epochDay).format(ActiveProgramDateFormatter)
+                    }
                     val (badgeLabel, badgeTextColor, badgeBgColor, badgeBorderColor) = when {
                         activity.status == ProgramActivityStatus.COMPLETED -> Quad(
                             "✓ Completed",
@@ -884,23 +960,29 @@ internal fun ActiveProgramScreen(
                         onClick = {
                             expandedActivityId = if (isExpanded) null else activity.id
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(20.dp))),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                        border = BorderStroke(
-                            width = if (isToday || isExpanded) 1.5.dp else 1.dp,
-                            color = when {
-                                isToday -> accentColor
-                                isExpanded -> accentColor.copy(alpha = 0.7f)
-                                activity.status == ProgramActivityStatus.COMPLETED -> VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
-                                else -> VirtueLuxury.GlassBorder
-                            }
-                        )
+                        border = if (isDark) {
+                            BorderStroke(
+                                width = if (isToday || isExpanded) 1.5.dp else 1.dp,
+                                color = when {
+                                    isToday -> accentColor
+                                    isExpanded -> accentColor.copy(alpha = 0.7f)
+                                    activity.status == ProgramActivityStatus.COMPLETED -> VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
+                                    else -> VirtueLuxury.GlassBorder
+                                }
+                            )
+                        } else {
+                            null
+                        }
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(ProgramCardGradient, RoundedCornerShape(18.dp))
+                                .then(if (isDark) Modifier.background(ProgramCardGradient, RoundedCornerShape(20.dp)) else Modifier)
                                 .padding(15.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -1025,6 +1107,8 @@ internal fun ActiveProgramScreen(
                 // =========================================================================
                 // 5. PROGRAM CONTROLS FOOTER
                 // =========================================================================
+                item(key = "active_controls_footer", contentType = "footer") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onAdjust,
@@ -1080,6 +1164,8 @@ internal fun ActiveProgramScreen(
                     Text("End and remove protocol", color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
+                }
+                }
             }
         }
     }
@@ -1139,8 +1225,8 @@ private fun GuidedSessionBottomSheet(
     var remainingSeconds by remember(activity.id) { mutableIntStateOf(totalSecondsInitial) }
     var isRunning by remember(activity.id) { mutableStateOf(true) }
 
-    LaunchedEffect(isRunning, remainingSeconds) {
-        if (isRunning && remainingSeconds > 0) {
+    LaunchedEffect(activity.id, isRunning) {
+        while (isRunning && remainingSeconds > 0) {
             delay(1_000L)
             remainingSeconds = (remainingSeconds - 1).coerceAtLeast(0)
         }
@@ -1161,7 +1247,7 @@ private fun GuidedSessionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = VirtueLuxury.SmokedSurface,
+        containerColor = if (VirtueLuxury.isDark) VirtueLuxury.SmokedSurface else Color(0xF7F6EFE6),
         contentColor = VirtueLuxury.AlabasterText,
         scrimColor = VirtueLuxury.ModalScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)

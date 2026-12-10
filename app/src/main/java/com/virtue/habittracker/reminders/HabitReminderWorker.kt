@@ -37,8 +37,8 @@ class HabitReminderWorker @AssistedInject constructor(
         val slot = inputData.getString(HabitReminderScheduler.KEY_SLOT)
             ?: HabitReminderScheduler.SLOT_EVENING
 
-        // Always keep the next day's reminder slots scheduled
-        scheduler.scheduleNextReminder()
+        // Always keep the next day's reminder slots scheduled without churning existing slots
+        scheduler.scheduleNextReminder(forceReschedule = false)
 
         return try {
             val today = LocalDate.now().toEpochDay()

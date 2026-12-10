@@ -20,7 +20,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.App.Starting">
+        android:theme="@style/Theme.VirtueHabitTracker">
 
         <!-- Hilt supplies the WorkerFactory, so disable WorkManager's default initializer. -->
         <provider
@@ -59,9 +59,17 @@
                 android:resource="@xml/virtue_sanctuary_widget_info" />
         </receiver>
 
+        <!-- Internal-only receiver for widget habit toggles and refreshes (not callable by external apps). -->
+        <receiver
+            android:name=".widget.VirtueSanctuaryWidgetActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.App.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

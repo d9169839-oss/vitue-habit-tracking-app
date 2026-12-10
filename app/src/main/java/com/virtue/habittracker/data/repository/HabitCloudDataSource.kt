@@ -24,12 +24,17 @@ import com.virtue.habittracker.domain.model.program.ProgramExperience
 import com.virtue.habittracker.domain.model.program.ProgramPreferences
 import com.virtue.habittracker.domain.model.program.WorkActivityLevel
 import com.virtue.habittracker.domain.service.ProgramPersonalizationEngine
+import com.virtue.habittracker.presentation.home.HabitTimeBlockPreferences
+import com.virtue.habittracker.presentation.onboarding.OnboardingPreferences
+import com.virtue.habittracker.widget.VirtueSanctuaryWidgetProvider
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -44,10 +49,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class HabitCloudDataSource @Inject constructor(
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
     private val auth: FirebaseAuth,
-    private val firestore: FirebaseFirestore,
+    private val firestoreLazy: dagger.Lazy<FirebaseFirestore>,
     private val dao: HabitDao,
     private val programDao: ProgramDao
 ) {
+    private val firestore: FirebaseFirestore
+        get() = firestoreLazy.get()
     private val personalizationEngine = ProgramPersonalizationEngine()
     private fun userIdOrNull(): String? = auth.currentUser?.uid
 
@@ -58,13 +65,30 @@ class HabitCloudDataSource @Inject constructor(
     private var initialProgramEnrollmentsSnapshotReady = false
     private var initialProgramActivitiesSnapshotReady = false
 
+    fun isInitialHabitsHydratedForCurrentUser(): Boolean {
+        val uid = auth.currentUser?.uid ?: return true
+        return syncPreferences(uid).getBoolean(KEY_INITIAL_HABITS_HYDRATED, false) ||
+            syncPreferences(uid).getLong("lastSuccessfulPullMillis", 0L) > 0L
+    }
+
+    fun isInitialProgramsHydratedForCurrentUser(): Boolean {
+        val uid = auth.currentUser?.uid ?: return true
+        return syncPreferences(uid).getBoolean(KEY_INITIAL_PROGRAMS_HYDRATED, false) ||
+            syncPreferences(uid).getLong("lastSuccessfulPullMillis", 0L) > 0L
+    }
+
     /**
      * Wait until the first authoritative Firestore snapshot for both habit collections has been
-     * merged into Room. When offline, the cached snapshot is the best available initial dataset.
+     * merged into Room on a fresh device. Once hydrated once for this UID, subsequent launches
+     * never stall waiting for network even if the user has 0 habits.
      */
     suspend fun awaitInitialRealtimeSnapshot() {
         val expectedUid = auth.currentUser?.uid ?: return
-        // A bounded fallback prevents a stalled network/listener from trapping the user on splash.
+        if (isInitialHabitsHydratedForCurrentUser()) return
+        if (!hasValidatedInternet()) return
+        // Ensure realtime listeners are attached even if background startup hasn't reached them yet.
+        startRealtimeSync()
+        // A bounded fallback prevents a stalled network/listener from holding skeletons indefinitely.
         withTimeoutOrNull(INITIAL_REALTIME_SYNC_TIMEOUT_MILLIS) {
             _initialRealtimeSnapshotReady.first {
                 auth.currentUser?.uid != expectedUid || it
@@ -72,9 +96,12 @@ class HabitCloudDataSource @Inject constructor(
         }
     }
 
-    /** Programs are also hydrated before their first catalogue snapshot is exposed. */
+    /** Programs are also hydrated once on a fresh device before exposing an empty catalogue state. */
     suspend fun awaitInitialProgramSnapshot() {
         val expectedUid = auth.currentUser?.uid ?: return
+        if (isInitialProgramsHydratedForCurrentUser()) return
+        if (!hasValidatedInternet()) return
+        startRealtimeSync()
         withTimeoutOrNull(INITIAL_REALTIME_SYNC_TIMEOUT_MILLIS) {
             _initialProgramSnapshotReady.first {
                 auth.currentUser?.uid != expectedUid || it
@@ -107,6 +134,7 @@ class HabitCloudDataSource @Inject constructor(
         if (collection == HABITS_COLLECTION) initialHabitsSnapshotReady = true
         if (collection == CHECK_INS_COLLECTION) initialCheckInsSnapshotReady = true
         if (initialHabitsSnapshotReady && initialCheckInsSnapshotReady) {
+            syncPreferences(uid).edit().putBoolean(KEY_INITIAL_HABITS_HYDRATED, true).apply()
             _initialRealtimeSnapshotReady.value = true
         }
     }
@@ -117,6 +145,7 @@ class HabitCloudDataSource @Inject constructor(
         if (collection == PROGRAM_ENROLLMENTS_COLLECTION) initialProgramEnrollmentsSnapshotReady = true
         if (collection == PROGRAM_ACTIVITIES_COLLECTION) initialProgramActivitiesSnapshotReady = true
         if (initialProgramEnrollmentsSnapshotReady && initialProgramActivitiesSnapshotReady) {
+            syncPreferences(uid).edit().putBoolean(KEY_INITIAL_PROGRAMS_HYDRATED, true).apply()
             _initialProgramSnapshotReady.value = true
         }
     }
@@ -133,15 +162,18 @@ class HabitCloudDataSource @Inject constructor(
     }
 
     private suspend fun ensureLocalOwner(uid: String) {
+        if (lastVerifiedOwnerUid == uid) return
         val preferences = context.getSharedPreferences(CACHE_OWNER_PREFS, Context.MODE_PRIVATE)
         val previousUid = preferences.getString("uid", null)
         if (previousUid != null && previousUid != uid) {
-            // Never expose one account's cache, biometrics, or queued operations to another account.
+            // Never expose one account's cache, biometrics, time blocks, or queued operations to another account.
             clearLocalTables()
             clearOnDeviceBiometricPrefs()
+            HabitTimeBlockPreferences.clear(context)
             syncPreferences(previousUid).edit().clear().apply()
         }
         preferences.edit().putString("uid", uid).apply()
+        lastVerifiedOwnerUid = uid
     }
 
     suspend fun pendingSyncCount(): Int = dao.getPendingSyncCount()
@@ -183,13 +215,16 @@ class HabitCloudDataSource @Inject constructor(
             runCatching { syncProfileIfPending() }
         }
         removeRealtimeRegistrations()
+        lastVerifiedOwnerUid = null
         clearLocalTables()
         clearOnDeviceBiometricPrefs()
+        HabitTimeBlockPreferences.clear(context)
         context.getSharedPreferences(CACHE_OWNER_PREFS, Context.MODE_PRIVATE)
             .edit().remove("uid").apply()
         if (uid != null) {
             syncPreferences(uid).edit().clear().apply()
         }
+        runCatching { VirtueSanctuaryWidgetProvider.requestRefresh(context) }
     }
 
     /**
@@ -220,11 +255,15 @@ class HabitCloudDataSource @Inject constructor(
 
     /**
      * Clears all local Room tables and every local preference store (biometrics, sync cursors,
-     * onboarding flags, reminder settings, and notification permission flags) after account deletion.
+     * time-block mappings, onboarding flags, reminder settings, and notification permission flags)
+     * after account deletion.
      */
     suspend fun clearAllLocalUserData(uid: String?) {
         removeRealtimeRegistrations()
+        lastVerifiedOwnerUid = null
         clearLocalTables()
+        HabitTimeBlockPreferences.clear(context)
+        OnboardingPreferences.clearMemoryCache()
         val prefsToWipe = buildList {
             add(CACHE_OWNER_PREFS)
             add(PROGRAM_ONBOARDING_PREFS)
@@ -236,6 +275,7 @@ class HabitCloudDataSource @Inject constructor(
         prefsToWipe.forEach { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().apply()
         }
+        runCatching { VirtueSanctuaryWidgetProvider.requestRefresh(context) }
     }
 
     private fun clearOnDeviceBiometricPrefs() {
@@ -521,37 +561,48 @@ class HabitCloudDataSource @Inject constructor(
         val checkInsSnapshot = if (lastSyncMillis == 0L) checkInsQuery.get().await()
             else checkInsQuery.whereGreaterThan("updatedAtMillis", lastSyncMillis).get().await()
 
-        for (document in habitsSnapshot.documents) {
-            val id = document.getString("id") ?: document.id
-            if (dao.hasPendingSyncOperation("habit:$id")) continue
-            val title = document.getString("title") ?: continue
-            val created = document.getLong("createdEpochDay") ?: continue
-            dao.upsertHabitFromCloud(HabitEntity(
-                id = id,
-                title = title,
-                description = document.getString("description").orEmpty(),
-                createdEpochDay = created,
-                inactiveFromEpochDay = document.getLong("inactiveFromEpochDay")
-            ))
+        val pendingKeys = dao.getPendingSyncKeys().toHashSet()
+        val habitsToUpsert = buildList {
+            for (document in habitsSnapshot.documents) {
+                val id = document.getString("id") ?: document.id
+                if ("habit:$id" in pendingKeys) continue
+                val title = document.getString("title") ?: continue
+                val created = document.getLong("createdEpochDay") ?: continue
+                add(
+                    HabitEntity(
+                        id = id,
+                        title = title,
+                        description = document.getString("description").orEmpty(),
+                        createdEpochDay = created,
+                        inactiveFromEpochDay = document.getLong("inactiveFromEpochDay")
+                    )
+                )
+            }
         }
+        if (habitsToUpsert.isNotEmpty()) dao.upsertHabitsFromCloud(habitsToUpsert)
 
+        val checkInsToUpsert = mutableListOf<HabitCheckInEntity>()
+        val checkInsToDelete = mutableListOf<Pair<String, Long>>()
         for (document in checkInsSnapshot.documents) {
             val habitId = document.getString("habitId") ?: continue
             val epochDay = document.getLong("epochDay") ?: continue
             val key = "checkin:${habitId}_${epochDay}"
-            if (dao.hasPendingSyncOperation(key)) continue
+            if (key in pendingKeys) continue
 
             if (document.getBoolean("deleted") == true) {
-                dao.deleteCheckIn(habitId, epochDay)
+                checkInsToDelete += habitId to epochDay
             } else {
                 val completed = document.getBoolean("completed") ?: continue
-                dao.upsertCheckInFromCloud(HabitCheckInEntity(
+                checkInsToUpsert += HabitCheckInEntity(
                     habitId = habitId,
                     epochDay = epochDay,
                     completed = completed,
                     updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
-                ))
+                )
             }
+        }
+        if (checkInsToUpsert.isNotEmpty() || checkInsToDelete.isNotEmpty()) {
+            dao.mergeCheckInsFromCloud(checkInsToUpsert, checkInsToDelete)
         }
 
         val enrollmentsQuery = userRef.collection("programEnrollments")
@@ -725,6 +776,7 @@ class HabitCloudDataSource @Inject constructor(
      * directly. The existing WorkManager outbox remains responsible for reliable uploads and
      * periodic catch-up when a device is offline or a listener is unavailable.
      */
+    @Synchronized
     fun startRealtimeSync() {
         if (realtimeAuthListener != null) return
 
@@ -766,35 +818,37 @@ class HabitCloudDataSource @Inject constructor(
                 }
 
                 realtimeScope.launch {
-                    if (auth.currentUser?.uid != uid) return@launch
-                    snapshot.documentChanges.forEach { change ->
-                        val document = change.document
-                        val habitId = document.getString("id") ?: document.id
+                    habitsSnapshotMutex.withLock {
+                        if (auth.currentUser?.uid != uid) return@withLock
                         runCatching {
-                            if (auth.currentUser?.uid != uid) return@runCatching
-                            // An unuploaded local edit always wins over an incoming remote event.
-                            if (dao.hasPendingSyncOperation("habit:$habitId")) return@runCatching
-                            if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED) {
-                                return@runCatching
+                            val pendingKeys = dao.getPendingSyncKeys().toHashSet()
+                            val batch = buildList {
+                                snapshot.documentChanges.forEach { change ->
+                                    if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED) return@forEach
+                                    val document = change.document
+                                    val habitId = document.getString("id") ?: document.id
+                                    if ("habit:$habitId" in pendingKeys) return@forEach
+                                    val title = document.getString("title") ?: return@forEach
+                                    val createdEpochDay = document.getLong("createdEpochDay") ?: return@forEach
+                                    add(
+                                        HabitEntity(
+                                            id = habitId,
+                                            title = title,
+                                            description = document.getString("description").orEmpty(),
+                                            createdEpochDay = createdEpochDay,
+                                            inactiveFromEpochDay = document.getLong("inactiveFromEpochDay")
+                                        )
+                                    )
+                                }
                             }
-                            val title = document.getString("title") ?: return@runCatching
-                            val createdEpochDay = document.getLong("createdEpochDay")
-                                ?: return@runCatching
-
-                            dao.upsertHabitFromCloud(
-                                HabitEntity(
-                                    id = habitId,
-                                    title = title,
-                                    description = document.getString("description").orEmpty(),
-                                    createdEpochDay = createdEpochDay,
-                                    inactiveFromEpochDay = document.getLong("inactiveFromEpochDay")
-                                )
-                            )
+                            if (batch.isNotEmpty() && auth.currentUser?.uid == uid) {
+                                dao.upsertHabitsFromCloud(batch)
+                            }
                         }
-                    }
-                    // Online startup waits for the server snapshot, not an empty cache snapshot.
-                    if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
-                        markInitialSnapshotReady(uid, HABITS_COLLECTION)
+                        // Online startup waits for the server snapshot, not an empty cache snapshot.
+                        if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
+                            markInitialSnapshotReady(uid, HABITS_COLLECTION)
+                        }
                     }
                 }
             }
@@ -808,38 +862,40 @@ class HabitCloudDataSource @Inject constructor(
                 }
 
                 realtimeScope.launch {
-                    if (auth.currentUser?.uid != uid) return@launch
-                    snapshot.documentChanges.forEach { change ->
-                        val document = change.document
-                        val habitId = document.getString("habitId") ?: return@forEach
-                        val epochDay = document.getLong("epochDay") ?: return@forEach
-                        val operationKey = "checkin:${habitId}_${epochDay}"
-
+                    checkInsSnapshotMutex.withLock {
+                        if (auth.currentUser?.uid != uid) return@withLock
                         runCatching {
-                            if (auth.currentUser?.uid != uid) return@runCatching
-                            // Do not overwrite a check-in that this device has not uploaded yet.
-                            if (dao.hasPendingSyncOperation(operationKey)) return@runCatching
+                            val pendingKeys = dao.getPendingSyncKeys().toHashSet()
+                            val toUpsert = mutableListOf<HabitCheckInEntity>()
+                            val toDelete = mutableListOf<Pair<String, Long>>()
+                            snapshot.documentChanges.forEach { change ->
+                                val document = change.document
+                                val habitId = document.getString("habitId") ?: return@forEach
+                                val epochDay = document.getLong("epochDay") ?: return@forEach
+                                val operationKey = "checkin:${habitId}_${epochDay}"
+                                if (operationKey in pendingKeys) return@forEach
 
-                            if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
-                                document.getBoolean("deleted") == true
-                            ) {
-                                dao.deleteCheckIn(habitId, epochDay)
-                            } else {
-                                val completed = document.getBoolean("completed")
-                                    ?: return@runCatching
-                                dao.upsertCheckInFromCloud(
-                                    HabitCheckInEntity(
+                                if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
+                                    document.getBoolean("deleted") == true
+                                ) {
+                                    toDelete += habitId to epochDay
+                                } else {
+                                    val completed = document.getBoolean("completed") ?: return@forEach
+                                    toUpsert += HabitCheckInEntity(
                                         habitId = habitId,
                                         epochDay = epochDay,
                                         completed = completed,
                                         updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
                                     )
-                                )
+                                }
+                            }
+                            if ((toUpsert.isNotEmpty() || toDelete.isNotEmpty()) && auth.currentUser?.uid == uid) {
+                                dao.mergeCheckInsFromCloud(toUpsert, toDelete)
                             }
                         }
-                    }
-                    if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
-                        markInitialSnapshotReady(uid, CHECK_INS_COLLECTION)
+                        if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
+                            markInitialSnapshotReady(uid, CHECK_INS_COLLECTION)
+                        }
                     }
                 }
             }
@@ -855,52 +911,54 @@ class HabitCloudDataSource @Inject constructor(
                 }
 
                 realtimeScope.launch {
-                    if (auth.currentUser?.uid != uid) return@launch
-                    snapshot.documentChanges.forEach { change ->
-                        val document = change.document
-                        val enrollmentId = document.getString("id") ?: document.id
-                        runCatching {
-                            if (auth.currentUser?.uid != uid) return@runCatching
-                            if (dao.hasPendingSyncOperation("program-enrollment:$enrollmentId")) return@runCatching
+                    programEnrollmentsSnapshotMutex.withLock {
+                        if (auth.currentUser?.uid != uid) return@withLock
+                        snapshot.documentChanges.forEach { change ->
+                            val document = change.document
+                            val enrollmentId = document.getString("id") ?: document.id
+                            runCatching {
+                                if (auth.currentUser?.uid != uid) return@runCatching
+                                if (dao.hasPendingSyncOperation("program-enrollment:$enrollmentId")) return@runCatching
 
-                            if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
-                                document.getBoolean("deleted") == true
-                            ) {
-                                programDao.deleteActivitiesForEnrollment(enrollmentId)
-                                programDao.deleteEnrollmentRow(enrollmentId)
-                            } else {
-                                val title = document.getString("titleSnapshot") ?: return@runCatching
-                                val templateId = document.getString("templateId") ?: return@runCatching
-                                val entity = ProgramEnrollmentEntity(
-                                    id = enrollmentId,
-                                    templateId = templateId,
-                                    templateVersion = (document.getLong("templateVersion") ?: 1L).toInt(),
-                                    titleSnapshot = title,
-                                    category = document.getString("category") ?: "FITNESS",
-                                    durationDays = (document.getLong("durationDays") ?: 30L).toInt(),
-                                    startEpochDay = document.getLong("startEpochDay") ?: return@runCatching,
-                                    status = document.getString("status") ?: "ACTIVE",
-                                    availableMinutesPerDay = (document.getLong("availableMinutesPerDay") ?: 15L).toInt(),
-                                    availableDaysPerWeek = (document.getLong("availableDaysPerWeek") ?: 5L).toInt(),
-                                    experience = document.getString("experience") ?: "BEGINNER",
-                                    workActivityLevel = document.getString("workActivityLevel") ?: "MIXED",
-                                    equipment = document.getString("equipment") ?: "NONE",
-                                    isPremium = document.getBoolean("isPremium") ?: false,
-                                    createdAtMillis = document.getLong("createdAtMillis") ?: 0L,
-                                    updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
-                                )
-                                programDao.upsertEnrollment(entity)
-                                ensureLocalProgramScheduleAndProgress(
-                                    enrollment = entity,
-                                    completedDayIndices = extractDayIndexSet(document.get("completedDayIndices")),
-                                    skippedDayIndices = extractDayIndexSet(document.get("skippedDayIndices")),
-                                    lastCompletedDayIndex = (document.getLong("lastCompletedDayIndex") ?: 0L).toInt()
-                                )
+                                if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
+                                    document.getBoolean("deleted") == true
+                                ) {
+                                    programDao.deleteActivitiesForEnrollment(enrollmentId)
+                                    programDao.deleteEnrollmentRow(enrollmentId)
+                                } else {
+                                    val title = document.getString("titleSnapshot") ?: return@runCatching
+                                    val templateId = document.getString("templateId") ?: return@runCatching
+                                    val entity = ProgramEnrollmentEntity(
+                                        id = enrollmentId,
+                                        templateId = templateId,
+                                        templateVersion = (document.getLong("templateVersion") ?: 1L).toInt(),
+                                        titleSnapshot = title,
+                                        category = document.getString("category") ?: "FITNESS",
+                                        durationDays = (document.getLong("durationDays") ?: 30L).toInt(),
+                                        startEpochDay = document.getLong("startEpochDay") ?: return@runCatching,
+                                        status = document.getString("status") ?: "ACTIVE",
+                                        availableMinutesPerDay = (document.getLong("availableMinutesPerDay") ?: 15L).toInt(),
+                                        availableDaysPerWeek = (document.getLong("availableDaysPerWeek") ?: 5L).toInt(),
+                                        experience = document.getString("experience") ?: "BEGINNER",
+                                        workActivityLevel = document.getString("workActivityLevel") ?: "MIXED",
+                                        equipment = document.getString("equipment") ?: "NONE",
+                                        isPremium = document.getBoolean("isPremium") ?: false,
+                                        createdAtMillis = document.getLong("createdAtMillis") ?: 0L,
+                                        updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
+                                    )
+                                    programDao.upsertEnrollment(entity)
+                                    ensureLocalProgramScheduleAndProgress(
+                                        enrollment = entity,
+                                        completedDayIndices = extractDayIndexSet(document.get("completedDayIndices")),
+                                        skippedDayIndices = extractDayIndexSet(document.get("skippedDayIndices")),
+                                        lastCompletedDayIndex = (document.getLong("lastCompletedDayIndex") ?: 0L).toInt()
+                                    )
+                                }
                             }
                         }
-                    }
-                    if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
-                        markInitialProgramSnapshotReady(uid, PROGRAM_ENROLLMENTS_COLLECTION)
+                        if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
+                            markInitialProgramSnapshotReady(uid, PROGRAM_ENROLLMENTS_COLLECTION)
+                        }
                     }
                 }
             }
@@ -914,40 +972,42 @@ class HabitCloudDataSource @Inject constructor(
                 }
 
                 realtimeScope.launch {
-                    if (auth.currentUser?.uid != uid) return@launch
-                    snapshot.documentChanges.forEach { change ->
-                        val document = change.document
-                        val activityId = document.getString("id") ?: document.id
-                        runCatching {
-                            if (auth.currentUser?.uid != uid) return@runCatching
-                            if (dao.hasPendingSyncOperation("program-activity:$activityId")) return@runCatching
+                    programActivitiesSnapshotMutex.withLock {
+                        if (auth.currentUser?.uid != uid) return@withLock
+                        snapshot.documentChanges.forEach { change ->
+                            val document = change.document
+                            val activityId = document.getString("id") ?: document.id
+                            runCatching {
+                                if (auth.currentUser?.uid != uid) return@runCatching
+                                if (dao.hasPendingSyncOperation("program-activity:$activityId")) return@runCatching
 
-                            if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
-                                document.getBoolean("deleted") == true
-                            ) {
-                                resetOrDeleteActivityFromCloud(activityId)
-                            } else {
-                                val enrollmentId = document.getString("enrollmentId") ?: return@runCatching
-                                val dayIndex = (document.getLong("dayIndex") ?: return@runCatching).toInt()
-                                programDao.upsertActivity(
-                                    ProgramActivityEntity(
-                                        id = activityId,
-                                        enrollmentId = enrollmentId,
-                                        dayIndex = dayIndex,
-                                        epochDay = document.getLong("epochDay") ?: return@runCatching,
-                                        phaseTitle = document.getString("phaseTitle") ?: "",
-                                        title = document.getString("title") ?: return@runCatching,
-                                        instructions = document.getString("instructions") ?: "",
-                                        estimatedMinutes = (document.getLong("estimatedMinutes") ?: 0L).toInt(),
-                                        status = document.getString("status") ?: "PENDING",
-                                        updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
+                                if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED ||
+                                    document.getBoolean("deleted") == true
+                                ) {
+                                    resetOrDeleteActivityFromCloud(activityId)
+                                } else {
+                                    val enrollmentId = document.getString("enrollmentId") ?: return@runCatching
+                                    val dayIndex = (document.getLong("dayIndex") ?: return@runCatching).toInt()
+                                    programDao.upsertActivity(
+                                        ProgramActivityEntity(
+                                            id = activityId,
+                                            enrollmentId = enrollmentId,
+                                            dayIndex = dayIndex,
+                                            epochDay = document.getLong("epochDay") ?: return@runCatching,
+                                            phaseTitle = document.getString("phaseTitle") ?: "",
+                                            title = document.getString("title") ?: return@runCatching,
+                                            instructions = document.getString("instructions") ?: "",
+                                            estimatedMinutes = (document.getLong("estimatedMinutes") ?: 0L).toInt(),
+                                            status = document.getString("status") ?: "PENDING",
+                                            updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
-                    }
-                    if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
-                        markInitialProgramSnapshotReady(uid, PROGRAM_ACTIVITIES_COLLECTION)
+                        if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
+                            markInitialProgramSnapshotReady(uid, PROGRAM_ACTIVITIES_COLLECTION)
+                        }
                     }
                 }
             }
@@ -966,7 +1026,9 @@ class HabitCloudDataSource @Inject constructor(
         const val CHECK_INS_COLLECTION = "habitCheckIns"
         const val PROGRAM_ENROLLMENTS_COLLECTION = "programEnrollments"
         const val PROGRAM_ACTIVITIES_COLLECTION = "programActivities"
-        const val INITIAL_REALTIME_SYNC_TIMEOUT_MILLIS = 12_000L
+        const val INITIAL_REALTIME_SYNC_TIMEOUT_MILLIS = 2_500L
+        const val KEY_INITIAL_HABITS_HYDRATED = "initial_habits_hydrated"
+        const val KEY_INITIAL_PROGRAMS_HYDRATED = "initial_programs_hydrated"
 
         const val CACHE_OWNER_PREFS = "habit_cache_owner"
         const val PROGRAM_ONBOARDING_PREFS = "virtue_program_onboarding_prefs"
@@ -978,7 +1040,12 @@ class HabitCloudDataSource @Inject constructor(
     private val realtimeScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
     )
+    private val habitsSnapshotMutex = Mutex()
+    private val checkInsSnapshotMutex = Mutex()
+    private val programEnrollmentsSnapshotMutex = Mutex()
+    private val programActivitiesSnapshotMutex = Mutex()
     private val realtimeRegistrations = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
     @Volatile private var realtimeUid: String? = null
+    @Volatile private var lastVerifiedOwnerUid: String? = null
     @Volatile private var realtimeAuthListener: FirebaseAuth.AuthStateListener? = null
 }

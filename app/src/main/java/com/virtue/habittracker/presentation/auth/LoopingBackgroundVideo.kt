@@ -249,9 +249,13 @@ private class VideoPlayerHolder(
     private var surface: Surface? = null
     private var videoWidth: Int = 0
     private var videoHeight: Int = 0
+    @Volatile
     private var isPrepared: Boolean = false
+    @Volatile
+    private var generation: Long = 0L
     private var reducedMotion: Boolean = false
 
+    @Synchronized
     fun attachAndStart(
         textureView: TextureView,
         surfaceTexture: SurfaceTexture,
@@ -263,6 +267,7 @@ private class VideoPlayerHolder(
         onFirstFrame: () -> Unit
     ) {
         release()
+        val currentGeneration = ++generation
         try {
             reducedMotion = isReducedMotionEnabled(textureView.context)
             val newSurface = Surface(surfaceTexture)
@@ -279,11 +284,13 @@ private class VideoPlayerHolder(
             player.setVolume(0f, 0f)
 
             player.setOnVideoSizeChangedListener { _, vw, vh ->
+                if (generation != currentGeneration) return@setOnVideoSizeChangedListener
                 if (vw > 0 && vh > 0) {
                     videoWidth = vw
                     videoHeight = vh
                     onVideoSizeDetected(vw, vh)
                     textureView.post {
+                        if (generation != currentGeneration) return@post
                         applyVideoTransform(
                             textureView = textureView,
                             viewWidth = if (textureView.width > 0) textureView.width else viewWidth,
@@ -299,6 +306,7 @@ private class VideoPlayerHolder(
             }
 
             player.setOnInfoListener { _, what, _ ->
+                if (generation != currentGeneration) return@setOnInfoListener false
                 if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                     onFirstFrame()
                 }
@@ -306,12 +314,14 @@ private class VideoPlayerHolder(
             }
 
             player.setOnPreparedListener { mp ->
+                if (generation != currentGeneration || mediaPlayer !== mp) return@setOnPreparedListener
                 isPrepared = true
                 if (mp.videoWidth > 0 && mp.videoHeight > 0) {
                     videoWidth = mp.videoWidth
                     videoHeight = mp.videoHeight
                     onVideoSizeDetected(videoWidth, videoHeight)
                     textureView.post {
+                        if (generation != currentGeneration) return@post
                         applyVideoTransform(
                             textureView = textureView,
                             viewWidth = if (textureView.width > 0) textureView.width else viewWidth,
@@ -363,6 +373,7 @@ private class VideoPlayerHolder(
         }
     }
 
+    @Synchronized
     fun resume() {
         if (reducedMotion) return
         val player = mediaPlayer ?: return
@@ -375,6 +386,7 @@ private class VideoPlayerHolder(
         }
     }
 
+    @Synchronized
     fun pause() {
         val player = mediaPlayer ?: return
         if (isPrepared && player.isPlaying) {
@@ -386,7 +398,9 @@ private class VideoPlayerHolder(
         }
     }
 
+    @Synchronized
     fun release() {
+        generation++
         isPrepared = false
         mediaPlayer?.let { player ->
             try {

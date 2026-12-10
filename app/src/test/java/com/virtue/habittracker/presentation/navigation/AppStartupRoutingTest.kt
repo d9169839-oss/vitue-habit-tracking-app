@@ -64,4 +64,37 @@ class AppStartupRoutingTest {
             )
         )
     }
+
+    @Test
+    fun initialStartDestinationLandsDirectlyOnHomeForCachedSignedInUser() {
+        val user = User(id = "uid-1", email = "member@virtue.app", displayName = "Member")
+        assertEquals(
+            AppRoutes.HOME,
+            resolveInitialStartDestination(
+                initialSession = SessionState.SignedIn(user),
+                hasSeenWelcomeOnboarding = false
+            )
+        )
+        assertEquals(
+            AppRoutes.SPLASH,
+            resolveInitialStartDestination(
+                initialSession = SessionState.Loading,
+                hasSeenWelcomeOnboarding = true
+            )
+        )
+        assertEquals(
+            AppRoutes.ONBOARDING,
+            resolveInitialStartDestination(
+                initialSession = SessionState.SignedOut,
+                hasSeenWelcomeOnboarding = false
+            )
+        )
+        assertEquals(
+            AppRoutes.AUTH_GATEWAY,
+            resolveInitialStartDestination(
+                initialSession = SessionState.SignedOut,
+                hasSeenWelcomeOnboarding = true
+            )
+        )
+    }
 }

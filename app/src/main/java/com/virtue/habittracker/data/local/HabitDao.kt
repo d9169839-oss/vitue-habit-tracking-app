@@ -47,6 +47,9 @@ interface HabitDao {
     @Query("SELECT EXISTS(SELECT 1 FROM sync_operations WHERE operationKey = :operationKey)")
     suspend fun hasPendingSyncOperation(operationKey: String): Boolean
 
+    @Query("SELECT operationKey FROM sync_operations")
+    suspend fun getPendingSyncKeys(): List<String>
+
     @Query("SELECT queuedAtMillis FROM sync_operations WHERE operationKey = :operationKey LIMIT 1")
     suspend fun getPendingSyncTimestamp(operationKey: String): Long?
 
@@ -69,7 +72,22 @@ interface HabitDao {
     suspend fun upsertHabitFromCloud(habit: HabitEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHabitsFromCloud(habits: List<HabitEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCheckInFromCloud(checkIn: HabitCheckInEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCheckInsFromCloud(checkIns: List<HabitCheckInEntity>)
+
+    @Transaction
+    suspend fun mergeCheckInsFromCloud(
+        toUpsert: List<HabitCheckInEntity>,
+        toDelete: List<Pair<String, Long>>
+    ) {
+        if (toUpsert.isNotEmpty()) upsertCheckInsFromCloud(toUpsert)
+        toDelete.forEach { (habitId, epochDay) -> deleteCheckIn(habitId, epochDay) }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCheckIn(checkIn: HabitCheckInEntity)

@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -56,18 +57,35 @@ internal fun resolvePostSplashDestination(
 }
 
 /**
+ * Resolves the initial NavHost start destination synchronously on frame 1 so returning signed-in
+ * users (including notification & widget launches) land directly on Home with zero splash hop.
+ */
+internal fun resolveInitialStartDestination(
+    initialSession: SessionState,
+    hasSeenWelcomeOnboarding: Boolean
+): String = resolvePostSplashDestination(initialSession, hasSeenWelcomeOnboarding) ?: AppRoutes.SPLASH
+
+/**
  * Cold start & authentication navigation flow:
- * 1. Clean static Splash Screen while session state resolves (zero artificial delay).
- * 2. First-Install Welcome Onboarding (swipeable 3-slide brand story) -> Atmospheric Auth Gateway.
- * 3. Returning Signed-Out User -> Atmospheric Auth Gateway (looping video + Google / Email card).
- * 4. Returning Signed-In User -> Immediate handoff into Home Sanctuary (skeleton cards show while habits load).
+ * 1. Returning Signed-In User (including Notification/Widget taps) -> Direct Frame-1 Home Sanctuary.
+ * 2. Unknown Session -> Clean static Splash Screen while session state resolves (zero artificial delay).
+ * 3. First-Install Welcome Onboarding (swipeable 3-slide brand story) -> Atmospheric Auth Gateway.
+ * 4. Returning Signed-Out User -> Atmospheric Auth Gateway (looping video + Google / Email card).
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    homeFocusSignal: Long = 0L
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val sessionViewModel: AuthStateViewModel = hiltViewModel()
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
+    val startDestination = remember {
+        resolveInitialStartDestination(
+            initialSession = sessionViewModel.state.value,
+            hasSeenWelcomeOnboarding = OnboardingPreferences.hasSeenWelcomeOnboarding(context)
+        )
+    }
 
     LaunchedEffect(session) {
         if (session is SessionState.SignedIn) {
@@ -102,7 +120,7 @@ fun AppNavigation() {
     ) {
         NavHost(
             navController = navController,
-            startDestination = AppRoutes.SPLASH,
+            startDestination = startDestination,
             enterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
             exitTransition = { fadeOut(tween(140, easing = FastOutSlowInEasing)) },
             popEnterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
@@ -121,9 +139,18 @@ fun AppNavigation() {
                     }
                 }
                 WelcomeOnboardingScreen(
-                    onGetStarted = enterAuthGateway,
-                    onSignIn = enterAuthGateway,
-                    onSkip = enterAuthGateway
+                    onCompleteSetup = { draft ->
+                        OnboardingPreferences.savePendingDraft(context, draft)
+                        enterAuthGateway()
+                    },
+                    onSignIn = {
+                        OnboardingPreferences.clearPendingDraft(context)
+                        enterAuthGateway()
+                    },
+                    onSkip = {
+                        OnboardingPreferences.clearPendingDraft(context)
+                        enterAuthGateway()
+                    }
                 )
             }
 
@@ -135,6 +162,7 @@ fun AppNavigation() {
             ) {
                 val vm: AuthViewModel = hiltViewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
+                val pendingDraft = remember { OnboardingPreferences.getPendingDraft(context) }
                 LaunchedEffect(vm) {
                     vm.events.collect { event ->
                         if (event == AuthEvent.Authenticated) {
@@ -149,6 +177,7 @@ fun AppNavigation() {
                 AuthGatewayScreen(
                     state = state,
                     vm = vm,
+                    pendingDraft = pendingDraft,
                     onContinueWithEmail = {
                         navController.navigate(AppRoutes.LOGIN) {
                             launchSingleTop = true
@@ -275,6 +304,7 @@ fun AppNavigation() {
 
             composable(AppRoutes.HOME) {
                 App(
+                    homeFocusSignal = homeFocusSignal,
                     onSignOut = {
                         navController.navigate(AppRoutes.AUTH_GATEWAY) {
                             popUpTo(navController.graph.id) { inclusive = true }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,8 +55,6 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +74,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,10 +82,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -100,14 +102,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.virtue.habittracker.presentation.theme.VirtueGlassPill
+import com.virtue.habittracker.presentation.theme.VirtueGlassTokens
 import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueCanvasBackground
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.virtue.habittracker.domain.model.Habit
 import com.virtue.habittracker.domain.model.HabitDayEntry
 import com.virtue.habittracker.domain.model.HabitDayStatus
+import com.virtue.habittracker.domain.model.program.ProgramCatalog
 import com.virtue.habittracker.domain.model.program.ProgramStatus
 import com.virtue.habittracker.domain.model.summarizeHabitDay
-import com.virtue.habittracker.presentation.history.HistoryViewModel
 import com.virtue.habittracker.presentation.home.HabitTimeBlock
 import com.virtue.habittracker.presentation.home.HabitTimeBlockPreferences
 import com.virtue.habittracker.presentation.home.HomeViewModel
@@ -115,11 +123,15 @@ import com.virtue.habittracker.presentation.programs.ProgramsViewModel
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
 import com.virtue.habittracker.widget.VirtueSanctuaryWidgetProvider
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val HomeMonthDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+private val HomeWeekdayMonthDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
 
 private data class StarterHabitPreset(
     val title: String,
@@ -127,30 +139,32 @@ private data class StarterHabitPreset(
 )
 
 private val StarterHabitPresets = listOf(
-    StarterHabitPreset("Morning Hydration (500ml)", "Drink a full glass of water within 15 minutes of waking"),
-    StarterHabitPreset("AM Skincare & Grooming", "Cleanse, moisturize, and apply daily broad-spectrum SPF"),
-    StarterHabitPreset("10-Min Morning Sunlight", "Step outside for natural daylight to anchor circadian rhythm"),
-    StarterHabitPreset("20-Min Deep Reading", "Read 10+ pages of non-fiction or skill-building material"),
-    StarterHabitPreset("8,000 Daily Steps Walk", "Complete a brisk outdoor walk for metabolic and mental clarity"),
-    StarterHabitPreset("Digital Sunset (No Screens)", "Put phone away 30 minutes before sleep window")
+    StarterHabitPreset("Morning Glass of Water", "One effortless win in the first 5 minutes after waking"),
+    StarterHabitPreset("5-Min Morning Daylight", "Step by a window or outside for natural light and steadier energy"),
+    StarterHabitPreset("3 Slow Reset Breaths", "Double inhale, long gentle exhale whenever tension creeps in"),
+    StarterHabitPreset("10-Min Movement or Walk", "Gentle steps or stretching — showing up always counts"),
+    StarterHabitPreset("Morning Cleanse & SPF", "Simple rinse, moisturizer, and sunscreen in under 3 minutes"),
+    StarterHabitPreset("Evening Screen Wind-Down", "Put away endless feeds 30 minutes before bed")
 )
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTab(
     modifier: Modifier,
-    visible: Boolean,
+    @Suppress("UNUSED_PARAMETER") visible: Boolean,
     vm: HomeViewModel,
-    historyViewModel: HistoryViewModel,
     onOpenHistory: () -> Unit,
+    userDisplayName: String = "",
+    recommendedProgramId: String? = null,
     onOpenPrograms: () -> Unit = {},
     onOpenActiveProgram: (enrollmentId: String) -> Unit = { onOpenPrograms() },
     programsViewModel: ProgramsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val date by vm.selectedDate.collectAsStateWithLifecycle()
-    val habits by vm.habits.collectAsStateWithLifecycle()
-    val isLoading by vm.isLoading.collectAsStateWithLifecycle()
+    val habitsState by vm.habitsState.collectAsStateWithLifecycle()
+    val habits = habitsState.habits
+    val isLoading = habitsState.isLoading
     val programsState by programsViewModel.uiState.collectAsStateWithLifecycle()
     val timeBlockSnapshot by HabitTimeBlockPreferences.snapshot.collectAsStateWithLifecycle()
     val activePrograms = remember(programsState.programs) {
@@ -168,20 +182,46 @@ fun HomeTab(
     var hasManualTimeBlock by remember { mutableStateOf(false) }
     var formError by remember { mutableStateOf<String?>(null) }
     var selectedTimeFilter by remember { mutableStateOf<HabitTimeBlock?>(null) }
+    var activeNowBlock by remember { mutableStateOf(HabitTimeBlock.currentForTime()) }
+    var todayDate by remember { mutableStateOf(LocalDate.now()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(Unit) {
-        HabitTimeBlockPreferences.ensureLoaded(context)
-        vm.selectDate(LocalDate.now())
+    // Keep time-of-day greeting, active NOW section, and midnight date rollover fresh on resume.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val nowDate = LocalDate.now()
+                if (nowDate != todayDate) {
+                    val wasViewingPreviousToday = vm.selectedDate.value == todayDate
+                    todayDate = nowDate
+                    if (wasViewingPreviousToday) vm.selectDate(nowDate)
+                }
+                val latestBlock = HabitTimeBlock.currentForTime()
+                if (latestBlock != activeNowBlock) {
+                    activeNowBlock = latestBlock
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Keep the interactive Android Home Screen Widget synced whenever today's habits update.
-    LaunchedEffect(habits, date) {
-        if (date == LocalDate.now()) {
-            VirtueSanctuaryWidgetProvider.requestRefresh(context)
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            HabitTimeBlockPreferences.ensureLoaded(context)
         }
     }
 
-    val summary = summarizeHabitDay(date.toEpochDay(), habits)
+    // Keep the interactive Android Home Screen Widget synced whenever today's loaded habits update.
+    LaunchedEffect(habits, date, isLoading, todayDate) {
+        if (!isLoading && date == todayDate) {
+            withContext(Dispatchers.IO) {
+                runCatching { VirtueSanctuaryWidgetProvider.requestRefresh(context) }
+            }
+        }
+    }
+
+    val summary = remember(date, habits) { summarizeHabitDay(date.toEpochDay(), habits) }
     val totalHabits = habits.size
     val progressPercentage = if (totalHabits == 0) 0 else (summary.completedCount * 100) / totalHabits
     val targetProgressFloat = if (totalHabits == 0) 0f else summary.completedCount.toFloat() / totalHabits.toFloat()
@@ -215,8 +255,7 @@ fun HomeTab(
         }
     }
 
-    val activeNowBlock = remember { HabitTimeBlock.currentForTime() }
-    val orderedBlocks = remember { HabitTimeBlock.orderedForTime() }
+    val orderedBlocks = remember(activeNowBlock) { HabitTimeBlock.orderedForTime() }
     val habitsByBlock = remember(habits, timeBlockSnapshot) {
         habits.groupBy { entry ->
             timeBlockSnapshot.resolve(
@@ -239,22 +278,40 @@ fun HomeTab(
         }
     }
 
-    val greetingEyebrow = remember {
-        val hour = LocalTime.now().hour
-        when {
-            hour < 12 -> "MORNING SANCTUARY"
-            hour < 17 -> "AFTERNOON CADENCE"
-            else -> "EVENING REFLECTION"
+    val greetingEyebrow = remember(activeNowBlock) {
+        when (activeNowBlock) {
+            HabitTimeBlock.MORNING -> "MORNING SANCTUARY"
+            HabitTimeBlock.MIDDAY -> "AFTERNOON CHECK-IN"
+            HabitTimeBlock.EVENING, HabitTimeBlock.ANYTIME -> "EVENING WIND-DOWN"
         }
+    }
+    val firstName = remember(userDisplayName) {
+        userDisplayName.trim().substringBefore(" ")
+            .takeIf {
+                it.isNotBlank() &&
+                    !it.equals("Virtue", ignoreCase = true) &&
+                    !it.equals("Member", ignoreCase = true)
+            }
+    }
+    val greetingHeadline = remember(activeNowBlock, firstName) {
+        val period = when (activeNowBlock) {
+            HabitTimeBlock.MORNING -> "Good morning"
+            HabitTimeBlock.MIDDAY -> "Good afternoon"
+            HabitTimeBlock.EVENING, HabitTimeBlock.ANYTIME -> "Good evening"
+        }
+        if (firstName != null) "$period, $firstName." else "$period."
+    }
+    val matchedProgram = remember(recommendedProgramId) {
+        recommendedProgramId?.let(ProgramCatalog::find)
     }
 
     Box(
-        modifier = modifier
-            .offset(x = if (visible) 0.dp else 10_000.dp)
-            .background(VirtueLuxury.ForestNight)
+        modifier = modifier.background(VirtueTabBackdropColor)
     ) {
+        val isDark = VirtueLuxury.isDark
         val layout = VirtueLuxury.layout
-        val skeletonShimmer = rememberSkeletonShimmerBrush()
+        // Only run the infinite shimmer clock while loading so HomeTab doesn't recompose 60fps when idle.
+        val skeletonShimmer = if (isLoading) rememberSkeletonShimmerBrush() else null
         val heroRingColor = if (allCompleted) VirtueLuxury.RewardGold else VirtueLuxury.Hearth
         val celebrationGlowAlpha by animateFloatAsState(
             targetValue = if (allCompleted) 0.26f else 0.14f,
@@ -300,7 +357,7 @@ fun HomeTab(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Today is yours.",
+                            text = greetingHeadline,
                             style = MaterialTheme.typography.headlineMedium,
                             color = VirtueLuxury.AlabasterText,
                             maxLines = 1,
@@ -308,33 +365,33 @@ fun HomeTab(
                         )
                     }
 
-                    // Smoked-glass History shortcut pill aligned cleanly with header
-                    Surface(
-                        onClick = onOpenHistory,
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
+                    // Frosted glass History shortcut pill aligned cleanly with header
+                    VirtueGlassPill(
+                        selected = false,
+                        onClick = onOpenHistory
                     ) {
                         Row(
                             modifier = Modifier.padding(
-                                horizontal = if (layout.isCompact) 11.dp else 13.dp,
-                                vertical = if (layout.isCompact) 6.dp else 7.dp
+                                horizontal = if (layout.isCompact) 13.dp else 16.dp,
+                                vertical = if (layout.isCompact) 7.dp else 8.dp
                             ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.History,
-                                contentDescription = "History",
-                                tint = VirtueLuxury.HearthGlow,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            if (isDark) {
+                                Icon(
+                                    imageVector = Icons.Filled.History,
+                                    contentDescription = "History",
+                                    tint = VirtueLuxury.HearthGlow,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                             Text(
                                 text = "History",
                                 color = VirtueLuxury.AlabasterText,
-                                fontSize = if (layout.isCompact) 11.5.sp else 12.sp,
+                                fontSize = if (layout.isCompact) 11.5.sp else 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.3.sp,
+                                letterSpacing = 0.2.sp,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -348,59 +405,9 @@ fun HomeTab(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     itemVerticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        onClick = { vm.previousDay() },
-                        shape = CircleShape,
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                        modifier = Modifier.size(if (layout.isCompact) 32.dp else 34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.ChevronLeft,
-                                contentDescription = "Previous day",
-                                tint = VirtueLuxury.HearthGlow,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = { vm.selectDate(LocalDate.now()) },
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = if (layout.isCompact) 11.dp else 13.dp,
-                                vertical = if (layout.isCompact) 6.dp else 7.dp
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CalendarToday,
-                                contentDescription = null,
-                                tint = VirtueLuxury.Hearth,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = if (date == LocalDate.now()) {
-                                    "Today, " + date.format(DateTimeFormatter.ofPattern("MMM d"))
-                                } else {
-                                    date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                color = VirtueLuxury.AlabasterText,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                    if (date.isBefore(LocalDate.now())) {
+                    if (isDark) {
                         Surface(
-                            onClick = { vm.nextDay() },
+                            onClick = { vm.previousDay() },
                             shape = CircleShape,
                             color = VirtueLuxury.SmokedCard,
                             border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
@@ -408,8 +415,8 @@ fun HomeTab(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.ChevronRight,
-                                    contentDescription = "Next day",
+                                    imageVector = Icons.Filled.ChevronLeft,
+                                    contentDescription = "Previous day",
                                     tint = VirtueLuxury.HearthGlow,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -418,17 +425,100 @@ fun HomeTab(
                         Surface(
                             onClick = { vm.selectDate(LocalDate.now()) },
                             shape = RoundedCornerShape(50),
-                            color = VirtueLuxury.HearthContainer,
-                            border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.45f))
+                            color = VirtueLuxury.SmokedCard,
+                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = if (layout.isCompact) 11.dp else 13.dp,
+                                    vertical = if (layout.isCompact) 6.dp else 7.dp
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CalendarToday,
+                                    contentDescription = null,
+                                    tint = VirtueLuxury.Hearth,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = if (date == todayDate) {
+                                        "Today, " + date.format(HomeMonthDayFormatter)
+                                    } else {
+                                        date.format(HomeWeekdayMonthDayFormatter)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = VirtueLuxury.AlabasterText,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    } else {
+                        // Light Mode: unified burnished cognac-copper date pill ("< Today, Dec 4")
+                        VirtueGlassPill(selected = true) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = if (layout.isCompact) 8.dp else 10.dp,
+                                    end = if (layout.isCompact) 13.dp else 16.dp,
+                                    top = if (layout.isCompact) 6.dp else 8.dp,
+                                    bottom = if (layout.isCompact) 6.dp else 8.dp
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ChevronLeft,
+                                    contentDescription = "Previous day",
+                                    tint = Color.White,
+                                    modifier = Modifier
+                                        .size(17.dp)
+                                        .clip(CircleShape)
+                                        .clickable { vm.previousDay() }
+                                )
+                                Text(
+                                    text = if (date == todayDate) {
+                                        "Today, " + date.format(HomeMonthDayFormatter)
+                                    } else {
+                                        date.format(HomeWeekdayMonthDayFormatter)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.clickable { vm.selectDate(LocalDate.now()) }
+                                )
+                            }
+                        }
+                    }
+                    if (date.isBefore(LocalDate.now())) {
+                        VirtueGlassPill(
+                            selected = false,
+                            onClick = { vm.nextDay() },
+                            modifier = Modifier.size(if (layout.isCompact) 32.dp else 34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = "Next day",
+                                tint = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        VirtueGlassPill(
+                            selected = false,
+                            onClick = { vm.selectDate(LocalDate.now()) }
                         ) {
                             Text(
                                 text = "Return to Today",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = VirtueLuxury.HearthGlow,
+                                color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -438,7 +528,7 @@ fun HomeTab(
 
             // Hero Daily Sanctuary Card (Shimmer Skeleton while habits load, live card once loaded)
             item(key = "home_hero", contentType = "hero") {
-            if (isLoading) {
+            if (isLoading && skeletonShimmer != null) {
                 HomeHeroSkeletonCard(
                     shimmerBrush = skeletonShimmer,
                     modifier = Modifier.padding(bottom = if (layout.isShortScreen) 2.dp else 6.dp)
@@ -449,7 +539,6 @@ fun HomeTab(
                     skippedCount = summary.notCompletedCount,
                     leftCount = summary.unrecordedCount,
                     totalHabits = totalHabits,
-                    remainingHabits = remainingHabits,
                     progressPercentage = progressPercentage,
                     animatedProgressFloat = animatedProgressFloat,
                     allCompleted = allCompleted,
@@ -503,39 +592,47 @@ fun HomeTab(
                         activePrograms.forEach { activeProgram ->
                             val activeDayActivity = activeProgram.activities.firstOrNull { it.epochDay == date.toEpochDay() }
                                 ?: activeProgram.todayActivities.firstOrNull()
-                            Card(
-                                onClick = { onOpenActiveProgram(activeProgram.enrollment.id) },
-                                modifier = if (isMultiProgram) Modifier.width(308.dp) else Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                                border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.34f))
+                            val cardShape = RoundedCornerShape(if (isDark) 18.dp else 22.dp)
+                            Box(
+                                modifier = (if (isMultiProgram) Modifier.width(308.dp) else Modifier.fillMaxWidth())
+                                    .virtueGlassCard(
+                                        shape = cardShape,
+                                        darkBackground = Brush.linearGradient(
+                                            colors = listOf(VirtueLuxury.BannerTintStart, VirtueLuxury.SmokedCard)
+                                        ),
+                                        darkBorderColor = VirtueLuxury.Hearth.copy(alpha = 0.34f),
+                                        lightElevation = 12.dp
+                                    )
+                                    .clickable { onOpenActiveProgram(activeProgram.enrollment.id) }
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(
-                                            brush = Brush.linearGradient(
-                                                colors = listOf(
-                                                    VirtueLuxury.BannerTintStart,
-                                                    VirtueLuxury.SmokedCard
-                                                )
-                                            ),
-                                            shape = RoundedCornerShape(18.dp)
-                                        )
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(11.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(42.dp)
-                                            .background(VirtueLuxury.HearthContainer, RoundedCornerShape(12.dp))
-                                            .border(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
+                                            .then(
+                                                if (isDark) {
+                                                    Modifier
+                                                        .size(42.dp)
+                                                        .background(VirtueLuxury.HearthContainer, RoundedCornerShape(12.dp))
+                                                        .border(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                                                } else {
+                                                    Modifier
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xEBFFFFFF), CircleShape)
+                                                        .border(1.dp, Color.White, CircleShape)
+                                                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                                                }
+                                            ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "${activeProgram.progressPercent}%",
-                                            color = VirtueLuxury.HearthGlow,
+                                            color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         )
@@ -567,13 +664,9 @@ fun HomeTab(
                                         )
                                     }
 
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = VirtueLuxury.ElevatedSurface,
-                                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
-                                    ) {
+                                    VirtueGlassPill(selected = false) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
@@ -582,14 +675,14 @@ fun HomeTab(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 11.sp,
-                                                color = VirtueLuxury.HearthGlow,
+                                                color = if (isDark) VirtueLuxury.HearthGlow else VirtueLuxury.AlabasterText,
                                                 maxLines = 1,
                                                 softWrap = false
                                             )
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                                 contentDescription = "Open program",
-                                                tint = VirtueLuxury.HearthGlow,
+                                                tint = if (isDark) VirtueLuxury.HearthGlow else VirtueLuxury.AlabasterText,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                         }
@@ -603,24 +696,24 @@ fun HomeTab(
             } else if (!programsState.isInitialLoading) {
                 item(key = "home_programs_discovery", contentType = "programs_banner") {
                 // Editorial Program Discovery Banner when user has 0 active programs
-                Card(
-                    onClick = onOpenPrograms,
+                val discoveryShape = RoundedCornerShape(if (isDark) 18.dp else 22.dp)
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = if (layout.isShortScreen) 2.dp else 6.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
+                        .padding(bottom = if (layout.isShortScreen) 2.dp else 6.dp)
+                        .virtueGlassCard(
+                            shape = discoveryShape,
+                            darkBackground = Brush.linearGradient(
+                                colors = listOf(VirtueLuxury.BannerTintStart, VirtueLuxury.SmokedCard)
+                            ),
+                            darkBorderColor = VirtueLuxury.GlassBorderStrong,
+                            lightElevation = 12.dp
+                        )
+                        .clickable(onClick = onOpenPrograms)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(VirtueLuxury.BannerTintStart, VirtueLuxury.SmokedCard)
-                                ),
-                                shape = RoundedCornerShape(18.dp)
-                            )
                             .padding(
                                 horizontal = if (layout.isCompact) 12.dp else 14.dp,
                                 vertical = if (layout.isShortScreen) 9.dp else 12.dp
@@ -631,13 +724,16 @@ fun HomeTab(
                         Box(
                             modifier = Modifier
                                 .size(if (layout.isCompact) 34.dp else 38.dp)
-                                .background(VirtueLuxury.HearthContainer, CircleShape),
+                                .background(
+                                    if (isDark) VirtueLuxury.HearthContainer else VirtueGlassTokens.LightMutedIconWell,
+                                    CircleShape
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = VirtueLuxury.Hearth,
+                                tint = if (isDark) VirtueLuxury.Hearth else VirtueLuxury.BotanicalSage,
                                 modifier = Modifier.size(if (layout.isCompact) 16.dp else 18.dp)
                             )
                         }
@@ -646,7 +742,11 @@ fun HomeTab(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "12 Guided Mastery Blueprints",
+                                text = if (matchedProgram != null) {
+                                    "Matched for you: ${matchedProgram.title}"
+                                } else {
+                                    "12 Guided Wellness Plans"
+                                },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = VirtueLuxury.AlabasterText,
@@ -654,7 +754,11 @@ fun HomeTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Strength, Skincare, Executive Grooming & Sleep",
+                                text = if (matchedProgram != null) {
+                                    "${matchedProgram.durationDays} days · ${matchedProgram.defaultMinutesPerDay} min/day · Free"
+                                } else {
+                                    "Sleep, Calm, Focus, Strength & Self-Care"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.StoneMuted,
                                 fontSize = 11.sp,
@@ -662,13 +766,9 @@ fun HomeTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = VirtueLuxury.HearthContainer,
-                            border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.40f))
-                        ) {
+                        VirtueGlassPill(selected = false) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -677,14 +777,14 @@ fun HomeTab(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp,
-                                    color = VirtueLuxury.HearthGlow,
+                                    color = if (isDark) VirtueLuxury.HearthGlow else VirtueLuxury.AlabasterText,
                                     maxLines = 1,
                                     softWrap = false
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = VirtueLuxury.HearthGlow,
+                                    tint = if (isDark) VirtueLuxury.HearthGlow else VirtueLuxury.AlabasterText,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -694,7 +794,7 @@ fun HomeTab(
                 }
             }
 
-            // Habits List Header & Brushed Gold Add Button
+            // Habits List Header & Burnished Cognac Add Button
             item(key = "home_rituals_header", contentType = "rituals_header") {
             Row(
                 modifier = Modifier
@@ -715,23 +815,26 @@ fun HomeTab(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
-                    ) {
-                        Text(
-                            text = if (isLoading) "…" else "$totalHabits",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = VirtueLuxury.HearthGlow,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
+                    if (isDark) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VirtueLuxury.SmokedCard,
+                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                        ) {
+                            Text(
+                                text = if (isLoading) "…" else "$totalHabits",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.HearthGlow,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
-                Button(
+                VirtueGlassPill(
+                    selected = true,
                     onClick = {
                         editingHabitId = null
                         title = ""
@@ -740,30 +843,26 @@ fun HomeTab(
                         hasManualTimeBlock = false
                         formError = null
                         showAddDialog = true
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VirtueLuxury.Hearth,
-                        contentColor = VirtueLuxury.OnHearth
-                    ),
-                    contentPadding = PaddingValues(
-                        horizontal = if (layout.isCompact) 13.dp else 16.dp,
-                        vertical = if (layout.isCompact) 7.dp else 8.dp
-                    ),
-                    shape = RoundedCornerShape(50)
+                    }
                 ) {
                     Text(
                         text = "+ Add habit",
                         fontWeight = FontWeight.Bold,
+                        color = if (isDark) VirtueLuxury.OnHearth else Color.White,
                         fontSize = if (layout.isCompact) 12.sp else 13.sp,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        modifier = Modifier.padding(
+                            horizontal = if (layout.isCompact) 14.dp else 17.dp,
+                            vertical = if (layout.isCompact) 8.dp else 9.dp
+                        )
                     )
                 }
             }
             }
 
             // Enhancement #4: Compact Time-of-Day Filter Strip (or Skeleton Pills while loading)
-            if (isLoading) {
+            if (isLoading && skeletonShimmer != null) {
                 item(key = "home_filters_skeleton", contentType = "filter_skeleton") {
                     HabitFilterRowSkeleton(
                         shimmerBrush = skeletonShimmer,
@@ -806,7 +905,7 @@ fun HomeTab(
             }
 
             // Habits List: Shimmer Skeleton Loading -> Empty State -> Virtualized Time-of-Day Habit Sections
-            if (isLoading) {
+            if (isLoading && skeletonShimmer != null) {
                 item(key = "home_section_skeleton", contentType = "section_skeleton") {
                     HabitSectionHeaderSkeleton(shimmerBrush = skeletonShimmer)
                 }
@@ -831,14 +930,10 @@ fun HomeTab(
                 }
             } else if (habits.isEmpty()) {
                 item(key = "home_empty_card", contentType = "empty_card") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-                        ),
-                        shape = RoundedCornerShape(22.dp),
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .virtueGlassCard(shape = RoundedCornerShape(24.dp))
                     ) {
                         Column(
                             modifier = Modifier
@@ -861,12 +956,12 @@ fun HomeTab(
                                 )
                             }
                             Text(
-                                text = "Curate your first ritual.",
+                                text = "Start with one tiny promise.",
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = VirtueLuxury.AlabasterText
                             )
                             Text(
-                                text = "Select a foundational habit below to add it in one tap, or craft a custom daily commitment.",
+                                text = "Tap a quick 1-to-10 minute ritual below to add it right away, or create your own.",
                                 color = VirtueLuxury.StoneMuted,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -877,7 +972,9 @@ fun HomeTab(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 StarterHabitPresets.take(4).forEach { preset ->
-                                    Surface(
+                                    VirtueGlassPill(
+                                        selected = false,
+                                        shape = RoundedCornerShape(14.dp),
                                         onClick = {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             vm.addHabit(
@@ -885,10 +982,7 @@ fun HomeTab(
                                                 description = preset.description,
                                                 onError = {}
                                             )
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = VirtueLuxury.ElevatedSurface,
-                                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
+                                        }
                                     ) {
                                         Text(
                                             text = "+ ${preset.title}",
@@ -902,7 +996,8 @@ fun HomeTab(
                             }
 
                             Spacer(Modifier.height(2.dp))
-                            Button(
+                            VirtueGlassPill(
+                                selected = true,
                                 onClick = {
                                     editingHabitId = null
                                     title = ""
@@ -911,14 +1006,14 @@ fun HomeTab(
                                     hasManualTimeBlock = false
                                     formError = null
                                     showAddDialog = true
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = VirtueLuxury.Hearth,
-                                    contentColor = VirtueLuxury.OnHearth
-                                ),
-                                shape = RoundedCornerShape(14.dp)
+                                }
                             ) {
-                                Text("+ Create custom habit", fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "+ Create custom habit",
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isDark) VirtueLuxury.OnHearth else Color.White,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                                )
                             }
                         }
                     }
@@ -926,14 +1021,10 @@ fun HomeTab(
             } else if (visibleSections.isEmpty() && selectedTimeFilter != null) {
                 item(key = "home_filtered_empty_card", contentType = "filtered_empty") {
                     val chosenBlock = selectedTimeFilter!!
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-                        ),
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .virtueGlassCard(shape = RoundedCornerShape(22.dp))
                     ) {
                         Column(
                             modifier = Modifier
@@ -1068,7 +1159,7 @@ fun HomeTab(
                                             duration = SnackbarDuration.Short
                                         )
                                         if (result == SnackbarResult.ActionPerformed) {
-                                            historyViewModel.reactivateHabitResume(archivedHabitId)
+                                            vm.unarchiveHabit(archivedHabitId)
                                         }
                                     }
                                 },
@@ -1188,7 +1279,7 @@ fun HomeTab(
                             }
                             formError = null
                         },
-                        label = { Text("Ritual name (e.g. AM Skincare & SPF)") },
+                        label = { Text("Habit name (e.g. 5-Min Morning Walk)") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = textFieldColors,
@@ -1363,6 +1454,7 @@ private fun HabitCard(
     )
     val (icon, iconColor) = habitVisualForTitle(entry.habit.title)
 
+    val isDark = VirtueLuxury.isDark
     val cardBorderColor by animateColorAsState(
         targetValue = when (entry.status) {
             HabitDayStatus.COMPLETED -> VirtueLuxury.BotanicalSage.copy(alpha = 0.42f)
@@ -1372,18 +1464,18 @@ private fun HabitCard(
         animationSpec = tween(220),
         label = "habitCardBorder"
     )
+    val cardShape = RoundedCornerShape(if (isDark) 18.dp else 22.dp)
 
-    Card(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .virtueGlassCard(
+                shape = cardShape,
+                darkBorderColor = cardBorderColor,
+                lightElevation = 12.dp
+            )
             .animateContentSize()
-            .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-        ),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, cardBorderColor)
+            .clickable { expanded = !expanded }
     ) {
         Column(
             modifier = Modifier
@@ -1395,26 +1487,35 @@ private fun HabitCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Subtle matte glass icon medallion
+                // Subtle matte glass icon medallion (misty sage in Light Mode)
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    iconColor.copy(alpha = 0.20f),
-                                    VirtueLuxury.ElevatedSurface
-                                )
-                            ),
-                            shape = CircleShape
-                        )
-                        .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape),
+                        .then(
+                            if (isDark) {
+                                Modifier
+                                    .background(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                iconColor.copy(alpha = 0.20f),
+                                                VirtueLuxury.ElevatedSurface
+                                            )
+                                        ),
+                                        shape = CircleShape
+                                    )
+                                    .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape)
+                            } else {
+                                Modifier
+                                    .background(VirtueGlassTokens.LightMutedIconWell, CircleShape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                            }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = iconColor,
+                        tint = if (isDark) iconColor else VirtueLuxury.BotanicalSage,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -1687,7 +1788,6 @@ private fun HomeHeroCard(
     skippedCount: Int,
     leftCount: Int,
     totalHabits: Int,
-    remainingHabits: Int,
     progressPercentage: Int,
     animatedProgressFloat: Float,
     allCompleted: Boolean,
@@ -1699,99 +1799,103 @@ private fun HomeHeroCard(
     heroShimmerColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val isDark = VirtueLuxury.isDark
     val layout = VirtueLuxury.layout
+    val cardShape = RoundedCornerShape(if (isDark) 24.dp else 26.dp)
+    val effectiveRingColor = if (isDark) {
+        heroRingColor
+    } else if (allCompleted) {
+        Color(0xFFC88B36)
+    } else {
+        Color(0xFFBC6D42)
+    }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 3.dp
-        ),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    if (allCompleted) {
-                        VirtueLuxury.RewardGoldBright.copy(alpha = 0.65f)
-                    } else {
-                        VirtueLuxury.HearthGlow.copy(alpha = 0.42f)
-                    },
-                    VirtueLuxury.GlassBorder
-                )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = cardShape,
+                warmChampagneTint = true,
+                darkBackground = if (allCompleted) VirtueLuxury.RewardCardGradient else VirtueLuxury.HeroCardGradient,
+                darkBorderColor = if (allCompleted) {
+                    VirtueLuxury.RewardGoldBright.copy(alpha = 0.65f)
+                } else {
+                    VirtueLuxury.HearthGlow.copy(alpha = 0.42f)
+                },
+                lightElevation = 16.dp
             )
-        )
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    brush = if (allCompleted) VirtueLuxury.RewardCardGradient else VirtueLuxury.HeroCardGradient,
-                    shape = RoundedCornerShape(24.dp)
-                )
+                .padding(
+                    horizontal = layout.cardPaddingHorizontal,
+                    vertical = layout.cardPaddingVertical
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (layout.isCompact) 11.dp else 15.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = layout.cardPaddingHorizontal,
-                        vertical = layout.cardPaddingVertical
-                    ),
-                verticalArrangement = Arrangement.spacedBy(if (layout.isCompact) 11.dp else 15.dp)
+            // Top section: Adaptive Mastery Ring & Overflow-Proof Completion Summary
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (layout.isCompact) 12.dp else 16.dp)
             ) {
-                // Top section: Adaptive Mastery Ring & Overflow-Proof Completion Summary
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (layout.isCompact) 12.dp else 16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(layout.heroRingSize)
-                            .background(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        heroRingColor.copy(alpha = celebrationGlowAlpha),
-                                        Color.Transparent
-                                    )
-                                ),
-                                shape = CircleShape
+                Box(
+                    modifier = Modifier
+                        .size(layout.heroRingSize)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    effectiveRingColor.copy(alpha = if (isDark) celebrationGlowAlpha else 0.14f),
+                                    Color.Transparent
+                                )
                             ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            progress = { animatedProgressFloat },
-                            modifier = Modifier.fillMaxSize(),
-                            color = heroRingColor,
-                            trackColor = VirtueLuxury.InputSurface,
-                            strokeWidth = layout.heroRingStroke
-                        )
-                        Text(
-                            text = "$progressPercentage%",
-                            fontFamily = VirtueLuxury.EditorialSerif,
-                            fontSize = if (layout.isCompact) 15.sp else 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = VirtueLuxury.AlabasterText,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        progress = { animatedProgressFloat },
+                        modifier = Modifier.fillMaxSize(),
+                        color = effectiveRingColor,
+                        trackColor = if (isDark) VirtueLuxury.InputSurface else Color(0x28A05228),
+                        strokeWidth = layout.heroRingStroke
+                    )
+                    Text(
+                        text = "$progressPercentage%",
+                        fontFamily = VirtueLuxury.EditorialSerif,
+                        fontSize = if (layout.isCompact) 15.sp else 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VirtueLuxury.AlabasterText,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(if (layout.isCompact) 4.dp else 6.dp)
-                    ) {
-                        // Status pill stacked above headline so headline gets 100% column width on all screen sizes & font scales
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(if (layout.isCompact) 4.dp else 6.dp)
+                ) {
+                    val statusBadgeText = when {
+                        allCompleted -> "Perfect Day"
+                        isToday -> "Today"
+                        else -> "Selected"
+                    }
+                    val statusBadge: @Composable () -> Unit = {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = if (allCompleted) VirtueLuxury.RewardContainer else VirtueLuxury.HearthContainer,
+                            color = when {
+                                isDark && allCompleted -> VirtueLuxury.RewardContainer
+                                isDark -> VirtueLuxury.HearthContainer
+                                allCompleted -> Color(0x42D5A34E)
+                                else -> Color(0x28BC6D42)
+                            },
                             border = BorderStroke(
                                 1.dp,
-                                if (allCompleted) {
-                                    VirtueLuxury.RewardGold.copy(alpha = 0.55f)
-                                } else {
-                                    VirtueLuxury.Hearth.copy(alpha = 0.38f)
+                                when {
+                                    isDark && allCompleted -> VirtueLuxury.RewardGold.copy(alpha = 0.55f)
+                                    isDark -> VirtueLuxury.Hearth.copy(alpha = 0.38f)
+                                    else -> Color.White.copy(alpha = 0.55f)
                                 }
                             )
                         ) {
@@ -1800,28 +1904,36 @@ private fun HomeHeroCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .background(heroRingColor, CircleShape)
-                                )
+                                if (isDark) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .background(heroRingColor, CircleShape)
+                                    )
+                                }
                                 Text(
-                                    text = when {
-                                        allCompleted -> "Perfect Day"
-                                        isToday -> "Today"
-                                        else -> "Selected"
-                                    },
+                                    text = statusBadgeText,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp,
-                                    letterSpacing = 0.6.sp,
-                                    color = if (allCompleted) VirtueLuxury.RewardGoldBright else VirtueLuxury.HearthGlow,
+                                    letterSpacing = 0.4.sp,
+                                    color = when {
+                                        isDark && allCompleted -> VirtueLuxury.RewardGoldBright
+                                        isDark -> VirtueLuxury.HearthGlow
+                                        allCompleted -> Color(0xFF7B4A14)
+                                        else -> VirtueGlassTokens.LightAccentText
+                                    },
                                     maxLines = 1,
                                     softWrap = false
                                 )
                             }
                         }
+                    }
 
+                    // On compact / large-font devices stack badge above headline for 100% overflow safety;
+                    // on standard width Light Mode place inline alongside headline matching the mockup.
+                    if (isDark || layout.isCompact || layout.isLargeFont) {
+                        statusBadge()
                         Text(
                             text = "$completedCount of $totalHabits completed",
                             style = MaterialTheme.typography.titleLarge,
@@ -1830,55 +1942,75 @@ private fun HomeHeroCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-
-                        Text(
-                            text = when {
-                                totalHabits == 0 -> "Plant a small daily ritual to begin your journey."
-                                remainingHabits > 0 -> "$remainingHabits ritual${if (remainingHabits > 1) "s" else ""} waiting gently in today's sanctuary."
-                                else -> "Every ritual honored today. Rest well—you earned it."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (allCompleted) {
-                                VirtueLuxury.RewardGoldBright
-                            } else {
-                                VirtueLuxury.StoneMuted
-                            },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "$completedCount of $totalHabits completed",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.AlabasterText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            statusBadge()
+                        }
                     }
-                }
 
-                // Symmetric 2-line stacked metric tiles: zero mid-word wrapping across 320dp–600dp & 1.5x fontScale
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(if (layout.isCompact) 8.dp else 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CompactStatusPill(
-                        count = completedCount,
-                        label = "Done",
-                        symbol = "✓",
-                        accent = VirtueLuxury.BotanicalSage,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CompactStatusPill(
-                        count = skippedCount,
-                        label = "Skipped",
-                        symbol = "–",
-                        accent = VirtueLuxury.RestNeutral,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CompactStatusPill(
-                        count = leftCount,
-                        label = "Left",
-                        symbol = "•",
-                        accent = VirtueLuxury.Hearth,
-                        modifier = Modifier.weight(1f)
+                    Text(
+                        text = when {
+                            totalHabits == 0 -> "Start with one tiny daily promise — small steps count."
+                            allCompleted -> "Every ritual honored today. Rest well—you earned it."
+                            leftCount == 0 && skippedCount > 0 -> "Today is complete — honored and rested with care."
+                            else -> "$leftCount gentle ritual${if (leftCount > 1) "s" else ""} waiting when you're ready."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (allCompleted && isDark) {
+                            VirtueLuxury.RewardGoldBright
+                        } else {
+                            VirtueLuxury.StoneMuted
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
 
-                // Refined Linear Progress Bar
+            // Symmetric frosted status pills (inline on Standard Light Mode; stacked 2-line on Compact/LargeFont/Dark)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (layout.isCompact) 8.dp else 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompactStatusPill(
+                    count = completedCount,
+                    label = "Done",
+                    symbol = "✓",
+                    accent = VirtueLuxury.BotanicalSage,
+                    modifier = Modifier.weight(1f)
+                )
+                CompactStatusPill(
+                    count = skippedCount,
+                    label = "Rested",
+                    symbol = "–",
+                    accent = VirtueLuxury.RestNeutral,
+                    modifier = Modifier.weight(1f)
+                )
+                CompactStatusPill(
+                    count = leftCount,
+                    label = "Left",
+                    symbol = "•",
+                    accent = if (isDark) VirtueLuxury.Hearth else VirtueGlassTokens.LightAccentText,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Refined Linear Progress Bar (warm champagne-gold gradient in Light Mode)
+            if (isDark) {
                 LinearProgressIndicator(
                     progress = { animatedProgressFloat },
                     modifier = Modifier
@@ -1888,27 +2020,45 @@ private fun HomeHeroCard(
                     color = heroRingColor,
                     trackColor = VirtueLuxury.InputSurface
                 )
-            }
-
-            // Diagonal gilded champagne shimmer sweep on Perfect Day achievement
-            if (isCelebrating) {
-                val sweep = celebrationShimmerProgress
-                val fade = (1f - kotlin.math.abs(sweep - 0.5f) * 2f).coerceIn(0f, 1f)
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val bandWidth = size.width * 0.42f
-                    val startX = -bandWidth + (size.width + bandWidth * 2f) * sweep
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                heroShimmerColor.copy(alpha = 0.24f * fade),
-                                Color.Transparent
-                            ),
-                            start = Offset(startX, 0f),
-                            end = Offset(startX + bandWidth, size.height)
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x248B5A2B))
+                ) {
+                    if (animatedProgressFloat > 0.01f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedProgressFloat.coerceIn(0.04f, 1f))
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(VirtueGlassTokens.ChampagneGoldBarBrush)
                         )
-                    )
+                    }
                 }
+            }
+        }
+
+        // Diagonal gilded champagne shimmer sweep on Perfect Day achievement
+        if (isCelebrating) {
+            val sweep = celebrationShimmerProgress
+            val fade = (1f - kotlin.math.abs(sweep - 0.5f) * 2f).coerceIn(0f, 1f)
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val bandWidth = size.width * 0.42f
+                val startX = -bandWidth + (size.width + bandWidth * 2f) * sweep
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            heroShimmerColor.copy(alpha = 0.24f * fade),
+                            Color.Transparent
+                        ),
+                        start = Offset(startX, 0f),
+                        end = Offset(startX + bandWidth, size.height)
+                    )
+                )
             }
         }
     }
@@ -1922,41 +2072,105 @@ private fun CompactStatusPill(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val isDark = VirtueLuxury.isDark
     val layout = VirtueLuxury.layout
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = accent.copy(alpha = 0.13f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = if (layout.isCompact) 6.dp else 10.dp,
-                    vertical = if (layout.isCompact) 7.dp else 8.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+    val useInlineLightPill = !isDark && !layout.isCompact && !layout.isLargeFont
+    val pillShape = if (useInlineLightPill) CircleShape else RoundedCornerShape(14.dp)
+
+    if (isDark) {
+        Surface(
+            modifier = modifier,
+            shape = pillShape,
+            color = accent.copy(alpha = 0.13f),
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.42f))
         ) {
-            Text(
-                text = "$symbol $count",
-                color = accent,
-                fontSize = if (layout.isCompact) 13.5.sp else 14.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false
-            )
-            Text(
-                text = label,
-                color = VirtueLuxury.AlabasterText,
-                fontSize = if (layout.isCompact) 11.sp else 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.2.sp,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (layout.isCompact) 6.dp else 10.dp,
+                        vertical = if (layout.isCompact) 7.dp else 8.dp
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "$symbol $count",
+                    color = accent,
+                    fontSize = if (layout.isCompact) 13.5.sp else 14.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Text(
+                    text = label,
+                    color = VirtueLuxury.AlabasterText,
+                    fontSize = if (layout.isCompact) 11.sp else 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .shadow(
+                    elevation = 4.dp,
+                    shape = pillShape,
+                    ambientColor = VirtueGlassTokens.LightGlassShadowAmbient,
+                    spotColor = VirtueGlassTokens.LightGlassShadowSpot
+                )
+                .clip(pillShape)
+                .background(Color(0xDEFFFFFF), pillShape)
+                .border(1.dp, Color.White, pillShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (useInlineLightPill) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "$symbol $count $label",
+                        color = if (label == "Rested") VirtueLuxury.AlabasterText else accent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "$symbol $count",
+                        color = accent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = label,
+                        color = VirtueLuxury.AlabasterText,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -1976,36 +2190,59 @@ private fun TimeBlockFilterPill(
     icon: ImageVector?,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (selected) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard,
-        border = BorderStroke(
-            1.dp,
-            if (selected) VirtueLuxury.Hearth.copy(alpha = 0.58f) else VirtueLuxury.GlassBorder
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+    val isDark = VirtueLuxury.isDark
+    if (isDark) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(50),
+            color = if (selected) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard,
+            border = BorderStroke(
+                1.dp,
+                if (selected) VirtueLuxury.Hearth.copy(alpha = 0.58f) else VirtueLuxury.GlassBorder
+            )
         ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                    modifier = Modifier.size(13.dp)
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Text(
+                    text = if (count > 0) "$label · $count" else label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
-            Text(
-                text = if (count > 0) "$label · $count" else label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                maxLines = 1,
-                softWrap = false
-            )
+        }
+    } else {
+        VirtueGlassPill(
+            selected = selected,
+            onClick = onClick
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = if (count > 0) "$label · $count" else label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (selected) Color.White else VirtueLuxury.AlabasterText,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }
@@ -2193,11 +2430,13 @@ private fun SwipeableHabitRow(
 @Composable
 private fun HomeResponsivePreviewContent(darkTheme: Boolean) {
     VirtueHabitTheme(darkTheme = darkTheme) {
+        val isDark = VirtueLuxury.isDark
         val layout = VirtueLuxury.layout
+        val todayEpoch = LocalDate.now().toEpochDay()
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VirtueLuxury.ForestNight)
+                .virtueCanvasBackground()
                 .padding(
                     horizontal = layout.screenHorizontalPadding,
                     vertical = if (layout.isShortScreen) 10.dp else 14.dp
@@ -2230,29 +2469,27 @@ private fun HomeResponsivePreviewContent(darkTheme: Boolean) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = VirtueLuxury.SmokedCard,
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
-                ) {
+                VirtueGlassPill(selected = false) {
                     Row(
                         modifier = Modifier.padding(
-                            horizontal = if (layout.isCompact) 11.dp else 13.dp,
-                            vertical = if (layout.isCompact) 6.dp else 7.dp
+                            horizontal = if (layout.isCompact) 13.dp else 16.dp,
+                            vertical = if (layout.isCompact) 7.dp else 8.dp
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.History,
-                            contentDescription = null,
-                            tint = VirtueLuxury.HearthGlow,
-                            modifier = Modifier.size(14.dp)
-                        )
+                        if (isDark) {
+                            Icon(
+                                imageVector = Icons.Filled.History,
+                                contentDescription = null,
+                                tint = VirtueLuxury.HearthGlow,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                         Text(
                             text = "History",
                             color = VirtueLuxury.AlabasterText,
-                            fontSize = if (layout.isCompact) 11.5.sp else 12.sp,
+                            fontSize = if (layout.isCompact) 11.5.sp else 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
@@ -2261,18 +2498,40 @@ private fun HomeResponsivePreviewContent(darkTheme: Boolean) {
                 }
             }
 
+            if (!isDark) {
+                VirtueGlassPill(selected = true) {
+                    Row(
+                        modifier = Modifier.padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ChevronLeft,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Today, Dec 4",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
             HomeHeroCard(
-                completedCount = 0,
+                completedCount = if (isDark) 0 else 3,
                 skippedCount = 0,
-                leftCount = 2,
-                totalHabits = 2,
-                remainingHabits = 2,
-                progressPercentage = 0,
-                animatedProgressFloat = 0f,
-                allCompleted = false,
+                leftCount = if (isDark) 2 else 0,
+                totalHabits = if (isDark) 2 else 3,
+                progressPercentage = if (isDark) 0 else 100,
+                animatedProgressFloat = if (isDark) 0f else 1f,
+                allCompleted = !isDark,
                 isToday = true,
-                heroRingColor = VirtueLuxury.Hearth,
-                celebrationGlowAlpha = 0.14f,
+                heroRingColor = if (isDark) VirtueLuxury.Hearth else VirtueLuxury.RewardGold,
+                celebrationGlowAlpha = if (isDark) 0.14f else 0.24f,
                 isCelebrating = false,
                 celebrationShimmerProgress = 0f,
                 heroShimmerColor = VirtueLuxury.RewardGoldBright
@@ -2283,59 +2542,78 @@ private fun HomeResponsivePreviewContent(darkTheme: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Daily Rituals",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = VirtueLuxury.AlabasterText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SmokedCard,
-                        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
-                    ) {
-                        Text(
-                            text = "2",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = VirtueLuxury.HearthGlow,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VirtueLuxury.Hearth,
-                        contentColor = VirtueLuxury.OnHearth
-                    ),
-                    contentPadding = PaddingValues(
-                        horizontal = if (layout.isCompact) 13.dp else 16.dp,
-                        vertical = if (layout.isCompact) 7.dp else 8.dp
-                    ),
-                    shape = RoundedCornerShape(50)
-                ) {
+                Text(
+                    text = "Daily Rituals",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = VirtueLuxury.AlabasterText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                VirtueGlassPill(selected = true, onClick = {}) {
                     Text(
                         text = "+ Add habit",
                         fontWeight = FontWeight.Bold,
+                        color = if (isDark) VirtueLuxury.OnHearth else Color.White,
                         fontSize = if (layout.isCompact) 12.sp else 13.sp,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
             }
 
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeBlockFilterPill("All", 3, true, null) {}
+                TimeBlockFilterPill("Evening", 0, false, Icons.Filled.NightsStay) {}
+                TimeBlockFilterPill("Morning", 2, false, Icons.Filled.WbSunny) {}
+            }
+
             TimeBlockSectionHeader(
                 block = HabitTimeBlock.MORNING,
-                completedCount = 1,
+                completedCount = 2,
                 totalCount = 2,
                 isCurrentPeriod = true
+            )
+
+            HabitCard(
+                entry = HabitDayEntry(
+                    habit = Habit(
+                        id = "1",
+                        title = "10-Min Morning Sunlight",
+                        description = "Anchor your circadian cortisol peak",
+                        createdEpochDay = todayEpoch,
+                        inactiveFromEpochDay = null
+                    ),
+                    status = HabitDayStatus.COMPLETED,
+                    currentStreak = 4
+                ),
+                isFuture = false,
+                canArchive = true,
+                onToggle = {},
+                onMarkNotCompleted = {},
+                onArchive = {},
+                onClear = {}
+            )
+
+            HabitCard(
+                entry = HabitDayEntry(
+                    habit = Habit(
+                        id = "2",
+                        title = "Morning Hydration (500ml)",
+                        description = "Rehydrate immediately after waking",
+                        createdEpochDay = todayEpoch,
+                        inactiveFromEpochDay = null
+                    ),
+                    status = HabitDayStatus.COMPLETED,
+                    currentStreak = 7
+                ),
+                isFuture = false,
+                canArchive = true,
+                onToggle = {},
+                onMarkNotCompleted = {},
+                onArchive = {},
+                onClear = {}
             )
         }
     }
@@ -2365,13 +2643,24 @@ private fun HomeResponsiveLargeFontDarkPreview() {
 }
 
 @Preview(
-    name = "Compact 720x1280 @ 320dpi (360x640dp) - Light",
+    name = "Compact 720x1280 @ 320dpi (360x640dp) - Light Glass",
     device = "spec:width=360dp,height=640dp,dpi=320",
     showBackground = true,
     backgroundColor = 0xFFF2EDE3
 )
 @Composable
 private fun HomeResponsiveCompactLightPreview() {
+    HomeResponsivePreviewContent(darkTheme = false)
+}
+
+@Preview(
+    name = "Standard Phone (412x915dp) - Light Glass",
+    device = "spec:width=412dp,height=915dp,dpi=420",
+    showBackground = true,
+    backgroundColor = 0xFFF2EDE3
+)
+@Composable
+private fun HomeResponsiveStandardLightPreview() {
     HomeResponsivePreviewContent(darkTheme = false)
 }
 

@@ -2,10 +2,12 @@ package com.virtue.habittracker.presentation.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -28,41 +30,54 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.FaceRetouchingNatural
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,42 +87,88 @@ import androidx.compose.ui.unit.sp
 import com.virtue.habittracker.R
 import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
-import kotlinx.coroutines.launch
+import com.virtue.habittracker.presentation.theme.virtueCanvasBackground
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 
 /**
- * Enterprise Pre-Authentication First-Install Onboarding Experience.
+ * Empathetic, goal-personalized 4-step First-Install Onboarding Experience.
  *
- * Shown once on a fresh install directly after the branded Splash Screen, introducing Virtue's
- * philosophy, 12 guided blueprints, and private cloud telemetry before routing the user to
- * account creation or sign-in.
+ * Replaces static brochure slides with a warm 60-second conversation:
+ * 1. Welcome + interactive tactile "first win" micro-ritual.
+ * 2. Empathetic intake ("What feels heaviest right now?") with instant human reassurance.
+ * 3. Tailored tiny starter rituals (2 pre-selected) + matched guided plan preview.
+ * 4. Gentle check-in rhythm choice + personalized Sanctuary summary before saving an account.
  */
 @Composable
 fun WelcomeOnboardingScreen(
-    onGetStarted: () -> Unit,
+    onCompleteSetup: (OnboardingSanctuaryDraft) -> Unit,
     onSignIn: () -> Unit,
     onSkip: () -> Unit
 ) {
-    val pageCount = 3
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
-    val scope = rememberCoroutineScope()
-    val isLastPage = pagerState.currentPage == pageCount - 1
+    val totalSteps = 4
+    var currentStep by remember { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
 
-    BackHandler(enabled = pagerState.currentPage > 0) {
-        scope.launch {
-            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+    var triedFirstBreath by remember { mutableStateOf(false) }
+    val selectedFocusAreas = remember { mutableStateListOf<OnboardingFocusArea>() }
+    val selectedHabitTitles = remember { mutableStateListOf<String>() }
+    var hasEditedHabitSelection by remember { mutableStateOf(false) }
+    var reminderCadence by remember { mutableStateOf(OnboardingReminderCadence.EVENING_ONLY) }
+
+    val tailoredTemplates = remember(selectedFocusAreas.toList()) {
+        OnboardingRecommendations.recommendedStarterHabitsFor(selectedFocusAreas.toList())
+    }
+    val primaryFocus = remember(selectedFocusAreas.toList()) {
+        OnboardingRecommendations.primaryRecommendedFocus(selectedFocusAreas.toList())
+    }
+
+    // Keep default 2 tiny rituals aligned with the user's chosen focus until they customize manually.
+    LaunchedEffect(tailoredTemplates) {
+        if (!hasEditedHabitSelection) {
+            selectedHabitTitles.clear()
+            selectedHabitTitles.addAll(OnboardingRecommendations.defaultSelectedHabitTitles(tailoredTemplates))
+        } else {
+            val validTitles = tailoredTemplates.map { it.title }.toSet()
+            selectedHabitTitles.retainAll { it in validTitles }
+            if (selectedHabitTitles.isEmpty()) {
+                selectedHabitTitles.addAll(OnboardingRecommendations.defaultSelectedHabitTitles(tailoredTemplates))
+            }
         }
     }
 
+    BackHandler(enabled = currentStep > 0) {
+        currentStep--
+    }
+
+    fun finishWithDraft() {
+        val chosenPairs = tailoredTemplates
+            .filter { it.title in selectedHabitTitles }
+            .map { it.title to it.description }
+        val draft = OnboardingSanctuaryDraft(
+            focusAreaIds = selectedFocusAreas.map { it.id },
+            starterHabits = chosenPairs,
+            recommendedProgramId = primaryFocus.recommendedProgramId,
+            reminderCadence = reminderCadence,
+            completedPreAuthSetup = true
+        )
+        onCompleteSetup(draft)
+    }
+
+    val isDark = VirtueLuxury.isDark
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(brush = VirtueLuxury.OnboardingBackdropGradient)
+            .then(
+                if (isDark) Modifier.background(brush = VirtueLuxury.OnboardingBackdropGradient)
+                else Modifier.virtueCanvasBackground()
+            )
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         val horizontalPad = if (maxWidth < 360.dp) 18.dp else 24.dp
+        val isCompactHeight = maxHeight < 700.dp
 
-        // Subtle ambient luxury glow at top of canvas
+        // Subtle warm ambient glow at top of canvas
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -125,11 +186,11 @@ fun WelcomeOnboardingScreen(
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar: Brand mark + Skip action
+            // Top Bar: Brand Crest + Step Progress / Skip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = horizontalPad, vertical = 14.dp),
+                    .padding(horizontal = horizontalPad, vertical = if (isCompactHeight) 10.dp else 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -140,7 +201,7 @@ fun WelcomeOnboardingScreen(
                     Image(
                         painter = painterResource(R.drawable.ic_virtue_logo),
                         contentDescription = "Virtue Crest",
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(30.dp)
                     )
                     Text(
                         text = "VIRTUE",
@@ -152,80 +213,115 @@ fun WelcomeOnboardingScreen(
                     )
                 }
 
-                if (!isLastPage) {
-                    TextButton(onClick = onSkip) {
-                        Text(
-                            text = "Skip",
-                            color = VirtueLuxury.StoneMuted,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.HearthContainer,
-                        border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = "PRIVATE ACCESS",
-                            color = VirtueLuxury.HearthGlow,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.4.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                TextButton(onClick = onSkip) {
+                    Text(
+                        text = "Skip",
+                        color = VirtueLuxury.StoneMuted,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
 
-            // Swipeable Editorial Slides
-            HorizontalPager(
-                state = pagerState,
+            // Animated Step Content
+            AnimatedContent(
+                targetState = currentStep,
+                transitionSpec = {
+                    fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(170))
+                },
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-            ) { page ->
+                    .fillMaxWidth(),
+                label = "welcomeOnboardingStep"
+            ) { step ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = horizontalPad, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                        .padding(
+                            horizontal = horizontalPad,
+                            vertical = if (isCompactHeight) 6.dp else 10.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 18.dp)
                 ) {
-                    when (page) {
-                        0 -> SanctuaryPhilosophySlide()
-                        1 -> GuidedBlueprintsSlide()
-                        else -> PrivateTelemetrySlide()
+                    when (step) {
+                        0 -> WarmWelcomeStep(
+                            triedFirstBreath = triedFirstBreath,
+                            onTryFirstBreath = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                triedFirstBreath = !triedFirstBreath
+                            }
+                        )
+                        1 -> FocusIntakeStep(
+                            selectedFocusAreas = selectedFocusAreas,
+                            onToggleFocus = { area ->
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (selectedFocusAreas.contains(area)) {
+                                    selectedFocusAreas.remove(area)
+                                } else {
+                                    if (selectedFocusAreas.size >= 2) {
+                                        selectedFocusAreas.removeAt(0)
+                                    }
+                                    selectedFocusAreas.add(area)
+                                }
+                                hasEditedHabitSelection = false
+                            }
+                        )
+                        2 -> CuratedTinyRitualsStep(
+                            primaryFocus = primaryFocus,
+                            templates = tailoredTemplates,
+                            selectedTitles = selectedHabitTitles,
+                            onToggleHabit = { title ->
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                hasEditedHabitSelection = true
+                                if (selectedHabitTitles.contains(title)) {
+                                    selectedHabitTitles.remove(title)
+                                } else {
+                                    selectedHabitTitles.add(title)
+                                }
+                            }
+                        )
+                        else -> GentleCheckInAndReadyStep(
+                            selectedCount = selectedHabitTitles.size,
+                            primaryFocus = primaryFocus,
+                            selectedCadence = reminderCadence,
+                            onSelectCadence = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                reminderCadence = it
+                            }
+                        )
                     }
                 }
             }
 
-            // Bottom Action Dock: Stepper Pills + Primary / Secondary CTAs
+            // Bottom Action Dock: Stepper Pills + Primary CTA + Returning User Sign-In
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = VirtueLuxury.SmokedSurface.copy(alpha = 0.94f),
-                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                tonalElevation = 8.dp
+                color = if (isDark) VirtueLuxury.SmokedSurface.copy(alpha = 0.94f) else Color(0xDDFBF7F1),
+                border = BorderStroke(1.dp, if (isDark) VirtueLuxury.GlassBorder else Color(0xE8FFFFFF)),
+                tonalElevation = if (isDark) 8.dp else 0.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = horizontalPad, vertical = 16.dp),
+                        .padding(
+                            horizontal = horizontalPad,
+                            vertical = if (isCompactHeight) 12.dp else 15.dp
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    // Interactive Stepper Pills
+                    // Stepper Pills
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        repeat(pageCount) { index ->
-                            val isSelected = index == pagerState.currentPage
-                            val isPassed = index < pagerState.currentPage
+                        repeat(totalSteps) { index ->
+                            val isSelected = index == currentStep
+                            val isPassed = index < currentStep
                             val pillWidth by animateDpAsState(
-                                targetValue = if (isSelected) 32.dp else 9.dp,
-                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                targetValue = if (isSelected) 30.dp else 9.dp,
+                                animationSpec = tween(250, easing = FastOutSlowInEasing),
                                 label = "welcomeDotWidth"
                             )
                             val pillColor by animateColorAsState(
@@ -234,7 +330,7 @@ fun WelcomeOnboardingScreen(
                                     isPassed -> VirtueLuxury.BotanicalSage
                                     else -> VirtueLuxury.ElevatedSurface
                                 },
-                                animationSpec = tween(260),
+                                animationSpec = tween(250),
                                 label = "welcomeDotColor"
                             )
                             Box(
@@ -244,74 +340,92 @@ fun WelcomeOnboardingScreen(
                                     .clip(RoundedCornerShape(50))
                                     .background(pillColor)
                                     .clickable {
-                                        scope.launch { pagerState.animateScrollToPage(index) }
+                                        if (index <= currentStep) currentStep = index
                                     }
                             )
                         }
                     }
 
-                    // Primary CTA
-                    Button(
-                        onClick = {
-                            if (isLastPage) {
-                                onGetStarted()
-                            } else {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = VirtueLuxury.Hearth,
-                            contentColor = VirtueLuxury.OnHearth
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AnimatedContent(
-                            targetState = isLastPage,
-                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                            label = "welcomeCtaText"
-                        ) { finalSlide ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                        if (currentStep > 0) {
+                            IconButton(
+                                onClick = { currentStep-- },
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .background(VirtueLuxury.ElevatedSurface, RoundedCornerShape(16.dp))
                             ) {
-                                Text(
-                                    text = if (finalSlide) "Get Started" else "Continue",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.5.sp,
-                                    letterSpacing = 0.4.sp
-                                )
-                                Spacer(Modifier.width(8.dp))
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Previous step",
+                                    tint = VirtueLuxury.AlabasterText
                                 )
                             }
                         }
+
+                        Button(
+                            onClick = {
+                                if (currentStep < totalSteps - 1) {
+                                    currentStep++
+                                } else {
+                                    finishWithDraft()
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(54.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VirtueLuxury.Hearth,
+                                contentColor = VirtueLuxury.OnHearth
+                            )
+                        ) {
+                            val ctaLabel = when (currentStep) {
+                                0 -> "Personalize My Space"
+                                1 -> if (selectedFocusAreas.isEmpty()) "Skip & Show Essentials" else "See My Starter Rituals"
+                                2 -> if (selectedHabitTitles.isNotEmpty()) {
+                                    "Continue With ${selectedHabitTitles.size} Ritual${if (selectedHabitTitles.size == 1) "" else "s"}"
+                                } else {
+                                    "Continue Without Starters"
+                                }
+                                else -> "Save My Sanctuary"
+                            }
+                            Text(
+                                text = ctaLabel,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                letterSpacing = 0.2.sp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
 
-                    // Secondary CTA for returning members
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Already have an account?",
-                            color = VirtueLuxury.StoneMuted,
-                            fontSize = 13.5.sp
-                        )
-                        TextButton(onClick = onSignIn) {
+                    if (currentStep == 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
                             Text(
-                                text = "Sign in",
-                                color = VirtueLuxury.HearthGlow,
-                                fontWeight = FontWeight.SemiBold,
+                                text = "Already have an account?",
+                                color = VirtueLuxury.StoneMuted,
                                 fontSize = 13.5.sp
                             )
+                            TextButton(onClick = onSignIn) {
+                                Text(
+                                    text = "Sign in",
+                                    color = VirtueLuxury.HearthGlow,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.5.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -321,43 +435,60 @@ fun WelcomeOnboardingScreen(
 }
 
 @Composable
-private fun SanctuaryPhilosophySlide() {
+private fun WarmWelcomeStep(
+    triedFirstBreath: Boolean,
+    onTryFirstBreath: () -> Unit
+) {
     WelcomeEyebrowPill(
-        text = "01 · YOUR PERSONAL SANCTUARY",
+        text = "WELCOME HOME · ZERO STREAK GUILT",
         accent = VirtueLuxury.Hearth
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Heal your habits.\nBecome your calmest self.",
+            text = "Build gentle habits.\nAt your own pace.",
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "Virtue replaces harsh streak guilt with calm, restorative daily rituals—helping you rebuild trust with yourself one gentle promise at a time.",
+            text = "Most habit trackers turn self-care into a stressful to-do list. Virtue gives you a calm space for tiny daily promises, guilt-free rest days, and plans that fit real life.",
             style = MaterialTheme.typography.bodyLarge,
             color = VirtueLuxury.StoneMuted,
             lineHeight = 23.sp
         )
     }
 
-    // Visual Showcase Card: Calm Daily Ritual Preview
+    // Interactive "First Win" Card — lets the user feel Virtue's calm tactile reward on Screen 1
+    val isDark = VirtueLuxury.isDark
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (isDark) Modifier
+                else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp), warmChampagneTint = true)
+            ),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                listOf(VirtueLuxury.HearthGlow.copy(alpha = 0.36f), VirtueLuxury.GlassBorder)
+        border = if (isDark) {
+            BorderStroke(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(
+                        if (triedFirstBreath) VirtueLuxury.BotanicalSage.copy(alpha = 0.55f)
+                        else VirtueLuxury.HearthGlow.copy(alpha = 0.36f),
+                        VirtueLuxury.GlassBorder
+                    )
+                )
             )
-        )
+        } else {
+            null
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VirtueLuxury.HeroCardGradient)
+                .then(if (isDark) Modifier.background(VirtueLuxury.HeroCardGradient) else Modifier)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -366,252 +497,576 @@ private fun SanctuaryPhilosophySlide() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "TODAY'S SANCTUARY",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = VirtueLuxury.Hearth,
-                        letterSpacing = 1.6.sp
-                    )
-                    Text(
-                        text = "Daily Ritual Rhythm",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = VirtueLuxury.AlabasterText,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = "TRY YOUR FIRST TINY WIN",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.Hearth,
+                    letterSpacing = 1.5.sp
+                )
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = VirtueLuxury.SageContainer,
-                    border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
+                    color = if (triedFirstBreath) VirtueLuxury.SageContainer else VirtueLuxury.HearthContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (triedFirstBreath) VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
+                        else VirtueLuxury.Hearth.copy(alpha = 0.32f)
+                    )
                 ) {
                     Text(
-                        text = "2 / 3 Honored",
-                        color = VirtueLuxury.BotanicalSage,
-                        fontSize = 11.sp,
+                        text = if (triedFirstBreath) "Honored ✓" else "Tap to try",
+                        color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            PreviewRitualRow(
-                title = "Morning Hydration & Sunlight",
-                subtitle = "10 min circadian reset",
-                completed = true
-            )
-            PreviewRitualRow(
-                title = "90-Min Deep Focus Sprint",
-                subtitle = "Single-task flow, zero distractions",
-                completed = true
-            )
-            PreviewRitualRow(
-                title = "Evening Digital Sunset",
-                subtitle = "Unwind 45 min before sleep",
-                completed = false
-            )
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onTryFirstBreath),
+                shape = RoundedCornerShape(18.dp),
+                color = if (triedFirstBreath) VirtueLuxury.SageContainer.copy(alpha = 0.80f) else VirtueLuxury.ElevatedSurface,
+                border = BorderStroke(
+                    1.2.dp,
+                    if (triedFirstBreath) VirtueLuxury.BotanicalSage.copy(alpha = 0.65f) else VirtueLuxury.GlassBorder
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 15.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(
+                                if (triedFirstBreath) VirtueLuxury.BotanicalSage else Color.Transparent,
+                                CircleShape
+                            )
+                            .border(
+                                width = 1.8.dp,
+                                color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.Hearth.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (triedFirstBreath) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Completed",
+                                tint = VirtueLuxury.OnBotanicalSage,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Take one slow, deep breath",
+                            color = VirtueLuxury.AlabasterText,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (triedFirstBreath) {
+                                "That's how Virtue feels — calm, light, and yours."
+                            } else {
+                                "Drop your shoulders, exhale slowly, then tap here"
+                            },
+                            color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                TrustFeatureRow(
+                    icon = Icons.Filled.Favorite,
+                    tint = VirtueLuxury.BotanicalSage,
+                    text = "Gentle rest days pause your streak instead of resetting it"
+                )
+                TrustFeatureRow(
+                    icon = Icons.Filled.AutoAwesome,
+                    tint = VirtueLuxury.Hearth,
+                    text = "12 science-backed wellness plans included — completely free"
+                )
+                TrustFeatureRow(
+                    icon = Icons.Filled.Lock,
+                    tint = VirtueLuxury.HearthGlow,
+                    text = "Zero ads, zero tracking — your private calm space"
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun GuidedBlueprintsSlide() {
+private fun FocusIntakeStep(
+    selectedFocusAreas: List<OnboardingFocusArea>,
+    onToggleFocus: (OnboardingFocusArea) -> Unit
+) {
     WelcomeEyebrowPill(
-        text = "02 · 12 BESPOKE CURRICULA",
+        text = "STEP 1 OF 3 · SHAPED AROUND YOU",
         accent = VirtueLuxury.BotanicalSage
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Science-backed blueprints\nfor mind, body & calm.",
+            text = "What feels heaviest\nright now?",
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "Enroll in personalized 30–90 day protocols built on exercise physiology, CBT-I sleep science, mindfulness, and dermatology—with guided timers.",
-            style = MaterialTheme.typography.bodyLarge,
+            text = "Choose 1 or 2 areas you'd like to feel lighter about. We'll tailor your starter habits and suggest a gentle plan.",
+            style = MaterialTheme.typography.bodyMedium,
             color = VirtueLuxury.StoneMuted,
-            lineHeight = 23.sp
+            lineHeight = 21.sp
         )
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "SIGNATURE PROTOCOLS INCLUDED",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = VirtueLuxury.Hearth,
-                letterSpacing = 1.6.sp
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OnboardingFocusArea.entries.forEach { area ->
+            val isSelected = selectedFocusAreas.contains(area)
+            val accent = focusAreaAccent(area)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable { onToggleFocus(area) },
+                shape = RoundedCornerShape(18.dp),
+                color = if (isSelected) VirtueLuxury.SageContainer.copy(alpha = 0.78f) else VirtueLuxury.SmokedCard,
+                border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) VirtueLuxury.BotanicalSage.copy(alpha = 0.72f) else VirtueLuxury.GlassBorder
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(accent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = focusAreaIcon(area),
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = area.title,
+                            color = VirtueLuxury.AlabasterText,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = area.subtitle,
+                            color = VirtueLuxury.StoneMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp
+                        )
+                    }
+                    Icon(
+                        imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.AddCircleOutline,
+                        contentDescription = null,
+                        tint = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted.copy(alpha = 0.7f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+    }
 
-            BlueprintHighlightRow(
-                icon = Icons.Filled.Bedtime,
-                accent = VirtueLuxury.SlateAccent,
-                title = "Circadian Sleep Restoration",
-                meta = "CBT-I • 30 Days • Sleep Architecture"
-            )
-            BlueprintHighlightRow(
-                icon = Icons.Filled.FitnessCenter,
-                accent = VirtueLuxury.Hearth,
-                title = "Build Lean Muscle & Longevity",
-                meta = "Hypertrophy • 60–90 Days • Guided Timer"
-            )
-            BlueprintHighlightRow(
-                icon = Icons.Filled.SelfImprovement,
-                accent = VirtueLuxury.BotanicalSage,
-                title = "Mindfulness & Dopamine Reset",
-                meta = "CBT • 30 Days • Calm Nervous System"
-            )
-            BlueprintHighlightRow(
-                icon = Icons.Filled.FaceRetouchingNatural,
-                accent = VirtueLuxury.HearthGlow,
-                title = "Skincare & Executive Grooming",
-                meta = "Dermatology • AM/PM Barrier Rituals"
-            )
+    // Immediate human empathy response once a user opens up about their focus
+    val latestChosen = selectedFocusAreas.lastOrNull()
+    AnimatedVisibility(
+        visible = latestChosen != null,
+        enter = fadeIn(tween(220)) + expandVertically()
+    ) {
+        latestChosen?.let { area ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = VirtueLuxury.HearthContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.35f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = VirtueLuxury.HearthGlow,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(16.dp)
+                    )
+                    Text(
+                        text = area.reassuranceCopy,
+                        color = VirtueLuxury.AlabasterText.copy(alpha = 0.92f),
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PrivateTelemetrySlide() {
+private fun CuratedTinyRitualsStep(
+    primaryFocus: OnboardingFocusArea,
+    templates: List<StarterHabitTemplate>,
+    selectedTitles: List<String>,
+    onToggleHabit: (String) -> Unit
+) {
     WelcomeEyebrowPill(
-        text = "03 · TELEMETRY & PRIVACY",
-        accent = VirtueLuxury.HearthGlow
+        text = "STEP 2 OF 3 · START SMALL",
+        accent = VirtueLuxury.Hearth
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Quiet consistency,\nprivately synced.",
+            text = "Two tiny wins are\nmore than enough.",
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "Review your weekly cadence, honor rest days without shame, and keep every ritual backed up across devices in your private cloud vault.",
-            style = MaterialTheme.typography.bodyLarge,
+            text = "People stick with habits when they start light. Tap to keep or swap any of these quick rituals — you can always add more later.",
+            style = MaterialTheme.typography.bodyMedium,
             color = VirtueLuxury.StoneMuted,
-            lineHeight = 23.sp
+            lineHeight = 21.sp
         )
     }
 
+    val isDark = VirtueLuxury.isDark
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.SmokedCard else Color.Transparent),
+        border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "WEEKLY CADENCE",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = VirtueLuxury.Hearth,
-                        letterSpacing = 1.6.sp
-                    )
-                    Text(
-                        text = "86% Consistency",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = VirtueLuxury.AlabasterText,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Filled.Insights,
-                    contentDescription = null,
-                    tint = VirtueLuxury.BotanicalSage,
-                    modifier = Modifier.size(22.dp)
+                Text(
+                    text = "SUGGESTED FOR ${primaryFocus.tagLabel}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.Hearth,
+                    letterSpacing = 1.4.sp
+                )
+                Text(
+                    text = "${selectedTitles.size} chosen",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = VirtueLuxury.BotanicalSage
                 )
             }
 
-            // Mini weekly cadence visual bars
-            val sampleBars = listOf(
-                "Mon" to 0.72f,
-                "Tue" to 0.88f,
-                "Wed" to 0.65f,
-                "Thu" to 1.0f,
-                "Fri" to 0.92f,
-                "Sat" to 0.80f,
-                "Sun" to 0.95f
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(86.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                sampleBars.forEachIndexed { index, (day, ratio) ->
-                    val isHighlight = index == sampleBars.lastIndex
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom
+            templates.forEach { template ->
+                val isSelected = selectedTitles.contains(template.title)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onToggleHabit(template.title) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isSelected) VirtueLuxury.SageContainer else VirtueLuxury.ElevatedSurface,
+                    border = BorderStroke(
+                        width = if (isSelected) 1.3.dp else 1.dp,
+                        color = if (isSelected) VirtueLuxury.BotanicalSage.copy(alpha = 0.65f) else VirtueLuxury.GlassBorder
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.72f)
-                                .height((58 * ratio).dp)
-                                .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
-                                .background(
-                                    if (isHighlight) VirtueLuxury.Hearth
-                                    else VirtueLuxury.BotanicalSage.copy(alpha = 0.62f)
-                                )
+                        Icon(
+                            imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.AddCircleOutline,
+                            contentDescription = null,
+                            tint = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = day,
-                            fontSize = 10.sp,
-                            fontWeight = if (isHighlight) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isHighlight) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = template.title,
+                                color = VirtueLuxury.AlabasterText,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp
+                            )
+                            Text(
+                                text = template.description,
+                                color = VirtueLuxury.StoneMuted,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VirtueLuxury.HearthContainer,
+                            border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.25f))
+                        ) {
+                            Text(
+                                text = template.durationLabel,
+                                color = VirtueLuxury.HearthGlow,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
 
-            // Trust & Privacy Guarantees
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TrustFeatureRow(
-                    icon = Icons.Filled.CloudDone,
-                    tint = VirtueLuxury.BotanicalSage,
-                    text = "Offline-first speed with automatic private cloud sync"
+    // Matched Guided Plan preview card
+    val planAccent = focusAreaAccent(primaryFocus)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = VirtueLuxury.SmokedCard,
+        border = BorderStroke(1.dp, planAccent.copy(alpha = 0.38f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(planAccent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = focusAreaIcon(primaryFocus),
+                    contentDescription = null,
+                    tint = planAccent,
+                    modifier = Modifier.size(20.dp)
                 )
-                TrustFeatureRow(
-                    icon = Icons.Filled.Lock,
-                    tint = VirtueLuxury.Hearth,
-                    text = "Zero ads, zero data selling — delete your vault anytime"
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "RECOMMENDED PLAN WAITING IN PROGRAMS",
+                    color = planAccent,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
                 )
-                TrustFeatureRow(
-                    icon = Icons.Filled.AutoAwesome,
-                    tint = VirtueLuxury.HearthGlow,
-                    text = "Smart, gentle reminders tailored to your quiet hours"
+                Text(
+                    text = primaryFocus.recommendedProgramTitle,
+                    color = VirtueLuxury.AlabasterText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = primaryFocus.recommendedProgramMeta,
+                    color = VirtueLuxury.StoneMuted,
+                    fontSize = 11.5.sp
                 )
             }
         }
     }
+}
+
+@Composable
+private fun GentleCheckInAndReadyStep(
+    selectedCount: Int,
+    primaryFocus: OnboardingFocusArea,
+    selectedCadence: OnboardingReminderCadence,
+    onSelectCadence: (OnboardingReminderCadence) -> Unit
+) {
+    WelcomeEyebrowPill(
+        text = "STEP 3 OF 3 · YOUR GENTLE RHYTHM",
+        accent = VirtueLuxury.HearthGlow
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "When should Virtue\ngently check in?",
+            style = MaterialTheme.typography.headlineLarge,
+            color = VirtueLuxury.AlabasterText,
+            lineHeight = 38.sp
+        )
+        Text(
+            text = "No nagging alerts or streak panic. Pick the rhythm that feels supportive — you can adjust or silence anytime.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = VirtueLuxury.StoneMuted,
+            lineHeight = 21.sp
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        OnboardingReminderCadence.entries.forEach { cadence ->
+            val isSelected = cadence == selectedCadence
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { onSelectCadence(cadence) },
+                shape = RoundedCornerShape(16.dp),
+                color = if (isSelected) VirtueLuxury.SageContainer.copy(alpha = 0.78f) else VirtueLuxury.SmokedCard,
+                border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) VirtueLuxury.BotanicalSage.copy(alpha = 0.70f) else VirtueLuxury.GlassBorder
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = when (cadence) {
+                            OnboardingReminderCadence.MORNING_AND_EVENING -> Icons.Filled.NotificationsNone
+                            OnboardingReminderCadence.MORNING_ONLY -> Icons.Filled.WbSunny
+                            OnboardingReminderCadence.EVENING_ONLY -> Icons.Filled.Bedtime
+                            OnboardingReminderCadence.QUIET_MODE -> Icons.Filled.NotificationsOff
+                        },
+                        contentDescription = null,
+                        tint = if (isSelected) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = cadence.title,
+                            color = VirtueLuxury.AlabasterText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = cadence.subtitle,
+                            color = VirtueLuxury.StoneMuted,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = "Selected",
+                            tint = VirtueLuxury.BotanicalSage,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Sanctuary Readiness Summary Card (earned value directly preceding sign-in)
+    val isDark = VirtueLuxury.isDark
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (isDark) Modifier
+                else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp), warmChampagneTint = true)
+            ),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = if (isDark) BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.42f)) else null
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isDark) Modifier.background(VirtueLuxury.HeroCardGradient) else Modifier)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "YOUR PERSONAL SANCTUARY IS READY",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = VirtueLuxury.Hearth,
+                letterSpacing = 1.4.sp
+            )
+            TrustFeatureRow(
+                icon = Icons.Filled.CheckCircle,
+                tint = VirtueLuxury.BotanicalSage,
+                text = if (selectedCount > 0) {
+                    "$selectedCount gentle starter ritual${if (selectedCount == 1) "" else "s"} ready on your Home screen"
+                } else {
+                    "A clean, calm Home space ready for your own custom rituals"
+                }
+            )
+            TrustFeatureRow(
+                icon = Icons.Filled.AutoAwesome,
+                tint = VirtueLuxury.Hearth,
+                text = "Matched plan highlighted: ${primaryFocus.recommendedProgramTitle}"
+            )
+            TrustFeatureRow(
+                icon = Icons.Filled.CloudDone,
+                tint = VirtueLuxury.HearthGlow,
+                text = "Works offline & syncs privately once you save your account"
+            )
+        }
+    }
+}
+
+private fun focusAreaIcon(area: OnboardingFocusArea): ImageVector = when (area) {
+    OnboardingFocusArea.BETTER_SLEEP -> Icons.Filled.Bedtime
+    OnboardingFocusArea.CALM_MIND -> Icons.Filled.SelfImprovement
+    OnboardingFocusArea.LESS_SCROLLING -> Icons.Filled.PhoneAndroid
+    OnboardingFocusArea.STRENGTH_ENERGY -> Icons.Filled.FitnessCenter
+    OnboardingFocusArea.DAILY_SELF_CARE -> Icons.Filled.FaceRetouchingNatural
+    OnboardingFocusArea.GENTLE_STRUCTURE -> Icons.Filled.AutoAwesome
+}
+
+@Composable
+private fun focusAreaAccent(area: OnboardingFocusArea): Color = when (area) {
+    OnboardingFocusArea.BETTER_SLEEP -> VirtueLuxury.SlateAccent
+    OnboardingFocusArea.CALM_MIND -> VirtueLuxury.BotanicalSage
+    OnboardingFocusArea.LESS_SCROLLING -> VirtueLuxury.HearthGlow
+    OnboardingFocusArea.STRENGTH_ENERGY -> VirtueLuxury.Hearth
+    OnboardingFocusArea.DAILY_SELF_CARE -> VirtueLuxury.AmberAccent
+    OnboardingFocusArea.GENTLE_STRUCTURE -> VirtueLuxury.Hearth
 }
 
 @Composable
@@ -626,117 +1081,9 @@ private fun WelcomeEyebrowPill(text: String, accent: Color) {
             color = accent,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.5.sp,
+            letterSpacing = 1.4.sp,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
         )
-    }
-}
-
-@Composable
-private fun PreviewRitualRow(
-    title: String,
-    subtitle: String,
-    completed: Boolean
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = if (completed) VirtueLuxury.SageContainer.copy(alpha = 0.72f) else VirtueLuxury.ElevatedSurface,
-        border = BorderStroke(
-            1.dp,
-            if (completed) VirtueLuxury.BotanicalSage.copy(alpha = 0.45f) else VirtueLuxury.GlassBorder
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(
-                        if (completed) VirtueLuxury.BotanicalSage else Color.Transparent,
-                        CircleShape
-                    )
-                    .border(
-                        width = 1.5.dp,
-                        color = if (completed) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted.copy(alpha = 0.55f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (completed) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = VirtueLuxury.OnHearth,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = VirtueLuxury.AlabasterText,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = subtitle,
-                    color = VirtueLuxury.StoneMuted,
-                    fontSize = 11.5.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BlueprintHighlightRow(
-    icon: ImageVector,
-    accent: Color,
-    title: String,
-    meta: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(VirtueLuxury.ElevatedSurface)
-            .border(1.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .background(accent.copy(alpha = 0.15f), RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = VirtueLuxury.AlabasterText,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = meta,
-                color = VirtueLuxury.StoneMuted,
-                fontSize = 11.sp
-            )
-        }
     }
 }
 
@@ -771,7 +1118,7 @@ private fun TrustFeatureRow(
 private fun WelcomeOnboardingPreview() {
     VirtueHabitTheme(darkTheme = true) {
         WelcomeOnboardingScreen(
-            onGetStarted = {},
+            onCompleteSetup = {},
             onSignIn = {},
             onSkip = {}
         )
@@ -783,7 +1130,7 @@ private fun WelcomeOnboardingPreview() {
 private fun WelcomeOnboardingLightPreview() {
     VirtueHabitTheme(darkTheme = false) {
         WelcomeOnboardingScreen(
-            onGetStarted = {},
+            onCompleteSetup = {},
             onSignIn = {},
             onSkip = {}
         )

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +61,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -99,24 +99,31 @@ import com.virtue.habittracker.presentation.auth.AuthStateViewModel
 import com.virtue.habittracker.presentation.auth.AuthViewModel
 import com.virtue.habittracker.presentation.auth.GoogleCredentialClient
 import com.virtue.habittracker.presentation.auth.SessionState
+import com.virtue.habittracker.presentation.theme.VirtueGlassPill
+import com.virtue.habittracker.presentation.theme.VirtueGlassTokens
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import com.virtue.habittracker.reminders.HabitReminderScheduler
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Composable
 fun ProfileTab(
     modifier: Modifier,
-    visible: Boolean,
+    @Suppress("UNUSED_PARAMETER") visible: Boolean,
     onSignOut: () -> Unit,
     onAccountDeleted: () -> Unit = onSignOut,
     onOpenHistory: () -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     onOpenOnboardingTour: () -> Unit = {},
+    isOnline: Boolean = rememberInternetConnectivity(),
     authViewModel: AuthViewModel = hiltViewModel(),
     sessionViewModel: AuthStateViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val ioScope = rememberCoroutineScope()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
     val user = (sessionState as? SessionState.SignedIn)?.user
@@ -129,14 +136,30 @@ fun ProfileTab(
     var reminderHour by remember { mutableIntStateOf(reminderScheduler.getReminderTime().hour) }
     var reminderMinute by remember { mutableIntStateOf(reminderScheduler.getReminderTime().minute) }
     var testNotificationFeedback by remember { mutableStateOf<String?>(null) }
+    var isDeletingAccountInProgress by remember { mutableStateOf(false) }
+    LaunchedEffect(authState.isLoading) {
+        if (!authState.isLoading) isDeletingAccountInProgress = false
+    }
+    var activeTimePickerDialog by remember { mutableStateOf<android.app.TimePickerDialog?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            activeTimePickerDialog?.dismiss()
+            activeTimePickerDialog = null
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         remindersEnabled = granted
-        reminderScheduler.setRemindersEnabled(granted)
+        ioScope.launch(Dispatchers.IO) {
+            reminderScheduler.setRemindersEnabled(granted)
+            if (granted) {
+                reminderScheduler.triggerImmediateReminderNow()
+            }
+        }
         if (granted) {
-            reminderScheduler.triggerImmediateReminderNow()
             testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
         }
     }
@@ -154,11 +177,11 @@ fun ProfileTab(
             .joinToString("")
     }
 
+    val isDark = VirtueLuxury.isDark
     val layout = VirtueLuxury.layout
     Column(
         modifier = modifier
-            .offset(x = if (visible) 0.dp else 10_000.dp)
-            .background(VirtueLuxury.ForestNight)
+            .background(VirtueTabBackdropColor)
             .verticalScroll(rememberScrollState())
             .padding(
                 start = layout.screenHorizontalPadding,
@@ -171,7 +194,7 @@ fun ProfileTab(
         // Editorial Header
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "MEMBER SANCTUARY & SYNC",
+                text = "YOUR SANCTUARY",
                 style = MaterialTheme.typography.labelSmall,
                 color = VirtueLuxury.Hearth,
                 fontWeight = FontWeight.SemiBold,
@@ -183,34 +206,27 @@ fun ProfileTab(
                 color = VirtueLuxury.AlabasterText
             )
             Text(
-                text = "Quiet discipline, preserved seamlessly across your devices.",
+                text = "Your calm space, safely synced across your devices.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = VirtueLuxury.StoneMuted
             )
         }
 
         // Brushed Champagne Gold Monogram Identity Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            border = BorderStroke(
-                1.dp,
-                Brush.verticalGradient(
-                    colors = listOf(
-                        VirtueLuxury.HearthGlow.copy(alpha = 0.40f),
-                        VirtueLuxury.GlassBorder
-                    )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .virtueGlassCard(
+                    shape = RoundedCornerShape(if (isDark) 24.dp else 26.dp),
+                    warmChampagneTint = true,
+                    darkBackground = VirtueLuxury.HeroCardGradient,
+                    darkBorderColor = VirtueLuxury.HearthGlow.copy(alpha = 0.40f),
+                    lightElevation = 16.dp
                 )
-            )
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        brush = VirtueLuxury.HeroCardGradient,
-                        shape = RoundedCornerShape(24.dp)
-                    )
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -276,8 +292,11 @@ fun ProfileTab(
                 // Cloud Sync Status Pill
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = VirtueLuxury.SageContainer,
-                    border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.42f))
+                    color = if (isDark) VirtueLuxury.SageContainer else Color(0xD9FFFFFF),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isDark) VirtueLuxury.BotanicalSage.copy(alpha = 0.42f) else Color.White
+                    )
                 ) {
                     Row(
                         modifier = Modifier
@@ -293,10 +312,10 @@ fun ProfileTab(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Offline-first Room vault & private Cloud sync active",
+                            text = "Works offline · Privately synced to your account",
                             style = MaterialTheme.typography.labelMedium,
-                            color = VirtueLuxury.OnSageContainer,
-                            fontWeight = FontWeight.Medium,
+                            color = if (isDark) VirtueLuxury.OnSageContainer else VirtueLuxury.BotanicalSage,
+                            fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.2.sp
                         )
                     }
@@ -306,7 +325,7 @@ fun ProfileTab(
 
         // Quick Workspace Shortcuts
         Text(
-            text = "CONCIERGE & PREFERENCES",
+            text = "PREFERENCES & TOOLS",
             style = MaterialTheme.typography.labelSmall,
             color = VirtueLuxury.Hearth,
             fontWeight = FontWeight.SemiBold,
@@ -322,29 +341,29 @@ fun ProfileTab(
         ProfileFeatureRow(
             icon = Icons.Filled.AutoAwesome,
             iconTint = VirtueLuxury.Hearth,
-            title = "Interactive App Tour & Guide",
-            subtitle = "Revisit daily rituals, bespoke blueprints & telemetry",
+            title = "Quick Guide & Starter Habits",
+            subtitle = "Add tiny starter habits or revisit how Virtue works",
             onClick = onOpenOnboardingTour
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.Insights,
             iconTint = VirtueLuxury.BotanicalSage,
-            title = "Ritual Ledger & Archived Habits",
-            subtitle = "Inspect weekly cadence charts or restore archived rituals",
+            title = "Progress History & Archived Habits",
+            subtitle = "View your weekly rhythm or restore archived habits",
             onClick = onOpenHistory
         )
 
         ProfileFeatureRow(
             icon = Icons.Filled.FitnessCenter,
             iconTint = VirtueLuxury.HearthGlow,
-            title = "12 Guided Mastery Blueprints",
-            subtitle = "Strength, Skincare, Executive Grooming & Circadian Sleep",
+            title = "12 Guided Wellness Plans",
+            subtitle = "Sleep, Calm, Focus, Strength & Self-Care",
             onClick = onOpenPrograms
         )
 
         val reminderLabel = if (!remindersEnabled) {
-            "Off • Tap to enable daily motivation & ritual reminders"
+            "Off • Tap to enable gentle daily check-ins"
         } else {
             val minuteStr = reminderMinute.toString().padStart(2, '0')
             val formattedTime = when (reminderHour) {
@@ -353,14 +372,14 @@ fun ProfileTab(
                 12 -> "12:$minuteStr PM"
                 else -> "${reminderHour - 12}:$minuteStr PM"
             }
-            val boostText = if (dailyMotivationEnabled) " + 9 AM & 2 PM boosts" else ""
+            val boostText = if (dailyMotivationEnabled) " + 9 AM & 2 PM check-ins" else ""
             "Active at $formattedTime$boostText • Tap to customize or test"
         }
 
         ProfileFeatureRow(
             icon = Icons.Filled.NotificationsActive,
             iconTint = VirtueLuxury.AmberAccent,
-            title = "Daily Motivation & Ritual Reminders",
+            title = "Gentle Daily Reminders",
             subtitle = reminderLabel,
             onClick = {
                 testNotificationFeedback = null
@@ -394,30 +413,64 @@ fun ProfileTab(
 
         Spacer(Modifier.height(4.dp))
 
-        // Sign Out Button
-        Button(
-            onClick = {
-                authViewModel.clearMessages()
-                showSignOutDialog = true
-            },
-            enabled = !authState.isLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = VirtueLuxury.SmokedCard,
-                contentColor = VirtueLuxury.HearthGlow
-            ),
-            border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Logout,
-                contentDescription = "Sign out",
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("Sign out of Virtue", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        // Sign Out Button (frosted glass pill in Light Mode)
+        if (isDark) {
+            Button(
+                onClick = {
+                    authViewModel.clearMessages()
+                    showSignOutDialog = true
+                },
+                enabled = !authState.isLoading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VirtueLuxury.SmokedCard,
+                    contentColor = VirtueLuxury.HearthGlow
+                ),
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = "Sign out",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Sign out of Virtue", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        } else {
+            VirtueGlassPill(
+                selected = false,
+                enabled = !authState.isLoading,
+                shape = RoundedCornerShape(18.dp),
+                onClick = {
+                    authViewModel.clearMessages()
+                    showSignOutDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "Sign out",
+                        tint = VirtueGlassTokens.LightAccentText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Sign out of Virtue",
+                        color = VirtueGlassTokens.LightAccentText,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
         }
 
         // Delete Account Button (Google Play Account Deletion Policy compliance)
@@ -444,7 +497,7 @@ fun ProfileTab(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (authState.isLoading) "Deleting account..." else "Delete Account Permanently",
+                if (isDeletingAccountInProgress && authState.isLoading) "Deleting account..." else "Delete Account Permanently",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp
             )
@@ -452,8 +505,6 @@ fun ProfileTab(
 
         Spacer(Modifier.height(12.dp))
     }
-
-    val isOnline = rememberInternetConnectivity()
 
     if (showSignOutDialog) {
         var pendingSyncCount by remember(showSignOutDialog) { mutableIntStateOf(0) }
@@ -730,9 +781,11 @@ fun ProfileTab(
                         authViewModel.clearMessages()
                         when (reauthMethod) {
                             AccountReauthMethod.PASSWORD -> {
+                                isDeletingAccountInProgress = true
                                 authViewModel.deleteAccount(
                                     credential = DeleteReauthCredential.Password(confirmPassword),
                                     onDeleted = {
+                                        isDeletingAccountInProgress = false
                                         showDeleteAccountDialog = false
                                         onAccountDeleted()
                                     }
@@ -744,18 +797,22 @@ fun ProfileTab(
                                     try {
                                         val idToken = googleCredentialClient.getIdToken()
                                         isVerifyingGoogle = false
+                                        isDeletingAccountInProgress = true
                                         authViewModel.deleteAccount(
                                             credential = DeleteReauthCredential.GoogleIdToken(idToken),
                                             onDeleted = {
+                                                isDeletingAccountInProgress = false
                                                 showDeleteAccountDialog = false
                                                 onAccountDeleted()
                                             }
                                         )
                                     } catch (error: CancellationException) {
                                         isVerifyingGoogle = false
+                                        isDeletingAccountInProgress = false
                                         throw error
                                     } catch (error: Exception) {
                                         isVerifyingGoogle = false
+                                        isDeletingAccountInProgress = false
                                         localDialogError = error.localizedMessage?.takeIf(String::isNotBlank)
                                             ?: "Google verification was cancelled. Your account was not deleted."
                                     }
@@ -837,11 +894,11 @@ fun ProfileTab(
                                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
                                         remindersEnabled = true
-                                        reminderScheduler.setRemindersEnabled(true)
+                                        ioScope.launch(Dispatchers.IO) { reminderScheduler.setRemindersEnabled(true) }
                                     }
                                 } else {
                                     remindersEnabled = enabled
-                                    reminderScheduler.setRemindersEnabled(enabled)
+                                    ioScope.launch(Dispatchers.IO) { reminderScheduler.setRemindersEnabled(enabled) }
                                 }
                             }
                         )
@@ -861,7 +918,7 @@ fun ProfileTab(
                                 colors = luxurySwitchColors,
                                 onCheckedChange = { enabled ->
                                     dailyMotivationEnabled = enabled
-                                    reminderScheduler.setDailyMotivationEnabled(enabled)
+                                    ioScope.launch(Dispatchers.IO) { reminderScheduler.setDailyMotivationEnabled(enabled) }
                                 }
                             )
                         }
@@ -879,7 +936,7 @@ fun ProfileTab(
                                     onClick = {
                                         reminderHour = hour
                                         reminderMinute = 0
-                                        reminderScheduler.setReminderTime(hour, 0)
+                                        ioScope.launch(Dispatchers.IO) { reminderScheduler.setReminderTime(hour, 0) }
                                     },
                                     label = { Text(label, fontSize = 11.sp) },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -900,17 +957,23 @@ fun ProfileTab(
 
                         OutlinedButton(
                             onClick = {
-                                android.app.TimePickerDialog(
+                                activeTimePickerDialog?.dismiss()
+                                val picker = android.app.TimePickerDialog(
                                     context,
                                     { _, selectedHour, selectedMinute ->
                                         reminderHour = selectedHour
                                         reminderMinute = selectedMinute
-                                        reminderScheduler.setReminderTime(selectedHour, selectedMinute)
+                                        ioScope.launch(Dispatchers.IO) {
+                                            reminderScheduler.setReminderTime(selectedHour, selectedMinute)
+                                        }
                                     },
                                     reminderHour,
                                     reminderMinute,
                                     false
-                                ).show()
+                                )
+                                picker.setOnDismissListener { activeTimePickerDialog = null }
+                                activeTimePickerDialog = picker
+                                picker.show()
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -934,7 +997,9 @@ fun ProfileTab(
                                 ) {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
-                                    reminderScheduler.triggerImmediateReminderNow()
+                                    ioScope.launch(Dispatchers.IO) {
+                                        reminderScheduler.triggerImmediateReminderNow()
+                                    }
                                     testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
                                 }
                             },
@@ -991,12 +1056,15 @@ private fun AppearancePreferenceCard(
     isSwitching: Boolean,
     onSelectMode: (AppThemeMode) -> Unit
 ) {
+    val isDark = VirtueLuxury.isDark
     val haptics = LocalHapticFeedback.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(if (isDark) 18.dp else 22.dp),
+                lightElevation = 13.dp
+            )
     ) {
         Column(
             modifier = Modifier
@@ -1012,7 +1080,10 @@ private fun AppearancePreferenceCard(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .background(VirtueLuxury.Hearth.copy(alpha = 0.14f), CircleShape)
+                        .background(
+                            if (isDark) VirtueLuxury.Hearth.copy(alpha = 0.14f) else VirtueGlassTokens.LightMutedIconWell,
+                            CircleShape
+                        )
                         .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1026,7 +1097,7 @@ private fun AppearancePreferenceCard(
                         Icon(
                             imageVector = Icons.Filled.Palette,
                             contentDescription = "Appearance theme",
-                            tint = VirtueLuxury.Hearth,
+                            tint = if (isDark) VirtueLuxury.Hearth else VirtueLuxury.BotanicalSage,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1049,12 +1120,17 @@ private fun AppearancePreferenceCard(
                 }
             }
 
+            val segmentTrackShape = if (isDark) RoundedCornerShape(14.dp) else CircleShape
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(VirtueLuxury.InputSurface)
-                    .border(1.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(14.dp))
+                    .clip(segmentTrackShape)
+                    .background(if (isDark) VirtueLuxury.InputSurface else Color(0x88FFFFFF))
+                    .border(
+                        1.dp,
+                        if (isDark) VirtueLuxury.GlassBorderSubtle else Color(0xCCFFFFFF),
+                        segmentTrackShape
+                    )
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -1065,44 +1141,110 @@ private fun AppearancePreferenceCard(
                         AppThemeMode.LIGHT -> Icons.Filled.LightMode
                         AppThemeMode.DARK -> Icons.Filled.DarkMode
                     }
-                    Surface(
-                        onClick = {
-                            if (!isSelected && !isSwitching) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectMode(mode)
+                    if (isDark) {
+                        Surface(
+                            onClick = {
+                                if (!isSelected && !isSwitching) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectMode(mode)
+                                }
+                            },
+                            enabled = !isSwitching,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) VirtueLuxury.HearthContainer else Color.Transparent,
+                            border = if (isSelected) {
+                                BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.48f))
+                            } else {
+                                null
                             }
-                        },
-                        enabled = !isSwitching,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) VirtueLuxury.HearthContainer else Color.Transparent,
-                        border = if (isSelected) {
-                            BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.48f))
-                        } else {
-                            null
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = modeIcon,
-                                contentDescription = mode.label,
-                                tint = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = mode.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = modeIcon,
+                                    contentDescription = mode.label,
+                                    tint = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    } else if (isSelected) {
+                        VirtueGlassPill(
+                            selected = true,
+                            enabled = !isSwitching,
+                            onClick = {},
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = modeIcon,
+                                    contentDescription = mode.label,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(CircleShape)
+                                .clickable(enabled = !isSwitching) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectMode(mode)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = modeIcon,
+                                    contentDescription = mode.label,
+                                    tint = VirtueLuxury.StoneMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = VirtueLuxury.AlabasterText,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -1119,13 +1261,15 @@ private fun ProfileFeatureRow(
     subtitle: String,
     onClick: (() -> Unit)?
 ) {
-    Card(
+    val isDark = VirtueLuxury.isDark
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+            .virtueGlassCard(
+                shape = RoundedCornerShape(if (isDark) 18.dp else 22.dp),
+                lightElevation = 12.dp
+            )
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Row(
             modifier = Modifier
@@ -1137,14 +1281,17 @@ private fun ProfileFeatureRow(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .background(iconTint.copy(alpha = 0.14f), CircleShape)
+                    .background(
+                        if (isDark) iconTint.copy(alpha = 0.14f) else VirtueGlassTokens.LightMutedIconWell,
+                        CircleShape
+                    )
                     .border(1.dp, VirtueLuxury.GlassBorderSubtle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = iconTint,
+                    tint = if (isDark) iconTint else VirtueLuxury.BotanicalSage,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1168,7 +1315,7 @@ private fun ProfileFeatureRow(
                 Icon(
                     imageVector = Icons.Filled.ChevronRight,
                     contentDescription = null,
-                    tint = VirtueLuxury.Hearth,
+                    tint = if (isDark) VirtueLuxury.Hearth else VirtueGlassTokens.LightAccentText,
                     modifier = Modifier.size(20.dp)
                 )
             }

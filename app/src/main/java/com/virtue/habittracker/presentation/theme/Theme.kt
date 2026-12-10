@@ -4,13 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -173,44 +170,6 @@ data class VirtuePalette(
     val onboardingBackdropGradient: Brush
 )
 
-private fun buildGradients(
-    heroStart: Color,
-    heroMid: Color,
-    heroEnd: Color,
-    rewardStart: Color,
-    rewardMid: Color,
-    rewardEnd: Color,
-    smokedCard: Color,
-    smokedSurface: Color,
-    programStart: Color,
-    programMid: Color,
-    programEnd: Color,
-    onboardingTop: Color,
-    forestNight: Color
-): Array<Brush> = arrayOf(
-    Brush.linearGradient(
-        colors = listOf(heroStart, heroMid, heroEnd),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    Brush.linearGradient(
-        colors = listOf(rewardStart, rewardMid, rewardEnd),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    Brush.verticalGradient(
-        colors = listOf(smokedCard, smokedSurface)
-    ),
-    Brush.linearGradient(
-        colors = listOf(programStart, programMid, programEnd),
-        start = Offset(0f, 0f),
-        end = Offset(900f, 900f)
-    ),
-    Brush.verticalGradient(
-        colors = listOf(onboardingTop, forestNight, forestNight)
-    )
-)
-
 val DarkVirtuePalette = VirtuePalette(
     isDark = true,
 
@@ -295,91 +254,91 @@ val DarkVirtuePalette = VirtuePalette(
 )
 
 /**
- * "Champagne Alabaster" Quiet-Luxury Light Palette — refined editorial twin to Evergreen Sanctuary.
- * Benchmarked against Aman, Aesop, Oura Ceramic & Things 3: warm travertine-linen canvas,
- * luminous porcelain ivory cards, bronze-espresso architectural hairlines, obsidian-evergreen
- * editorial ink, burnished cognac-copper Hearth, heritage emerald-sage, and antique Florentine gold.
+ * "Botanical Silk & Frosted Glass" Quiet-Luxury Light Palette — luminous editorial twin to
+ * Evergreen Sanctuary. Paired with [virtueCanvasBackground], translucent frosted porcelain
+ * cards let the warm peach, eucalyptus-sage, and champagne ambient mesh softly glow through,
+ * framed by crisp pure-white specular rims, burnished cognac-copper CTAs, and heritage emerald-sage.
  */
 val LightVirtuePalette = VirtuePalette(
     isDark = false,
 
-    forestNight = Color(0xFFF2EDE3),      // warm travertine linen canvas (rich tonal depth)
-    smokedSurface = Color(0xFFEAE3D5),    // cashmere limestone sheet & modal base
-    smokedCard = Color(0xFFFFFEFB),       // luminous warm porcelain card (crisp architectural lift)
-    elevatedSurface = Color(0xFFE5DDD0),  // sculpted oatmeal travertine pills & toggles
-    inputSurface = Color(0xFFF6F2E9),     // silky vellum recessed input & track
+    forestNight = Color(0xFFEEE4D7),      // sunlit travertine-sand fallback matching ambient mesh
+    smokedSurface = Color(0xF2F7F1E9),    // warm frosted alabaster sheet & modal base
+    smokedCard = Color(0xBAFFFFFF),       // 73% translucent frosted porcelain glass card
+    elevatedSurface = Color(0xD4FFFFFF),  // 83% luminous frosted white pill & inner surface
+    inputSurface = Color(0x9EFFFFFF),     // 62% recessed frosted milk glass track & input
 
-    glassBorder = Color(0x22292118),       // 13% warm espresso-bronze architectural hairline
-    glassBorderSubtle = Color(0x13292118), // 7.5% whisper warm divider
-    glassBorderStrong = Color(0x3B292118), // 23% crisp gilded-bronze emphasized rim
+    glassBorder = Color(0xCCFFFFFF),       // 80% pure-white optical specular glass rim
+    glassBorderSubtle = Color(0x7AFFFFFF), // 48% whisper frost glass divider
+    glassBorderStrong = Color(0xEEFFFFFF), // 93% crisp top-lit white glass catch-light
 
-    hearth = Color(0xFFA65B2D),           // burnished cognac-copper primary
-    hearthGlow = Color(0xFF803F18),       // deep espresso-sienna accent text (~7.4:1 on porcelain)
-    hearthMuted = Color(0xFF86614A),
-    onHearth = Color(0xFFFFFCF8),         // pure ivory ink on cognac-copper CTAs
-    hearthContainer = Color(0xFFF7E7D6),  // warm champagne-apricot silk pill
+    hearth = Color(0xFFA05228),           // burnished cognac-copper primary
+    hearthGlow = Color(0xFF8A421C),       // deep espresso-cognac accent text (~7.5:1 on glass)
+    hearthMuted = Color(0xFF8B634B),
+    onHearth = Color(0xFFFFFDF9),         // crisp warm ivory ink on cognac-copper CTAs
+    hearthContainer = Color(0xCCF7E8D8),  // translucent warm champagne-apricot silk pill
 
-    botanicalSage = Color(0xFF1D6947),    // heritage Diptyque emerald-sage (~6.2:1 on porcelain)
-    onBotanicalSage = Color(0xFFF8FCF9),
-    sageContainer = Color(0xFFE0EFE6),    // botanical mist container
-    onSageContainer = Color(0xFF12432D),  // deep forest ink on botanical container
+    botanicalSage = Color(0xFF216D4A),    // lush Diptyque emerald-sage (~6.0:1 on glass)
+    onBotanicalSage = Color(0xFFF9FDFA),
+    sageContainer = Color(0xCCE3EFE7),    // translucent botanical mist pill
+    onSageContainer = Color(0xFF144831),  // deep forest ink on botanical container
 
-    rewardGold = Color(0xFF9C6D18),       // antique Florentine gold
-    rewardGoldBright = Color(0xFF7A520B), // deep burnished bronze-gold (~6.8:1)
+    rewardGold = Color(0xFFC58C3B),       // sunlit Florentine champagne-gold
+    rewardGoldBright = Color(0xFF855615), // deep burnished bronze-gold (~6.5:1)
     onRewardGold = Color(0xFFFFFDF8),
-    rewardContainer = Color(0xFFF7EACA),  // spun-champagne parchment container
+    rewardContainer = Color(0xD9F4E2B8),  // luminous spun-champagne pill container
 
-    restNeutral = Color(0xFF665F54),      // sculpted stone taupe
-    restContainer = Color(0xFFE9E2D6),
+    restNeutral = Color(0xFF635E56),      // sculpted warm stone taupe
+    restContainer = Color(0xCCEBE5DA),
 
-    terracottaError = Color(0xFFB33E32),  // deep Venetian terracotta (~5.9:1 on porcelain)
+    terracottaError = Color(0xFFB33E32),  // deep Venetian terracotta (~5.9:1)
     onTerracotta = Color(0xFFFFFAF9),
-    terracottaContainer = Color(0xFFFAE4E1),
+    terracottaContainer = Color(0xE6FAE4E1),
     onTerracottaContainer = Color(0xFF762018),
 
-    alabasterText = Color(0xFF131B16),    // obsidian-evergreen editorial ink (~16.5:1)
-    stoneMuted = Color(0xFF4B554E),       // refined eucalyptus-slate (~7.1:1)
-    pewterSubtle = Color(0xFF6E7770),     // quiet stone tertiary ink
+    alabasterText = Color(0xFF161F1A),    // obsidian-evergreen editorial ink (~15.8:1)
+    stoneMuted = Color(0xFF4F5952),       // refined eucalyptus-slate (~6.8:1)
+    pewterSubtle = Color(0xFF727B74),     // quiet stone tertiary ink
 
-    amberAccent = Color(0xFF946117),
+    amberAccent = Color(0xFF9C661A),
     slateAccent = Color(0xFF355E73),
-    sandAccent = Color(0xFF856638),
-    sageRunAccent = Color(0xFF1F6644),
-    selectedEmptyBar = Color(0xFFD9C9B0),
-    bannerTintStart = Color(0xFFF8F2E7),
-    modalScrim = Color(0x66131B16),
+    sandAccent = Color(0xFF8A6836),
+    sageRunAccent = Color(0xFF216D4A),
+    selectedEmptyBar = Color(0xFFD5D2CA),
+    bannerTintStart = Color(0xC2FFFFFF),
+    modalScrim = Color(0x59161F1A),
 
-    heroStart = Color(0xFFFFFEFA),
-    heroMid = Color(0xFFF8F2E7),
-    heroEnd = Color(0xFFEEF0E8),
-    rewardStart = Color(0xFFFCF2D7),
-    rewardMid = Color(0xFFF6E9C7),
-    rewardEnd = Color(0xFFFDF9EE),
-    programStart = Color(0xFFFFFEFB),
-    programMid = Color(0xFFF8F3EA),
-    programEnd = Color(0xFFF1EBE0),
-    onboardingTop = Color(0xFFEAE3D5),
+    heroStart = Color(0xC2FFFFFF),
+    heroMid = Color(0xA8FCF9F4),
+    heroEnd = Color(0xB8F5F3EC),
+    rewardStart = Color(0xB8F7E8C9),
+    rewardMid = Color(0xA8F4E2BE),
+    rewardEnd = Color(0xBAFAF0DB),
+    programStart = Color(0xC0FFFFFF),
+    programMid = Color(0xA8FAF7F1),
+    programEnd = Color(0xB8F4F2EC),
+    onboardingTop = Color(0xFFF3E7DC),
 
     heroCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFFFFEFA), Color(0xFFF8F2E7), Color(0xFFEEF0E8)),
+        colors = listOf(Color(0xC2FFFFFF), Color(0xA8FCF9F4), Color(0xB8F5F3EC)),
         start = Offset(0f, 0f),
         end = Offset(950f, 950f)
     ),
     rewardCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFFCF2D7), Color(0xFFF6E9C7), Color(0xFFFDF9EE)),
+        colors = listOf(Color(0xB8F7E8C9), Color(0xA8F4E2BE), Color(0xBAFAF0DB)),
         start = Offset(0f, 0f),
         end = Offset(950f, 950f)
     ),
     smokedGlassGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFFFFEFB), Color(0xFFF3ECE0))
+        colors = listOf(Color(0xC7FFFFFF), Color(0xB3F7F3EC))
     ),
     programCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFFFFEFB), Color(0xFFF8F3EA), Color(0xFFF1EBE0)),
+        colors = listOf(Color(0xC0FFFFFF), Color(0xA8FAF7F1), Color(0xB8F4F2EC)),
         start = Offset(0f, 0f),
         end = Offset(900f, 900f)
     ),
     onboardingBackdropGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFEAE3D5), Color(0xFFF2EDE3), Color(0xFFF2EDE3))
+        colors = listOf(Color(0xFFF3E7DC), Color(0xFFEBE4D7), Color(0xFFE5D7BE))
     )
 )
 
@@ -614,142 +573,6 @@ object VirtueLuxury {
     fun adaptiveAccent(colorHex: Long): Color = adaptiveAccent(Color(colorHex))
 }
 
-@Composable
-private fun rememberAnimatedVirtuePalette(target: VirtuePalette): VirtuePalette {
-    if (LocalInspectionMode.current) return target
-
-    val spec = tween<Color>(durationMillis = 360, easing = FastOutSlowInEasing)
-
-    val forestNight by animateColorAsState(target.forestNight, spec, label = "forestNight")
-    val smokedSurface by animateColorAsState(target.smokedSurface, spec, label = "smokedSurface")
-    val smokedCard by animateColorAsState(target.smokedCard, spec, label = "smokedCard")
-    val elevatedSurface by animateColorAsState(target.elevatedSurface, spec, label = "elevatedSurface")
-    val inputSurface by animateColorAsState(target.inputSurface, spec, label = "inputSurface")
-
-    val glassBorder by animateColorAsState(target.glassBorder, spec, label = "glassBorder")
-    val glassBorderSubtle by animateColorAsState(target.glassBorderSubtle, spec, label = "glassBorderSubtle")
-    val glassBorderStrong by animateColorAsState(target.glassBorderStrong, spec, label = "glassBorderStrong")
-
-    val hearth by animateColorAsState(target.hearth, spec, label = "hearth")
-    val hearthGlow by animateColorAsState(target.hearthGlow, spec, label = "hearthGlow")
-    val hearthMuted by animateColorAsState(target.hearthMuted, spec, label = "hearthMuted")
-    val onHearth by animateColorAsState(target.onHearth, spec, label = "onHearth")
-    val hearthContainer by animateColorAsState(target.hearthContainer, spec, label = "hearthContainer")
-
-    val botanicalSage by animateColorAsState(target.botanicalSage, spec, label = "botanicalSage")
-    val onBotanicalSage by animateColorAsState(target.onBotanicalSage, spec, label = "onBotanicalSage")
-    val sageContainer by animateColorAsState(target.sageContainer, spec, label = "sageContainer")
-    val onSageContainer by animateColorAsState(target.onSageContainer, spec, label = "onSageContainer")
-
-    val rewardGold by animateColorAsState(target.rewardGold, spec, label = "rewardGold")
-    val rewardGoldBright by animateColorAsState(target.rewardGoldBright, spec, label = "rewardGoldBright")
-    val onRewardGold by animateColorAsState(target.onRewardGold, spec, label = "onRewardGold")
-    val rewardContainer by animateColorAsState(target.rewardContainer, spec, label = "rewardContainer")
-
-    val restNeutral by animateColorAsState(target.restNeutral, spec, label = "restNeutral")
-    val restContainer by animateColorAsState(target.restContainer, spec, label = "restContainer")
-
-    val terracottaError by animateColorAsState(target.terracottaError, spec, label = "terracottaError")
-    val onTerracotta by animateColorAsState(target.onTerracotta, spec, label = "onTerracotta")
-    val terracottaContainer by animateColorAsState(target.terracottaContainer, spec, label = "terracottaContainer")
-    val onTerracottaContainer by animateColorAsState(target.onTerracottaContainer, spec, label = "onTerracottaContainer")
-
-    val alabasterText by animateColorAsState(target.alabasterText, spec, label = "alabasterText")
-    val stoneMuted by animateColorAsState(target.stoneMuted, spec, label = "stoneMuted")
-    val pewterSubtle by animateColorAsState(target.pewterSubtle, spec, label = "pewterSubtle")
-
-    val amberAccent by animateColorAsState(target.amberAccent, spec, label = "amberAccent")
-    val slateAccent by animateColorAsState(target.slateAccent, spec, label = "slateAccent")
-    val sandAccent by animateColorAsState(target.sandAccent, spec, label = "sandAccent")
-    val sageRunAccent by animateColorAsState(target.sageRunAccent, spec, label = "sageRunAccent")
-    val selectedEmptyBar by animateColorAsState(target.selectedEmptyBar, spec, label = "selectedEmptyBar")
-    val bannerTintStart by animateColorAsState(target.bannerTintStart, spec, label = "bannerTintStart")
-    val modalScrim by animateColorAsState(target.modalScrim, spec, label = "modalScrim")
-
-    val heroStart by animateColorAsState(target.heroStart, spec, label = "heroStart")
-    val heroMid by animateColorAsState(target.heroMid, spec, label = "heroMid")
-    val heroEnd by animateColorAsState(target.heroEnd, spec, label = "heroEnd")
-    val rewardStart by animateColorAsState(target.rewardStart, spec, label = "rewardStart")
-    val rewardMid by animateColorAsState(target.rewardMid, spec, label = "rewardMid")
-    val rewardEnd by animateColorAsState(target.rewardEnd, spec, label = "rewardEnd")
-    val programStart by animateColorAsState(target.programStart, spec, label = "programStart")
-    val programMid by animateColorAsState(target.programMid, spec, label = "programMid")
-    val programEnd by animateColorAsState(target.programEnd, spec, label = "programEnd")
-    val onboardingTop by animateColorAsState(target.onboardingTop, spec, label = "onboardingTop")
-
-    val gradients = buildGradients(
-        heroStart = heroStart,
-        heroMid = heroMid,
-        heroEnd = heroEnd,
-        rewardStart = rewardStart,
-        rewardMid = rewardMid,
-        rewardEnd = rewardEnd,
-        smokedCard = smokedCard,
-        smokedSurface = smokedSurface,
-        programStart = programStart,
-        programMid = programMid,
-        programEnd = programEnd,
-        onboardingTop = onboardingTop,
-        forestNight = forestNight
-    )
-
-    return VirtuePalette(
-        isDark = target.isDark,
-        forestNight = forestNight,
-        smokedSurface = smokedSurface,
-        smokedCard = smokedCard,
-        elevatedSurface = elevatedSurface,
-        inputSurface = inputSurface,
-        glassBorder = glassBorder,
-        glassBorderSubtle = glassBorderSubtle,
-        glassBorderStrong = glassBorderStrong,
-        hearth = hearth,
-        hearthGlow = hearthGlow,
-        hearthMuted = hearthMuted,
-        onHearth = onHearth,
-        hearthContainer = hearthContainer,
-        botanicalSage = botanicalSage,
-        onBotanicalSage = onBotanicalSage,
-        sageContainer = sageContainer,
-        onSageContainer = onSageContainer,
-        rewardGold = rewardGold,
-        rewardGoldBright = rewardGoldBright,
-        onRewardGold = onRewardGold,
-        rewardContainer = rewardContainer,
-        restNeutral = restNeutral,
-        restContainer = restContainer,
-        terracottaError = terracottaError,
-        onTerracotta = onTerracotta,
-        terracottaContainer = terracottaContainer,
-        onTerracottaContainer = onTerracottaContainer,
-        alabasterText = alabasterText,
-        stoneMuted = stoneMuted,
-        pewterSubtle = pewterSubtle,
-        amberAccent = amberAccent,
-        slateAccent = slateAccent,
-        sandAccent = sandAccent,
-        sageRunAccent = sageRunAccent,
-        selectedEmptyBar = selectedEmptyBar,
-        bannerTintStart = bannerTintStart,
-        modalScrim = modalScrim,
-        heroStart = heroStart,
-        heroMid = heroMid,
-        heroEnd = heroEnd,
-        rewardStart = rewardStart,
-        rewardMid = rewardMid,
-        rewardEnd = rewardEnd,
-        programStart = programStart,
-        programMid = programMid,
-        programEnd = programEnd,
-        onboardingTop = onboardingTop,
-        heroCardGradient = gradients[0],
-        rewardCardGradient = gradients[1],
-        smokedGlassGradient = gradients[2],
-        programCardGradient = gradients[3],
-        onboardingBackdropGradient = gradients[4]
-    )
-}
-
 private fun VirtuePalette.toMaterialColorScheme() = if (isDark) {
     darkColorScheme(
         primary = hearth,
@@ -919,8 +742,7 @@ fun VirtueHabitTheme(
     content: @Composable () -> Unit
 ) {
     val targetPalette = if (darkTheme) DarkVirtuePalette else LightVirtuePalette
-    val animatedPalette = rememberAnimatedVirtuePalette(targetPalette)
-    val colorScheme = animatedPalette.toMaterialColorScheme()
+    val colorScheme = remember(targetPalette) { targetPalette.toMaterialColorScheme() }
     val layoutMetrics = rememberVirtueLayoutMetrics()
     val responsiveTypography = remember(layoutMetrics.typographyScale) {
         scaledVirtueTypography(VirtueTypography, layoutMetrics.typographyScale)
@@ -938,7 +760,7 @@ fun VirtueHabitTheme(
     }
 
     CompositionLocalProvider(
-        LocalVirtuePalette provides animatedPalette,
+        LocalVirtuePalette provides targetPalette,
         LocalVirtueLayout provides layoutMetrics,
         LocalThemeMode provides themeMode,
         LocalOnThemeModeChange provides onThemeModeChange,
@@ -953,8 +775,9 @@ fun VirtueHabitTheme(
 }
 
 /**
- * Quiet-luxury frosted transition veil shown while switching between System, Champagne Alabaster (Light),
- * and Evergreen Sanctuary (Dark), assuring the user that the new atmosphere is being applied smoothly.
+ * Immediate, stable transition veil shown BEFORE the theme palette changes in the background.
+ * Uses a fixed obsidian sanctuary card palette so the dialog itself never flashes or re-themes
+ * mid-transition while the underlying Profile screen finishes switching themes.
  */
 @Composable
 fun ThemeTransitionOverlay(
@@ -962,21 +785,17 @@ fun ThemeTransitionOverlay(
     targetMode: AppThemeMode?,
     modifier: Modifier = Modifier
 ) {
-    val isDark = VirtueLuxury.isDark
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(150, easing = FastOutSlowInEasing)) +
-            scaleIn(initialScale = 0.96f, animationSpec = tween(220, easing = FastOutSlowInEasing)),
-        exit = fadeOut(tween(220, easing = FastOutSlowInEasing)) +
-            scaleOut(targetScale = 0.98f, animationSpec = tween(220, easing = FastOutSlowInEasing)),
+        enter = fadeIn(tween(80, easing = FastOutSlowInEasing)),
+        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)),
         modifier = modifier
     ) {
+        val cardPalette = DarkVirtuePalette
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    if (isDark) Color(0x99080C0A) else Color(0x88EDE6D8)
-                )
+                .background(Color(0xEE0B100E))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -987,28 +806,28 @@ fun ThemeTransitionOverlay(
             Surface(
                 modifier = Modifier
                     .padding(horizontal = 32.dp)
-                    .widthIn(min = 240.dp, max = 310.dp)
+                    .widthIn(min = 250.dp, max = 310.dp)
                     .shadow(
-                        elevation = if (isDark) 24.dp else 18.dp,
+                        elevation = 24.dp,
                         shape = RoundedCornerShape(24.dp),
-                        ambientColor = Color(0xFF1A140C).copy(alpha = if (isDark) 0.7f else 0.16f),
-                        spotColor = Color(0xFF1A140C).copy(alpha = if (isDark) 0.8f else 0.20f)
+                        ambientColor = Color(0xB3000000),
+                        spotColor = Color(0xCC000000)
                     ),
                 shape = RoundedCornerShape(24.dp),
-                color = VirtueLuxury.SmokedCard,
+                color = cardPalette.smokedCard,
                 border = BorderStroke(
                     1.dp,
                     Brush.verticalGradient(
                         colors = listOf(
-                            VirtueLuxury.HearthGlow.copy(alpha = 0.45f),
-                            VirtueLuxury.GlassBorder
+                            cardPalette.hearthGlow.copy(alpha = 0.48f),
+                            cardPalette.glassBorder
                         )
                     )
                 )
             ) {
                 Column(
                     modifier = Modifier
-                        .background(VirtueLuxury.HeroCardGradient)
+                        .background(cardPalette.heroCardGradient)
                         .padding(horizontal = 24.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1017,15 +836,13 @@ fun ThemeTransitionOverlay(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (isDark) VirtueLuxury.ElevatedSurface else Color(0xFF131B16)
-                            )
-                            .border(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.45f), CircleShape),
+                            .background(cardPalette.elevatedSurface)
+                            .border(1.dp, cardPalette.hearth.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(52.dp),
-                            color = VirtueLuxury.Hearth,
+                            color = cardPalette.hearth,
                             trackColor = Color.Transparent,
                             strokeWidth = 2.dp
                         )
@@ -1037,10 +854,10 @@ fun ThemeTransitionOverlay(
                     }
 
                     Text(
-                        text = targetMode?.applyingMessage ?: "Updating Sanctuary Appearance…",
+                        text = targetMode?.applyingMessage ?: "Changing theme…",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = VirtueLuxury.AlabasterText
+                        color = cardPalette.alabasterText
                     )
 
                     Row(
@@ -1050,12 +867,12 @@ fun ThemeTransitionOverlay(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .background(VirtueLuxury.BotanicalSage, CircleShape)
+                                .background(cardPalette.botanicalSage, CircleShape)
                         )
                         Text(
-                            text = "Implementing theme across sanctuary",
+                            text = "Changing theme in background…",
                             style = MaterialTheme.typography.bodySmall,
-                            color = VirtueLuxury.StoneMuted
+                            color = cardPalette.stoneMuted
                         )
                     }
                     Spacer(Modifier.height(1.dp))
@@ -1064,22 +881,3 @@ fun ThemeTransitionOverlay(
         }
     }
 }
-
-@Composable
-fun VitueHabitTheme(
-    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    darkTheme: Boolean = when (themeMode) {
-        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
-        AppThemeMode.LIGHT -> false
-        AppThemeMode.DARK -> true
-    },
-    isThemeSwitching: Boolean = false,
-    onThemeModeChange: (AppThemeMode) -> Unit = {},
-    content: @Composable () -> Unit
-) = VirtueHabitTheme(
-    themeMode = themeMode,
-    darkTheme = darkTheme,
-    isThemeSwitching = isThemeSwitching,
-    onThemeModeChange = onThemeModeChange,
-    content = content
-)

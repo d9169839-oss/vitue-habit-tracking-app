@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [HabitEntity::class, HabitCheckInEntity::class, SyncOperationEntity::class, ProgramEnrollmentEntity::class, ProgramActivityEntity::class],
     version = 4,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class HabitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao

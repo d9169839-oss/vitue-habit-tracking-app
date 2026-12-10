@@ -17,6 +17,7 @@ sealed interface DeleteReauthCredential {
 
 interface AuthRepository {
     val authState: Flow<User?>
+    fun currentCachedUser(): User? = null
     suspend fun signIn(email: String, password: String): AuthOutcome
     // Name is profile data; password is passed only to Firebase Authentication.
     suspend fun register(name: String, email: String, password: String): AuthOutcome

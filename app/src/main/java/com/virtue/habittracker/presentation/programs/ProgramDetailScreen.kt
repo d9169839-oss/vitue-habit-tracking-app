@@ -55,6 +55,7 @@ import com.virtue.habittracker.domain.model.program.ProgramCatalog
 import com.virtue.habittracker.domain.model.program.ProgramTemplate
 import com.virtue.habittracker.domain.model.program.catalog.BuildLeanMuscleProgram
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 
 /**
  * Quiet-Luxury modal syllabus & daily curriculum preview for a catalogue program.
@@ -71,12 +72,14 @@ internal fun ProgramDetailScreen(
         ProgramCatalog.findDefinition(template.id) ?: BuildLeanMuscleProgram
     }
     val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
+    val isDark = VirtueLuxury.isDark
+    val sheetBg = if (isDark) VirtueLuxury.SmokedSurface else Color(0xF7F6EFE6)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onBack,
         sheetState = sheetState,
-        containerColor = VirtueLuxury.SmokedSurface,
+        containerColor = sheetBg,
         contentColor = VirtueLuxury.AlabasterText,
         scrimColor = VirtueLuxury.ModalScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -237,10 +240,12 @@ internal fun ProgramDetailScreen(
 
                 // 3-PHASE CONNECTED TIMELINE CARD
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                    colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.SmokedCard else Color.Transparent),
+                    border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -324,10 +329,12 @@ internal fun ProgramDetailScreen(
 
                 // ROTATING DAILY MODULES PREVIEW CARD
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+                    colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.SmokedCard else Color.Transparent),
+                    border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -387,10 +394,12 @@ internal fun ProgramDetailScreen(
 
                 // Clinical / Safety Note Card
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(18.dp))),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = VirtueLuxury.InputSurface),
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
+                    colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.InputSurface else Color.Transparent),
+                    border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle) else null
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -419,7 +428,7 @@ internal fun ProgramDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(VirtueLuxury.SmokedSurface)
+                    .background(sheetBg)
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -462,11 +471,12 @@ private fun DetailPill(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val isDark = VirtueLuxury.isDark
     Card(
-        modifier = modifier,
+        modifier = modifier.then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(16.dp))),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
+        colors = CardDefaults.cardColors(containerColor = if (isDark) VirtueLuxury.SmokedCard else Color.Transparent),
+        border = if (isDark) BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)) else null
     ) {
         Column(
             modifier = Modifier

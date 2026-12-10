@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -64,9 +66,12 @@ class HistoryViewModel @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val weeklyProgress = selectedDate
-        .flatMapLatest { selected ->
+        .map { selected ->
             val weekStart = selected.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val weekEnd = weekStart.plusDays(6)
+            weekStart to weekStart.plusDays(6)
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { (weekStart, weekEnd) ->
             val dates = (0..6).map { weekStart.plusDays(it.toLong()) }
             habitRepository.observeHistoryForRange(weekStart.toEpochDay(), weekEnd.toEpochDay())
                 .map { entriesByDay ->
@@ -155,7 +160,7 @@ class HistoryViewModel @Inject constructor(
                 target to target
             }
         }
-    }.flatMapLatest { (startDate, endDate) ->
+    }.distinctUntilChanged().flatMapLatest { (startDate, endDate) ->
         val startEpochDay = startDate.toEpochDay()
         val endEpochDay = endDate.toEpochDay()
         habitRepository.observeHistoryForRange(startEpochDay, endEpochDay).map { entriesByDay ->
@@ -222,21 +227,14 @@ class HistoryViewModel @Inject constructor(
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RangeSummaryData())
 
     init {
-        // Collect flows to keep data alive and guarantee loading states resolve without indefinite hanging
+        // Resolve initial loading flags once, then release so WhileSubscribed(5_000) stops Room queries when off-tab.
         viewModelScope.launch {
-            kotlinx.coroutines.delay(1200)
+            rangeSummary.first()
             _isLoading.value = false
+        }
+        viewModelScope.launch {
+            weeklyProgress.first()
             _isWeeklyProgressLoading.value = false
-        }
-        viewModelScope.launch {
-            rangeSummary.collect {
-                _isLoading.value = false
-            }
-        }
-        viewModelScope.launch {
-            weeklyProgress.collect {
-                _isWeeklyProgressLoading.value = false
-            }
         }
     }
 
@@ -257,15 +255,31 @@ class HistoryViewModel @Inject constructor(
 
     fun selectChartDay(date: LocalDate) {
         _selectedChartDay.value = date
-        _selectedDate.value = date
+        if (_selectedRange.value == HistoryRange.SPECIFIC_DATE) {
+            _selectedDate.value = date
+        } else {
+            val safeDate = if (date.isAfter(LocalDate.now())) LocalDate.now() else date
+            val currentWeekStart = _selectedDate.value.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val targetWeekStart = safeDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            if (currentWeekStart != targetWeekStart) {
+                _isWeeklyProgressLoading.value = true
+            }
+            _selectedDate.value = safeDate
+        }
     }
 
     fun selectDate(date: LocalDate) {
         // History is a snapshot of the past or today; future dates have no habit history yet.
         val safeDate = if (date.isAfter(LocalDate.now())) LocalDate.now() else date
         if (safeDate != _selectedDate.value) {
-            _isLoading.value = true
-            _isWeeklyProgressLoading.value = true
+            val currentWeekStart = _selectedDate.value.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val targetWeekStart = safeDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            if (_selectedRange.value == HistoryRange.SPECIFIC_DATE) {
+                _isLoading.value = true
+            }
+            if (currentWeekStart != targetWeekStart) {
+                _isWeeklyProgressLoading.value = true
+            }
             _selectedDate.value = safeDate
         }
     }

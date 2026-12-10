@@ -17,10 +17,10 @@ enum class HabitTimeBlock(
     val label: String,
     val cadenceSubtitle: String
 ) {
-    MORNING("MORNING", "Morning", "Dawn · Until 12 PM"),
-    MIDDAY("MIDDAY", "Midday", "Solar Peak · 12–5 PM"),
-    EVENING("EVENING", "Evening", "Dusk · After 5 PM"),
-    ANYTIME("ANYTIME", "Anytime", "Flexible Daily Rhythm");
+    MORNING("MORNING", "Morning", "Until 12 PM"),
+    MIDDAY("MIDDAY", "Midday", "12–5 PM"),
+    EVENING("EVENING", "Evening", "After 5 PM"),
+    ANYTIME("ANYTIME", "Anytime", "Flexible Rhythm");
 
     companion object {
         fun fromKey(key: String?): HabitTimeBlock? =
@@ -97,18 +97,21 @@ object HabitTimeBlockPreferences {
 
     fun ensureLoaded(context: Context) {
         if (loaded) return
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val byId = mutableMapOf<String, HabitTimeBlock>()
-        val byTitle = mutableMapOf<String, HabitTimeBlock>()
-        prefs.all.forEach { (rawKey, rawValue) ->
-            val block = HabitTimeBlock.fromKey(rawValue as? String) ?: return@forEach
-            when {
-                rawKey.startsWith(PREFIX_ID) -> byId[rawKey.removePrefix(PREFIX_ID)] = block
-                rawKey.startsWith(PREFIX_TITLE) -> byTitle[rawKey.removePrefix(PREFIX_TITLE)] = block
+        synchronized(this) {
+            if (loaded) return
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val byId = mutableMapOf<String, HabitTimeBlock>()
+            val byTitle = mutableMapOf<String, HabitTimeBlock>()
+            prefs.all.forEach { (rawKey, rawValue) ->
+                val block = HabitTimeBlock.fromKey(rawValue as? String) ?: return@forEach
+                when {
+                    rawKey.startsWith(PREFIX_ID) -> byId[rawKey.removePrefix(PREFIX_ID)] = block
+                    rawKey.startsWith(PREFIX_TITLE) -> byTitle[rawKey.removePrefix(PREFIX_TITLE)] = block
+                }
             }
+            _snapshot.value = HabitTimeBlockSnapshot(byId = byId, byTitle = byTitle)
+            loaded = true
         }
-        _snapshot.value = HabitTimeBlockSnapshot(byId = byId, byTitle = byTitle)
-        loaded = true
     }
 
     fun setForHabitId(context: Context, habitId: String, block: HabitTimeBlock) {
@@ -129,5 +132,16 @@ object HabitTimeBlockPreferences {
             .edit { putString(PREFIX_TITLE + normalized, block.storageKey) }
         val current = _snapshot.value
         _snapshot.value = current.copy(byTitle = current.byTitle + (normalized to block))
+    }
+
+    /** Clears all persisted and in-memory time-block mappings on sign-out, account switch, or deletion. */
+    fun clear(context: Context) {
+        synchronized(this) {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit { clear() }
+            _snapshot.value = HabitTimeBlockSnapshot()
+            loaded = false
+        }
     }
 }

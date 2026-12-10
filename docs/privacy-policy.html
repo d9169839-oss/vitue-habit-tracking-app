@@ -268,14 +268,14 @@
           <tbody>
             <tr>
               <td><strong>Account &amp; Profile Info</strong></td>
-              <td>Email address, Display Name, and Firebase User ID (<code>UID</code>)</td>
+              <td>Email address, Display Name, optional Google profile photo URL, and Firebase User ID (<code>UID</code>)</td>
               <td>Google Firebase Authentication &amp; Cloud Firestore (<code>users/{uid}</code>)</td>
               <td>Required for account login, password recovery, and per-user data isolation. <strong>Never shared or sold.</strong></td>
             </tr>
             <tr>
               <td><strong>Habits &amp; Program Progress (Health &amp; Wellness)</strong></td>
-              <td>Habit titles, descriptions, daily check-in dates, enrolled program IDs, schedule preferences, and completed/skipped day indices (<code>completedDays</code>, <code>skippedDays</code>)</td>
-              <td>Local Room SQLite database &amp; encrypted Cloud Firestore subcollections</td>
+              <td>Habit titles, descriptions, daily check-in dates, enrolled program metadata, schedule preferences, and completed/skipped program activity records</td>
+              <td>Local Room SQLite database &amp; encrypted Cloud Firestore subcollections (<code>habits</code>, <code>habitCheckIns</code>, <code>programEnrollments</code>, <code>programActivities</code>)</td>
               <td>Core app functionality: tracking streaks, rendering consistency charts, and restoring program progress on login. <strong>Never shared or sold.</strong></td>
             </tr>
             <tr>
@@ -286,9 +286,9 @@
             </tr>
             <tr>
               <td><strong>Device Permissions</strong></td>
-              <td><code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>INTERNET</code></td>
+              <td><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>, <code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code></td>
               <td>Local Android OS</td>
-              <td>Used to schedule optional local daily habit reminder notifications via Android <code>WorkManager</code> and sync with Firebase.</td>
+              <td>Used to detect connectivity for encrypted Firebase sync and schedule optional local daily habit reminder notifications.</td>
             </tr>
           </tbody>
         </table>

@@ -36,10 +36,15 @@ import javax.inject.Singleton
  */
 @Singleton
 class HabitReminderScheduler @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private val prefs by lazy {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    /** Pre-warms SharedPreferences off the main thread so Profile opens with zero disk I/O. */
+    fun warmCache() {
+        prefs.getBoolean(KEY_ENABLED, true)
     }
 
     fun isRemindersEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
@@ -98,7 +103,7 @@ class HabitReminderScheduler @Inject constructor(
         )
     }
 
-    fun scheduleNextReminder() {
+    fun scheduleNextReminder(forceReschedule: Boolean = true) {
         if (!isRemindersEnabled()) return
 
         // Ensure notification channel is registered immediately so Android Settings displays it
@@ -109,20 +114,20 @@ class HabitReminderScheduler @Inject constructor(
 
         // 1. Primary user-selected reminder time (e.g. 8:00 PM or custom time)
         val nextPrimary = nextOccurrence(now, primaryTime)
-        scheduleSlot(nextPrimary, SLOT_EVENING, ALARM_REQ_EVENING)
+        scheduleSlot(nextPrimary, SLOT_EVENING, ALARM_REQ_EVENING, forceReschedule)
 
         // 2. Daily Morning Motivation & Habit Kickoff (9:00 AM) and Midday Check-In (2:00 PM)
         if (isDailyMotivationEnabled()) {
             val morningTime = LocalTime.of(MORNING_MOTIVATION_HOUR, 0)
             if (morningTime != primaryTime) {
                 val nextMorning = nextOccurrence(now, morningTime)
-                scheduleSlot(nextMorning, SLOT_MORNING, ALARM_REQ_MORNING)
+                scheduleSlot(nextMorning, SLOT_MORNING, ALARM_REQ_MORNING, forceReschedule)
             }
 
             val afternoonTime = LocalTime.of(AFTERNOON_CHECKIN_HOUR, 0)
             if (afternoonTime != primaryTime) {
                 val nextAfternoon = nextOccurrence(now, afternoonTime)
-                scheduleSlot(nextAfternoon, SLOT_AFTERNOON, ALARM_REQ_AFTERNOON)
+                scheduleSlot(nextAfternoon, SLOT_AFTERNOON, ALARM_REQ_AFTERNOON, forceReschedule)
             }
         }
 
@@ -143,7 +148,12 @@ class HabitReminderScheduler @Inject constructor(
         )
     }
 
-    private fun scheduleSlot(dateTime: LocalDateTime, slot: String, alarmRequestCode: Int) {
+    private fun scheduleSlot(
+        dateTime: LocalDateTime,
+        slot: String,
+        alarmRequestCode: Int,
+        forceReschedule: Boolean
+    ) {
         val now = LocalDateTime.now()
         val delayMillis = Duration.between(now, dateTime).toMillis().coerceAtLeast(1_000L)
 
@@ -159,7 +169,7 @@ class HabitReminderScheduler @Inject constructor(
 
         WorkManager.getInstance(context).enqueueUniqueWork(
             "habit_reminder_${slot}_${dateTime.toLocalDate()}",
-            ExistingWorkPolicy.REPLACE,
+            if (forceReschedule) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request
         )
 

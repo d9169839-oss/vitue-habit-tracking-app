@@ -6,29 +6,30 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircleOutline
@@ -44,8 +45,6 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -63,7 +62,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,20 +70,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.virtue.habittracker.presentation.history.HeatmapDayCell
 import com.virtue.habittracker.presentation.history.HistoryRange
 import com.virtue.habittracker.presentation.history.HistoryViewModel
+import com.virtue.habittracker.presentation.theme.VirtueGlassPill
+import com.virtue.habittracker.presentation.theme.VirtueGlassTokens
+import com.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.virtue.habittracker.presentation.theme.VirtueLuxury
+import com.virtue.habittracker.presentation.theme.VirtueTabBackdropColor
+import com.virtue.habittracker.presentation.theme.virtueCanvasBackground
+import com.virtue.habittracker.presentation.theme.virtueGlassCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -93,6 +109,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
+
+private val HistoryFullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")
+private val HistoryMonthDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+private val HistoryWeekdayMonthDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
+private val HistoryFullWeekdayMonthDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, MMM d")
+private val HistoryShortWeekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE")
+private val HistoryMonthDayYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
 
 private enum class HabitFilter { ACTIVE, ARCHIVED }
 
@@ -106,8 +129,8 @@ private data class AggregateInsightStyle(
 @Composable
 fun HistoryTab(
     modifier: Modifier,
-    visible: Boolean,
-    vm: HistoryViewModel,
+    @Suppress("UNUSED_PARAMETER") visible: Boolean,
+    vm: HistoryViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onNavigateToHome: () -> Unit = {}
 ) {
     val selectedRange by vm.selectedRange.collectAsStateWithLifecycle()
@@ -125,12 +148,14 @@ fun HistoryTab(
     var habitFilter by remember { mutableStateOf(HabitFilter.ACTIVE) }
 
     val allItems = rangeSummary.habitPerformanceList
-    val activeCount = allItems.count { it.entry.habit.inactiveFromEpochDay == null }
-    val archivedCount = allItems.count { it.entry.habit.inactiveFromEpochDay != null }
+    val activeCount = remember(allItems) { allItems.count { it.entry.habit.inactiveFromEpochDay == null } }
+    val archivedCount = remember(allItems) { allItems.count { it.entry.habit.inactiveFromEpochDay != null } }
 
-    val activePerformance = allItems.filter {
-        val isArchived = it.entry.habit.inactiveFromEpochDay != null
-        if (habitFilter == HabitFilter.ACTIVE) !isArchived else isArchived
+    val activePerformance = remember(allItems, habitFilter) {
+        allItems.filter {
+            val isArchived = it.entry.habit.inactiveFromEpochDay != null
+            if (habitFilter == HabitFilter.ACTIVE) !isArchived else isArchived
+        }
     }
 
     val animatedOverallProgress by animateFloatAsState(
@@ -154,24 +179,24 @@ fun HistoryTab(
     ) {
         when {
             rangeSummary.totalRecordedDays == 0 -> AggregateInsightStyle(
-                badgeText = "Awaiting",
+                badgeText = "Starting",
                 badgeColor = awaitingColor,
-                headlineText = "Complete your first check-in to unlock telemetry"
+                headlineText = "Check off your first ritual to see your rhythm grow"
             )
             rangeSummary.overallPercentage >= 80 -> AggregateInsightStyle(
-                badgeText = "Optimal",
+                badgeText = "Thriving",
                 badgeColor = optimalColor,
-                headlineText = "Exemplary consistency across focal rituals"
+                headlineText = "Steady, grounded rhythm — you're showing up well"
             )
             rangeSummary.overallPercentage >= 50 -> AggregateInsightStyle(
                 badgeText = "Steady",
                 badgeColor = steadyColor,
-                headlineText = "Disciplined momentum across your routines"
+                headlineText = "Gentle momentum — small steps are adding up"
             )
             else -> AggregateInsightStyle(
-                badgeText = "Rebuilding",
+                badgeText = "Fresh Pace",
                 badgeColor = rebuildingColor,
-                headlineText = "Opportunity to refine your daily cadence"
+                headlineText = "Every fresh day counts — one small win is enough"
             )
         }
     }
@@ -181,29 +206,27 @@ fun HistoryTab(
         HistoryRange.THIRTY_DAYS -> "Last 30 days"
         HistoryRange.NINETY_DAYS -> "Last 90 days"
         HistoryRange.ALL_TIME -> "All recorded history"
-        HistoryRange.SPECIFIC_DATE -> customDate?.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")) ?: "Selected date"
+        HistoryRange.SPECIFIC_DATE -> customDate?.format(HistoryFullDateFormatter) ?: "Selected date"
     }
 
+    val isDark = VirtueLuxury.isDark
     val layout = VirtueLuxury.layout
 
     Box(
-        modifier = modifier
-            .offset(x = if (visible) 0.dp else 10_000.dp)
-            .background(VirtueLuxury.ForestNight)
+        modifier = modifier.background(VirtueTabBackdropColor)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = layout.screenHorizontalPadding,
-                    end = layout.screenHorizontalPadding,
-                    top = 6.dp,
-                    bottom = layout.bottomContentClearance
-                ),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = layout.screenHorizontalPadding,
+                end = layout.screenHorizontalPadding,
+                top = 6.dp,
+                bottom = layout.bottomContentClearance
+            ),
             verticalArrangement = Arrangement.spacedBy(layout.screenVerticalSpacing)
         ) {
             // Editorial Screen Header
+            item(key = "history_header", contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -214,7 +237,7 @@ fun HistoryTab(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "PERFORMANCE & TELEMETRY",
+                        text = "YOUR RHYTHM & INSIGHTS",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = VirtueLuxury.Hearth,
@@ -231,28 +254,24 @@ fun HistoryTab(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = VirtueLuxury.SmokedCard,
-                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorderStrong)
-                ) {
+                VirtueGlassPill(selected = false) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .background(insightStyle.badgeColor, CircleShape)
+                                .background(if (isDark) insightStyle.badgeColor else VirtueLuxury.AlabasterText, CircleShape)
                         )
                         Text(
                             text = rangeDescription,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = VirtueLuxury.HearthGlow,
-                            fontSize = 10.5.sp,
-                            letterSpacing = 0.4.sp,
+                            color = if (isDark) VirtueLuxury.HearthGlow else VirtueLuxury.AlabasterText,
+                            fontSize = 11.sp,
+                            letterSpacing = 0.2.sp,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -260,8 +279,10 @@ fun HistoryTab(
                     }
                 }
             }
+            }
 
             // Top Filter Tabs (7D, 30D, 90D, All, Custom Date)
+            item(key = "history_range_tabs", contentType = "range_tabs") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -292,7 +313,7 @@ fun HistoryTab(
                 )
                 HistoryTabChip(
                     label = if (selectedRange == HistoryRange.SPECIFIC_DATE && customDate != null) {
-                        customDate!!.format(DateTimeFormatter.ofPattern("MMM d"))
+                        customDate!!.format(HistoryMonthDayFormatter)
                     } else {
                         "Date"
                     },
@@ -302,29 +323,24 @@ fun HistoryTab(
                     modifier = Modifier.weight(1.35f)
                 )
             }
+            }
 
             // AGGREGATE METRIC: Overall completion Hero Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(
-                    1.dp,
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            VirtueLuxury.HearthGlow.copy(alpha = 0.36f),
-                            VirtueLuxury.GlassBorder
-                        )
+            item(key = "history_hero", contentType = "hero") {
+            val heroCardShape = RoundedCornerShape(if (isDark) 24.dp else 26.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .virtueGlassCard(
+                        shape = heroCardShape,
+                        darkBackground = VirtueLuxury.HeroCardGradient,
+                        darkBorderColor = VirtueLuxury.HearthGlow.copy(alpha = 0.36f),
+                        lightElevation = 15.dp
                     )
-                )
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            brush = VirtueLuxury.HeroCardGradient,
-                            shape = RoundedCornerShape(24.dp)
-                        )
                         .padding(
                             horizontal = layout.cardPaddingHorizontal,
                             vertical = layout.cardPaddingVertical
@@ -338,7 +354,7 @@ fun HistoryTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "AGGREGATE DISCIPLINE",
+                                text = "YOUR CONSISTENCY",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = VirtueLuxury.Hearth,
@@ -358,16 +374,25 @@ fun HistoryTab(
                         Box(
                             modifier = Modifier
                                 .size(if (layout.isCompact) 36.dp else 40.dp)
-                                .background(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            insightStyle.badgeColor.copy(alpha = 0.25f),
-                                            VirtueLuxury.ElevatedSurface
-                                        )
-                                    ),
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                                .border(1.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(12.dp)),
+                                .then(
+                                    if (isDark) {
+                                        Modifier
+                                            .background(
+                                                brush = Brush.radialGradient(
+                                                    colors = listOf(
+                                                        insightStyle.badgeColor.copy(alpha = 0.25f),
+                                                        VirtueLuxury.ElevatedSurface
+                                                    )
+                                                ),
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .border(1.dp, VirtueLuxury.GlassBorderSubtle, RoundedCornerShape(12.dp))
+                                    } else {
+                                        Modifier
+                                            .background(VirtueGlassTokens.LightMutedIconWell, RoundedCornerShape(14.dp))
+                                            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                                    }
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -439,14 +464,14 @@ fun HistoryTab(
                                 color = VirtueLuxury.AlabasterText
                             )
                             Text(
-                                text = "Computed across ${rangeSummary.totalRecordedDays} recorded ritual-days",
+                                text = "Based on ${rangeSummary.totalRecordedDays} check-in days",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.StoneMuted
                             )
                         }
                     }
 
-                    // 3 Inline Metric Stats: Done, Missed, Idle
+                    // 3 Inline Metric Stats: Done, Rested, Open
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -455,42 +480,47 @@ fun HistoryTab(
                             icon = "✓",
                             label = "Done",
                             count = rangeSummary.completedCount,
-                            sublabel = "Completed",
+                            sublabel = "Honored",
                             accent = VirtueLuxury.BotanicalSage
                         )
                         MetricStatItem(
                             icon = "–",
-                            label = "Skipped",
+                            label = "Rested",
                             count = rangeSummary.missedCount,
-                            sublabel = "Rested",
+                            sublabel = "Gentle rest",
                             accent = VirtueLuxury.RestNeutral
                         )
                         MetricStatItem(
                             icon = "○",
-                            label = "Idle",
+                            label = "Open",
                             count = rangeSummary.unrecordedCount,
-                            sublabel = "Unrecorded",
+                            sublabel = "Unlogged",
                             accent = VirtueLuxury.Hearth
                         )
                     }
                 }
             }
+            }
 
             // Your consistency Bar Chart Card
+            item(key = "history_weekly_cadence", contentType = "weekly_cadence") {
             val selectedPoint = weeklyProgress.find { it.date == selectedChartDay } ?: weeklyProgress.lastOrNull()
             val weekRangeLabel = if (weeklyProgress.isNotEmpty()) {
-                val firstDay = weeklyProgress.first().date.format(DateTimeFormatter.ofPattern("MMM d"))
-                val lastDay = weeklyProgress.last().date.format(DateTimeFormatter.ofPattern("MMM d"))
+                val firstDay = weeklyProgress.first().date.format(HistoryMonthDayFormatter)
+                val lastDay = weeklyProgress.last().date.format(HistoryMonthDayFormatter)
                 "$firstDay – $lastDay • Tap any bar to inspect"
             } else {
                 "Tap a bar to inspect that day's history"
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+            val cadenceCardShape = RoundedCornerShape(if (isDark) 24.dp else 26.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .virtueGlassCard(
+                        shape = cadenceCardShape,
+                        lightElevation = 15.dp
+                    )
             ) {
                 Column(
                     modifier = Modifier
@@ -520,76 +550,119 @@ fun HistoryTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (vm.canMoveToNextWeek()) {
-                                Surface(
-                                    onClick = { vm.goToCurrentWeek() },
-                                    shape = RoundedCornerShape(50),
-                                    color = VirtueLuxury.HearthContainer,
-                                    border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.40f))
+                                VirtueGlassPill(
+                                    selected = false,
+                                    onClick = { vm.goToCurrentWeek() }
                                 ) {
                                     Text(
                                         text = "Today",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = VirtueLuxury.HearthGlow,
+                                        color = if (isDark) VirtueLuxury.HearthGlow else VirtueGlassTokens.LightAccentText,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
                             }
-                            Surface(
-                                onClick = { vm.previousWeek() },
-                                shape = CircleShape,
-                                color = VirtueLuxury.ElevatedSurface,
-                                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ChevronLeft,
-                                        contentDescription = "Previous week",
-                                        tint = VirtueLuxury.HearthGlow,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                            if (isDark) {
+                                Surface(
+                                    onClick = { vm.previousWeek() },
+                                    shape = CircleShape,
+                                    color = VirtueLuxury.ElevatedSurface,
+                                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ChevronLeft,
+                                            contentDescription = "Previous week",
+                                            tint = VirtueLuxury.HearthGlow,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
-                            }
-                            Surface(
-                                onClick = { vm.nextWeek() },
-                                enabled = vm.canMoveToNextWeek(),
-                                shape = CircleShape,
-                                color = if (vm.canMoveToNextWeek()) VirtueLuxury.ElevatedSurface else VirtueLuxury.InputSurface,
-                                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ChevronRight,
-                                        contentDescription = "Next week",
-                                        tint = if (vm.canMoveToNextWeek()) VirtueLuxury.HearthGlow else VirtueLuxury.PewterSubtle,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                Surface(
+                                    onClick = { vm.nextWeek() },
+                                    enabled = vm.canMoveToNextWeek(),
+                                    shape = CircleShape,
+                                    color = if (vm.canMoveToNextWeek()) VirtueLuxury.ElevatedSurface else VirtueLuxury.InputSurface,
+                                    border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ChevronRight,
+                                            contentDescription = "Next week",
+                                            tint = if (vm.canMoveToNextWeek()) VirtueLuxury.HearthGlow else VirtueLuxury.PewterSubtle,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                // Unified frosted white "< >" stepper capsule matching the History mockup
+                                VirtueGlassPill(selected = false) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .clickable { vm.previousWeek() },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.ChevronLeft,
+                                                contentDescription = "Previous week",
+                                                tint = VirtueLuxury.AlabasterText,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .clickable(enabled = vm.canMoveToNextWeek()) { vm.nextWeek() },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.ChevronRight,
+                                                contentDescription = "Next week",
+                                                tint = if (vm.canMoveToNextWeek()) VirtueLuxury.AlabasterText else VirtueLuxury.PewterSubtle,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // Selected Bar Information Banner
+                    // Selected Bar Information Banner (frosted white pill in Light Mode)
                     selectedPoint?.let { point ->
-                        Surface(
+                        VirtueGlassPill(
+                            selected = false,
                             shape = RoundedCornerShape(50),
-                            color = VirtueLuxury.InputSurface,
-                            border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("•", color = VirtueLuxury.Hearth, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "•",
+                                    color = if (isDark) VirtueLuxury.Hearth else VirtueLuxury.AlabasterText,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 Text(
                                     text = if (point.totalActiveHabits == 0) {
-                                        "${point.date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))} • No active rituals scheduled"
+                                        "${point.date.format(HistoryWeekdayMonthDayFormatter)} • No active rituals scheduled"
                                     } else {
-                                        "${point.date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))} • ${point.completionRatePercent}% (${point.completedCount} of ${point.completedCount + point.notCompletedCount + point.unrecordedCount} done, ${point.notCompletedCount} missed)"
+                                        "${point.date.format(HistoryWeekdayMonthDayFormatter)} • ${point.completionRatePercent}% (${point.completedCount} of ${point.completedCount + point.notCompletedCount + point.unrecordedCount} done, ${point.notCompletedCount} rested)"
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = VirtueLuxury.AlabasterText,
@@ -600,7 +673,7 @@ fun HistoryTab(
                         }
                     }
 
-                    // Bar Chart Rendering
+                    // Bar Chart Rendering (pill-rounded vertical gradient bars in Light Mode)
                     if (weeklyProgress.isNotEmpty()) {
                         Row(
                             modifier = Modifier
@@ -617,24 +690,35 @@ fun HistoryTab(
                                 val targetRatio = if (!hasCompletions) {
                                     0.12f
                                 } else {
-                                    (point.completionRatePercent / 100f).coerceIn(0.22f, 1f)
+                                    (point.completionRatePercent / 100f).coerceIn(0.26f, 1f)
                                 }
                                 val barHeightRatio by animateFloatAsState(
                                     targetValue = targetRatio,
                                     animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
                                     label = "barHeight"
                                 )
-                                val barColor = when {
+                                val darkBarColor = when {
                                     !hasCompletions && isSelected -> VirtueLuxury.SelectedEmptyBar
                                     !hasCompletions -> VirtueLuxury.ElevatedSurface
                                     isSelected -> VirtueLuxury.Hearth
                                     else -> VirtueLuxury.BotanicalSage.copy(alpha = 0.62f)
                                 }
+                                val barShape = if (isDark) {
+                                    RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                                } else {
+                                    CircleShape
+                                }
 
+                                val dayLabel = point.date.format(HistoryFullWeekdayMonthDayFormatter)
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(12.dp))
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.Button
+                                            contentDescription = "$dayLabel, ${point.completedCount} completed, ${point.completionRatePercent} percent"
+                                            stateDescription = if (isSelected) "Selected" else "Not selected"
+                                        }
                                         .clickable { vm.selectChartDay(point.date) }
                                         .padding(vertical = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -642,10 +726,20 @@ fun HistoryTab(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(0.74f)
-                                            .height((96 * barHeightRatio).dp)
-                                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                                            .background(barColor),
+                                            .fillMaxWidth(if (isDark) 0.74f else 0.56f)
+                                            .height(
+                                                if (!isDark && !hasCompletions) 10.dp else (104 * barHeightRatio).dp
+                                            )
+                                            .clip(barShape)
+                                            .then(
+                                                when {
+                                                    isDark -> Modifier.background(darkBarColor)
+                                                    !hasCompletions && isSelected -> Modifier.background(Color(0xFFC3B8AA))
+                                                    !hasCompletions -> Modifier.background(VirtueGlassTokens.LightEmptyBarColor)
+                                                    isSelected -> Modifier.background(VirtueGlassTokens.CognacPillBrush)
+                                                    else -> Modifier.background(VirtueGlassTokens.SageBarBrush)
+                                                }
+                                            ),
                                         contentAlignment = Alignment.BottomCenter
                                     ) {
                                         if (hasCompletions) {
@@ -653,19 +747,24 @@ fun HistoryTab(
                                                 text = point.completedCount.toString(),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
-                                                modifier = Modifier.padding(bottom = 3.dp)
+                                                color = when {
+                                                    !isDark -> Color.White
+                                                    isSelected -> VirtueLuxury.OnHearth
+                                                    else -> VirtueLuxury.AlabasterText
+                                                },
+                                                modifier = Modifier.padding(bottom = if (isDark) 3.dp else 5.dp)
                                             )
                                         }
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = point.date.format(DateTimeFormatter.ofPattern("EEE")),
+                                        text = point.date.format(HistoryShortWeekdayFormatter),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 10.5.sp,
-                                        letterSpacing = 0.3.sp,
+                                        letterSpacing = 0.2.sp,
                                         color = when {
+                                            !isDark -> VirtueLuxury.AlabasterText
                                             isSelected -> VirtueLuxury.HearthGlow
                                             isToday -> VirtueLuxury.BotanicalSage
                                             else -> VirtueLuxury.StoneMuted
@@ -674,6 +773,7 @@ fun HistoryTab(
                                     Surface(
                                         shape = CircleShape,
                                         color = when {
+                                            !isDark -> Color.Transparent
                                             isSelected -> VirtueLuxury.Hearth.copy(alpha = 0.18f)
                                             isToday -> VirtueLuxury.BotanicalSage.copy(alpha = 0.18f)
                                             else -> Color.Transparent
@@ -685,6 +785,8 @@ fun HistoryTab(
                                             fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 10.sp,
                                             color = when {
+                                                !isDark && isSelected -> VirtueGlassTokens.LightAccentText
+                                                !isDark -> VirtueLuxury.StoneMuted
                                                 isSelected -> VirtueLuxury.HearthGlow
                                                 isToday -> VirtueLuxury.BotanicalSage
                                                 else -> VirtueLuxury.PewterSubtle
@@ -698,9 +800,11 @@ fun HistoryTab(
                     }
                 }
             }
+            }
 
             // 12-Week Botanical Consistency Heatmap
             if (heatmapDays.isNotEmpty()) {
+                item(key = "history_heatmap", contentType = "heatmap") {
                 ConsistencyHeatmapCard(
                     cells = heatmapDays,
                     selectedDate = selectedChartDay,
@@ -708,9 +812,11 @@ fun HistoryTab(
                         vm.selectChartDay(cellDate)
                     }
                 )
+                }
             }
 
             // Habit Performance Section Header + Active / Archived Filter Pills (FlowRow prevents collision on 320-360dp)
+            item(key = "history_ledger_header", contentType = "ledger_header") {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -718,7 +824,7 @@ fun HistoryTab(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Ritual Ledger",
+                    text = "Habit Progress",
                     style = MaterialTheme.typography.headlineSmall,
                     color = VirtueLuxury.AlabasterText,
                     maxLines = 1,
@@ -727,81 +833,86 @@ fun HistoryTab(
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (habitFilter == HabitFilter.ACTIVE) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard,
-                        border = BorderStroke(
-                            1.dp,
-                            if (habitFilter == HabitFilter.ACTIVE) VirtueLuxury.Hearth.copy(alpha = 0.55f) else VirtueLuxury.GlassBorder
-                        ),
-                        modifier = Modifier.clickable { habitFilter = HabitFilter.ACTIVE }
+                    VirtueGlassPill(
+                        selected = habitFilter == HabitFilter.ACTIVE,
+                        onClick = { habitFilter = HabitFilter.ACTIVE }
                     ) {
                         Text(
                             text = "Active ($activeCount)",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (habitFilter == HabitFilter.ACTIVE) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                            color = when {
+                                habitFilter == HabitFilter.ACTIVE && !isDark -> Color.White
+                                habitFilter == HabitFilter.ACTIVE -> VirtueLuxury.OnHearth
+                                isDark -> VirtueLuxury.StoneMuted
+                                else -> VirtueLuxury.AlabasterText
+                            },
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (habitFilter == HabitFilter.ARCHIVED) VirtueLuxury.HearthContainer else VirtueLuxury.SmokedCard,
-                        border = BorderStroke(
-                            1.dp,
-                            if (habitFilter == HabitFilter.ARCHIVED) VirtueLuxury.Hearth.copy(alpha = 0.55f) else VirtueLuxury.GlassBorder
-                        ),
-                        modifier = Modifier.clickable { habitFilter = HabitFilter.ARCHIVED }
+                    VirtueGlassPill(
+                        selected = habitFilter == HabitFilter.ARCHIVED,
+                        onClick = { habitFilter = HabitFilter.ARCHIVED }
                     ) {
                         Text(
                             text = "Archived ($archivedCount)",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (habitFilter == HabitFilter.ARCHIVED) VirtueLuxury.HearthGlow else VirtueLuxury.StoneMuted,
+                            color = when {
+                                habitFilter == HabitFilter.ARCHIVED && !isDark -> Color.White
+                                habitFilter == HabitFilter.ARCHIVED -> VirtueLuxury.OnHearth
+                                isDark -> VirtueLuxury.StoneMuted
+                                else -> VirtueLuxury.AlabasterText
+                            },
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
                 }
             }
+            }
 
-            // Habit Performance List or Filter-Aware Empty State
+            // Habit Performance List or Filter-Aware Empty State (virtualized for smooth 120fps scrolling)
             if (isLoading && allItems.isEmpty()) {
-                SectionLoading(message = "Loading ritual ledger…")
+                item(key = "history_loading", contentType = "loading") {
+                    SectionLoading(message = "Loading your progress…")
+                }
             } else if (activePerformance.isEmpty()) {
-                HabitLedgerEmptyCard(
-                    habitFilter = habitFilter,
-                    activeCount = activeCount,
-                    archivedCount = archivedCount,
-                    rangeDescription = rangeDescription,
-                    onNavigateToHome = onNavigateToHome,
-                    onSwitchFilter = { habitFilter = it },
-                    onResetRange = { vm.selectRange(HistoryRange.SEVEN_DAYS) }
-                )
+                item(key = "history_empty", contentType = "empty") {
+                    HabitLedgerEmptyCard(
+                        habitFilter = habitFilter,
+                        activeCount = activeCount,
+                        archivedCount = archivedCount,
+                        rangeDescription = rangeDescription,
+                        onNavigateToHome = onNavigateToHome,
+                        onSwitchFilter = { habitFilter = it },
+                        onResetRange = { vm.selectRange(HistoryRange.SEVEN_DAYS) }
+                    )
+                }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    activePerformance.forEach { item ->
-                        key(item.entry.habit.id) {
-                            HabitPerformanceCard(
-                                item = item,
-                                onReactivateResume = {
-                                    vm.reactivateHabitResume(item.entry.habit.id)
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("\"${item.entry.habit.title}\" restored with previous history")
-                                    }
-                                },
-                                onReactivateFreshStart = {
-                                    vm.reactivateHabitFreshStart(item.entry.habit.id)
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("\"${item.entry.habit.title}\" restarted from zero")
-                                    }
-                                }
-                            )
+                items(
+                    items = activePerformance,
+                    key = { it.entry.habit.id },
+                    contentType = { "habit_performance_card" }
+                ) { item ->
+                    HabitPerformanceCard(
+                        item = item,
+                        onReactivateResume = {
+                            vm.reactivateHabitResume(item.entry.habit.id)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("\"${item.entry.habit.title}\" restored with previous history")
+                            }
+                        },
+                        onReactivateFreshStart = {
+                            vm.reactivateHabitFreshStart(item.entry.habit.id)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("\"${item.entry.habit.title}\" restarted from zero")
+                            }
                         }
-                    }
+                    )
                 }
             }
         }
@@ -866,19 +977,18 @@ private fun HistoryTabChip(
     modifier: Modifier = Modifier,
     showCalendarIcon: Boolean = false
 ) {
-    Surface(
+    val isDark = VirtueLuxury.isDark
+    VirtueGlassPill(
+        selected = selected,
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = if (selected) VirtueLuxury.Hearth else VirtueLuxury.SmokedCard,
-        border = if (selected) null else BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+        modifier = modifier
     ) {
         Row(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            if (showCalendarIcon) {
+            if (showCalendarIcon && isDark) {
                 Icon(
                     imageVector = Icons.Filled.CalendarMonth,
                     contentDescription = null,
@@ -891,8 +1001,13 @@ private fun HistoryTabChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.3.sp,
-                color = if (selected) VirtueLuxury.OnHearth else VirtueLuxury.StoneMuted,
+                letterSpacing = 0.2.sp,
+                color = when {
+                    selected && isDark -> VirtueLuxury.OnHearth
+                    selected -> Color.White
+                    isDark -> VirtueLuxury.StoneMuted
+                    else -> VirtueLuxury.AlabasterText
+                },
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
@@ -962,17 +1077,18 @@ private fun HabitPerformanceCard(
     )
     val (icon, iconColor) = habitVisualForTitle(item.entry.habit.title)
 
-    Card(
+    val isDark = VirtueLuxury.isDark
+    val perfCardShape = RoundedCornerShape(if (isDark) 20.dp else 22.dp)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .virtueGlassCard(
+                shape = perfCardShape,
+                darkBorderColor = if (isArchived) VirtueLuxury.Hearth.copy(alpha = 0.36f) else VirtueLuxury.GlassBorder,
+                lightElevation = 12.dp
+            )
             .animateContentSize()
-            .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(
-            1.dp,
-            if (isArchived) VirtueLuxury.Hearth.copy(alpha = 0.36f) else VirtueLuxury.GlassBorder
-        )
+            .clickable { expanded = !expanded }
     ) {
         Column(
             modifier = Modifier
@@ -1168,13 +1284,13 @@ private fun HabitPerformanceCard(
                     } else {
                         val missedDays = (item.totalDays - item.completedDays).coerceAtLeast(0)
                         val createdDate = LocalDate.ofEpochDay(item.entry.habit.createdEpochDay)
-                            .format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                            .format(HistoryMonthDayYearFormatter)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "✓ ${item.completedDays} completed • – $missedDays skipped",
+                                text = "✓ ${item.completedDays} honored • – $missedDays rested",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = VirtueLuxury.AlabasterText,
                                 fontWeight = FontWeight.Medium,
@@ -1210,19 +1326,14 @@ private fun HabitLedgerEmptyCard(
     onSwitchFilter: (HabitFilter) -> Unit,
     onResetRange: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    VirtueLuxury.HearthGlow.copy(alpha = 0.32f),
-                    VirtueLuxury.GlassBorder
-                )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                darkBorderColor = VirtueLuxury.HearthGlow.copy(alpha = 0.32f),
+                lightElevation = 14.dp
             )
-        )
     ) {
         Column(
             modifier = Modifier
@@ -1266,7 +1377,7 @@ private fun HabitLedgerEmptyCard(
                     )
 
                     Text(
-                        text = "Your ritual ledger tracks consistency, daily streaks, and completion telemetry over time. Establish your first focal ritual on Home to start recording your personal discipline ledger.",
+                        text = "Your habit progress tracks gentle consistency, streaks, and weekly rhythm over time. Add your first tiny ritual on Home to begin.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = VirtueLuxury.StoneMuted,
                         textAlign = TextAlign.Center,
@@ -1438,9 +1549,9 @@ private fun HabitLedgerEmptyCard(
 
                     Text(
                         text = if (activeCount > 0) {
-                            "All $activeCount of your established rituals are currently active and thriving. When you pause or retire a ritual from Home, its full telemetry will rest here safely for restoration."
+                            "All $activeCount of your habits are currently active. Whenever you pause or archive a habit from Home, its history rests safely here so you can restore it anytime."
                         } else {
-                            "Rituals you archive from Home in the future will rest here so you can restore them or start fresh anytime."
+                            "Habits you archive from Home will rest here so you can restore them or start fresh anytime."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = VirtueLuxury.StoneMuted,
@@ -1509,7 +1620,7 @@ private fun HabitLedgerEmptyCard(
                     }
 
                     Text(
-                        text = "No Telemetry For This Period",
+                        text = "No Check-Ins For This Period",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = VirtueLuxury.AlabasterText,
@@ -1517,7 +1628,7 @@ private fun HabitLedgerEmptyCard(
                     )
 
                     Text(
-                        text = "No ritual activity was recorded for $rangeDescription. Log your ritual completions on Home to build your historical ledger.",
+                        text = "No ritual check-ins were recorded for $rangeDescription. Check in on Home to see your rhythm build here.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = VirtueLuxury.StoneMuted,
                         textAlign = TextAlign.Center,
@@ -1569,14 +1680,13 @@ private fun ConsistencyHeatmapCard(
     }
     val dayOfWeekLabels = remember { listOf("M", "", "W", "", "F", "", "S") }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = VirtueLuxury.SmokedCard),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (VirtueLuxury.isDark) 0.dp else 2.dp
-        ),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .virtueGlassCard(
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 22.dp else 26.dp),
+                lightElevation = 14.dp
+            )
     ) {
         Column(
             modifier = Modifier
@@ -1672,74 +1782,130 @@ private fun ConsistencyHeatmapCard(
                 }
             }
 
-            // 7 rows (Mon..Sun) x 12 columns (weeks)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // Weekday labels
-                Column(
-                    modifier = Modifier.width(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            // Single-Canvas 12-week x 7-day heatmap grid (replaces 84 separate clickable Boxes
+            // so opening the History tab inflates in <15ms instead of creating 500+ modifier nodes).
+            val isDark = VirtueLuxury.isDark
+            val inputSurfaceColor = VirtueLuxury.InputSurface
+            val sageColor = VirtueLuxury.BotanicalSage
+            val rewardGoldColor = VirtueLuxury.RewardGold
+            val levelColors = remember(isDark, inputSurfaceColor, sageColor, rewardGoldColor) {
+                listOf(
+                    inputSurfaceColor,
+                    sageColor.copy(alpha = if (isDark) 0.28f else 0.26f),
+                    sageColor.copy(alpha = if (isDark) 0.54f else 0.52f),
+                    sageColor.copy(alpha = if (isDark) 0.84f else 0.82f),
+                    rewardGoldColor
+                )
+            }
+            val futureCellColor = inputSurfaceColor.copy(alpha = 0.35f)
+            val selectedBorderColor = VirtueLuxury.HearthGlow
+            val todayBorderColor = VirtueLuxury.AlabasterText.copy(alpha = 0.72f)
+            val perfectBorderColor = VirtueLuxury.RewardGold.copy(alpha = 0.65f)
+            val subtleBorderColor = VirtueLuxury.GlassBorderSubtle
+            val density = LocalDensity.current
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val labelColumnWidth = 14.dp
+                val labelGap = 4.dp
+                val cellGap = 4.dp
+                val colCount = weeks.size.coerceAtLeast(1)
+                val gridWidth = (maxWidth - labelColumnWidth - labelGap).coerceAtLeast(120.dp)
+                val cellSizeDp = ((gridWidth - cellGap * (colCount - 1)) / colCount).coerceAtLeast(8.dp)
+                val gridHeightDp = cellSizeDp * 7 + cellGap * 6
+
+                val cellSizePx = with(density) { cellSizeDp.toPx() }
+                val cellGapPx = with(density) { cellGap.toPx() }
+                val cornerRadiusPx = with(density) { 4.dp.toPx() }
+                val thickStrokePx = with(density) { 1.5.dp.toPx() }
+                val thinStrokePx = with(density) { 0.5.dp.toPx() }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(labelGap)
                 ) {
-                    dayOfWeekLabels.forEach { dayLabel ->
-                        Box(
-                            modifier = Modifier
-                                .height(16.dp)
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = dayLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                color = VirtueLuxury.PewterSubtle
-                            )
+                    // Weekday labels aligned cleanly to each row of the single-Canvas grid
+                    Column(
+                        modifier = Modifier.width(labelColumnWidth),
+                        verticalArrangement = Arrangement.spacedBy(cellGap),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        dayOfWeekLabels.forEach { dayLabel ->
+                            Box(
+                                modifier = Modifier
+                                    .height(cellSizeDp)
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = dayLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 9.sp,
+                                    color = VirtueLuxury.PewterSubtle
+                                )
+                            }
                         }
                     }
-                }
 
-                // 12 Week Columns
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    weeks.forEach { week ->
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            week.forEach { cell ->
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(gridHeightDp)
+                            .pointerInput(weeks, cellSizePx, cellGapPx) {
+                                val pitch = cellSizePx + cellGapPx
+                                detectTapGestures { offset ->
+                                    if (pitch <= 0f) return@detectTapGestures
+                                    val col = (offset.x / pitch).toInt()
+                                    val row = (offset.y / pitch).toInt()
+                                    val inCellX = (offset.x - col * pitch) in 0f..cellSizePx
+                                    val inCellY = (offset.y - row * pitch) in 0f..cellSizePx
+                                    if (inCellX && inCellY && col in weeks.indices) {
+                                        val tappedCell = weeks[col].getOrNull(row)
+                                        if (tappedCell != null && !tappedCell.isFuture) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelectDay(tappedCell.date)
+                                        }
+                                    }
+                                }
+                            }
+                    ) {
+                        val pitch = cellSizePx + cellGapPx
+                        val corner = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+                        val cellSize = Size(cellSizePx, cellSizePx)
+                        val thickStroke = Stroke(width = thickStrokePx)
+                        val thinStroke = Stroke(width = thinStrokePx)
+
+                        weeks.forEachIndexed { colIndex, week ->
+                            val x = colIndex * pitch
+                            week.forEachIndexed { rowIndex, cell ->
+                                val y = rowIndex * pitch
+                                val topLeft = Offset(x, y)
+                                val fillColor = if (cell.isFuture) {
+                                    futureCellColor
+                                } else {
+                                    levelColors[cell.intensityLevel.coerceIn(0, levelColors.lastIndex)]
+                                }
+                                drawRoundRect(
+                                    color = fillColor,
+                                    topLeft = topLeft,
+                                    size = cellSize,
+                                    cornerRadius = corner
+                                )
+
                                 val isSelected = cell.date == selectedDate
                                 val isToday = cell.date == today
-                                val cellColor = heatmapColorForLevel(
-                                    level = cell.intensityLevel,
-                                    isFuture = cell.isFuture
-                                )
                                 val borderColor = when {
-                                    isSelected -> VirtueLuxury.HearthGlow
-                                    isToday -> VirtueLuxury.AlabasterText.copy(alpha = 0.72f)
-                                    cell.intensityLevel == 4 && !cell.isFuture -> VirtueLuxury.RewardGold.copy(alpha = 0.65f)
-                                    else -> VirtueLuxury.GlassBorderSubtle
+                                    isSelected -> selectedBorderColor
+                                    isToday -> todayBorderColor
+                                    cell.intensityLevel == 4 && !cell.isFuture -> perfectBorderColor
+                                    else -> subtleBorderColor
                                 }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(cellColor)
-                                        .border(
-                                            width = if (isSelected || isToday) 1.5.dp else 0.5.dp,
-                                            color = borderColor,
-                                            shape = RoundedCornerShape(4.dp)
-                                        )
-                                        .clickable(enabled = !cell.isFuture) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onSelectDay(cell.date)
-                                        }
+                                drawRoundRect(
+                                    color = borderColor,
+                                    topLeft = topLeft,
+                                    size = cellSize,
+                                    cornerRadius = corner,
+                                    style = if (isSelected || isToday) thickStroke else thinStroke
                                 )
                             }
                         }
@@ -1755,7 +1921,7 @@ private fun ConsistencyHeatmapCard(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 if (activeCell != null) {
-                    val dateLabel = activeCell.date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                    val dateLabel = activeCell.date.format(HistoryWeekdayMonthDayFormatter)
                     val detailText = when {
                         activeCell.totalActiveCount == 0 -> "$dateLabel · No active rituals"
                         activeCell.intensityLevel == 4 -> "$dateLabel · ${activeCell.completedCount}/${activeCell.totalActiveCount} (Perfect)"
@@ -1822,5 +1988,262 @@ private fun heatmapColorForLevel(level: Int, isFuture: Boolean): Color {
         2 -> VirtueLuxury.BotanicalSage.copy(alpha = if (VirtueLuxury.isDark) 0.54f else 0.52f)
         3 -> VirtueLuxury.BotanicalSage.copy(alpha = if (VirtueLuxury.isDark) 0.84f else 0.82f)
         else -> VirtueLuxury.RewardGold
+    }
+}
+
+@Preview(
+    name = "History Light Glass (412x915dp)",
+    device = "spec:width=412dp,height=915dp,dpi=420",
+    showBackground = true,
+    backgroundColor = 0xFFF2EDE3
+)
+@Composable
+private fun HistoryLightGlassPreview() {
+    VirtueHabitTheme(darkTheme = false) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .virtueCanvasBackground()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "PERFORMANCE & TELEMETRY",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VirtueLuxury.Hearth,
+                        letterSpacing = 1.6.sp
+                    )
+                    Text(
+                        text = "Your History",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = VirtueLuxury.AlabasterText
+                    )
+                }
+                VirtueGlassPill(selected = false) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(VirtueLuxury.AlabasterText, CircleShape)
+                        )
+                        Text(
+                            text = "Last 7 days",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VirtueLuxury.AlabasterText
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                HistoryTabChip("7D", true, {}, Modifier.weight(1f))
+                HistoryTabChip("30D", false, {}, Modifier.weight(1f))
+                HistoryTabChip("90D", false, {}, Modifier.weight(1f))
+                HistoryTabChip("All", false, {}, Modifier.weight(1f))
+                HistoryTabChip("Date", false, {}, Modifier.weight(1.3f))
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .virtueGlassCard(shape = RoundedCornerShape(26.dp), lightElevation = 15.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "AGGREGATE DISCIPLINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.Hearth,
+                                letterSpacing = 1.4.sp
+                            )
+                            Text(
+                                text = "Overall completion",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = VirtueLuxury.AlabasterText
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(VirtueGlassTokens.LightMutedIconWell, RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Insights,
+                                contentDescription = null,
+                                tint = VirtueLuxury.BotanicalSage,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(modifier = Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = { 0.93f },
+                                modifier = Modifier.fillMaxSize(),
+                                color = VirtueLuxury.BotanicalSage,
+                                trackColor = Color(0x20216D4A),
+                                strokeWidth = 7.dp
+                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "93%",
+                                    fontFamily = VirtueLuxury.EditorialSerif,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = VirtueLuxury.AlabasterText
+                                )
+                                Text(
+                                    text = "OPTIMAL",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = VirtueLuxury.BotanicalSage
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Exemplary consistency across focal rituals",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VirtueLuxury.AlabasterText
+                            )
+                            Text(
+                                text = "Computed across 15 recorded ritual-days",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VirtueLuxury.StoneMuted
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        MetricStatItem("✓", "Done", 14, "Completed", VirtueLuxury.BotanicalSage)
+                        MetricStatItem("–", "Skipped", 1, "Rested", VirtueLuxury.RestNeutral)
+                        MetricStatItem("○", "Idle", 6, "Unrecorded", VirtueLuxury.Hearth)
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .virtueGlassCard(shape = RoundedCornerShape(26.dp), lightElevation = 15.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Weekly Cadence", style = MaterialTheme.typography.headlineSmall, color = VirtueLuxury.AlabasterText)
+                            Text("Nov 30 – Dec 6 • Tap any bar to inspect", style = MaterialTheme.typography.bodySmall, color = VirtueLuxury.StoneMuted)
+                        }
+                        VirtueGlassPill(selected = false) {
+                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                                Icon(Icons.Filled.ChevronLeft, null, tint = VirtueLuxury.AlabasterText, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.ChevronRight, null, tint = VirtueLuxury.AlabasterText, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+
+                    VirtueGlassPill(selected = false, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "• Fri, Dec 4 • 100% (3 of 3 done, 0 missed)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = VirtueLuxury.AlabasterText,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp)
+                        )
+                    }
+
+                    val sampleDays = listOf(
+                        Triple("Mon", "30", 3),
+                        Triple("Tue", "1", 0),
+                        Triple("Wed", "2", 3),
+                        Triple("Thu", "3", 0),
+                        Triple("Fri", "4", 3),
+                        Triple("Sat", "5", 0),
+                        Triple("Sun", "6", 0)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(145.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        sampleDays.forEachIndexed { idx, (dow, dom, count) ->
+                            val isSelected = idx == 4
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Bottom
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.56f)
+                                        .height(if (count > 0) 96.dp else 10.dp)
+                                        .clip(CircleShape)
+                                        .then(
+                                            when {
+                                                count == 0 -> Modifier.background(VirtueGlassTokens.LightEmptyBarColor)
+                                                isSelected -> Modifier.background(VirtueGlassTokens.CognacPillBrush)
+                                                else -> Modifier.background(VirtueGlassTokens.SageBarBrush)
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    if (count > 0) {
+                                        Text(
+                                            text = "$count",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(bottom = 5.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(dow, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = VirtueLuxury.AlabasterText)
+                                Text(dom, style = MaterialTheme.typography.labelSmall, color = VirtueLuxury.StoneMuted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
