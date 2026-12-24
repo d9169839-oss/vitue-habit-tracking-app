@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -172,174 +171,118 @@ data class VirtuePalette(
 
 val DarkVirtuePalette = VirtuePalette(
     isDark = true,
-
-    forestNight = Color(0xFF0C110F),
-    smokedSurface = Color(0xFF121815),
-    smokedCard = Color(0xFF161E1A),
-    elevatedSurface = Color(0xFF1E2722),
-    inputSurface = Color(0xFF101613),
-
-    glassBorder = Color(0x1FF2EDE4),       // 12% linen specular hairline
-    glassBorderSubtle = Color(0x12F2EDE4), // 7% linen subtle divider
-    glassBorderStrong = Color(0x33F2EDE4), // 20% linen top-lit highlight
-
-    hearth = Color(0xFFE0A97E),
-    hearthGlow = Color(0xFFF0C6A2),
-    hearthMuted = Color(0xFFA57D5E),
-    onHearth = Color(0xFF2A160A),
-    hearthContainer = Color(0xFF2A1E16),
-
-    botanicalSage = Color(0xFF86BC97),
+    forestNight = Color(0xFF0D1512),
+    smokedSurface = Color(0xFF151D19),
+    smokedCard = Color(0xFF1B2320),
+    elevatedSurface = Color(0xFF262E2A),
+    inputSurface = Color(0xFF121A16),
+    glassBorder = Color(0x21FFFFFF),
+    glassBorderSubtle = Color(0x14FFFFFF),
+    glassBorderStrong = Color(0x4DFFFFFF),
+    hearth = Color(0xFFEBA77A),
+    hearthGlow = Color(0xFFEBA77A),
+    hearthMuted = Color(0xFFB08667),
+    onHearth = Color(0xFF2A1409),
+    hearthContainer = Color(0xFF392F26),
+    botanicalSage = Color(0xFF8CCFA8),
     onBotanicalSage = Color(0xFF08190F),
-    sageContainer = Color(0xFF15261C),
+    sageContainer = Color(0xFF21332A),
     onSageContainer = Color(0xFFC8EAD7),
-
     rewardGold = Color(0xFFD9B66C),
     rewardGoldBright = Color(0xFFEBD08F),
     onRewardGold = Color(0xFF221A08),
-    rewardContainer = Color(0xFF2A2414),
-
-    restNeutral = Color(0xFFA39C91),
-    restContainer = Color(0xFF1D221F),
-
-    terracottaError = Color(0xFFD0796B),
-    onTerracotta = Color(0xFF240B09),
-    terracottaContainer = Color(0xFF2A1714),
-    onTerracottaContainer = Color(0xFFF3C3BE),
-
-    alabasterText = Color(0xFFF2EDE4), // warm linen
-    stoneMuted = Color(0xFFA3A89F),    // sage-stone grey
-    pewterSubtle = Color(0xFF6E756E),
-
-    amberAccent = Color(0xFFD19A52),
-    slateAccent = Color(0xFF8CA8B8),
+    rewardContainer = Color(0xFF2F2A1C),
+    restNeutral = Color(0xFFB6AD9D),
+    restContainer = Color(0xFF262C28),
+    terracottaError = Color(0xFFF09A92),
+    onTerracotta = Color(0xFF2B0B08),
+    terracottaContainer = Color(0xFF38211E),
+    onTerracottaContainer = Color(0xFFF6C9C4),
+    alabasterText = Color(0xFFF1EBE0),
+    stoneMuted = Color(0xFFB6AD9D),
+    pewterSubtle = Color(0xFF9A9284),
+    amberAccent = Color(0xFFE0AE6A),
+    slateAccent = Color(0xFF9DB8C8),
     sandAccent = Color(0xFFD8BE94),
-    sageRunAccent = Color(0xFF7AB392),
-    selectedEmptyBar = Color(0xFF332D24),
-    bannerTintStart = Color(0xFF1D2821),
-    modalScrim = Color(0xD9000000),
-
-    heroStart = Color(0xFF22291F),
-    heroMid = Color(0xFF17201B),
-    heroEnd = Color(0xFF111714),
-    rewardStart = Color(0xFF2E2816),
-    rewardMid = Color(0xFF1B1F17),
-    rewardEnd = Color(0xFF111714),
-    programStart = Color(0xFF1F2B23),
-    programMid = Color(0xFF19221C),
-    programEnd = Color(0xFF121815),
-    onboardingTop = Color(0xFF141D18),
-
-    heroCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF22291F), Color(0xFF17201B), Color(0xFF111714)),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    rewardCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF2E2816), Color(0xFF1B1F17), Color(0xFF111714)),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    smokedGlassGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFF18201C), Color(0xFF121815))
-    ),
-    programCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF1F2B23), Color(0xFF19221C), Color(0xFF121815)),
-        start = Offset(0f, 0f),
-        end = Offset(900f, 900f)
-    ),
-    onboardingBackdropGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFF141D18), Color(0xFF0C110F), Color(0xFF0C110F))
-    )
+    sageRunAccent = Color(0xFF8CCFA8),
+    selectedEmptyBar = Color(0xFF3A342B),
+    bannerTintStart = Color(0xFF1F2824),
+    modalScrim = Color(0xB3050807),
+    heroStart = Color(0xFF1B2320),
+    heroMid = Color(0xFF1B2320),
+    heroEnd = Color(0xFF1B2320),
+    rewardStart = Color(0xFF2F2A1C),
+    rewardMid = Color(0xFF2F2A1C),
+    rewardEnd = Color(0xFF2F2A1C),
+    programStart = Color(0xFF1B2320),
+    programMid = Color(0xFF1B2320),
+    programEnd = Color(0xFF1B2320),
+    onboardingTop = Color(0xFF1D1A15),
+    heroCardGradient = Brush.linearGradient(listOf(Color(0xFF1B2320), Color(0xFF1B2320))),
+    rewardCardGradient = Brush.linearGradient(listOf(Color(0xFF2F2A1C), Color(0xFF2F2A1C))),
+    smokedGlassGradient = Brush.verticalGradient(listOf(Color(0xFF1B2320), Color(0xFF1B2320))),
+    programCardGradient = Brush.linearGradient(listOf(Color(0xFF1B2320), Color(0xFF1B2320))),
+    onboardingBackdropGradient = Brush.verticalGradient(listOf(Color(0xFF1D1A15), Color(0xFF0D1512), Color(0xFF10201A)))
 )
 
 /**
- * "Botanical Silk & Frosted Glass" Quiet-Luxury Light Palette — luminous editorial twin to
- * Evergreen Sanctuary. Paired with [virtueCanvasBackground], translucent frosted porcelain
- * cards let the warm peach, eucalyptus-sage, and champagne ambient mesh softly glow through,
- * framed by crisp pure-white specular rims, burnished cognac-copper CTAs, and heritage emerald-sage.
+ * Light counterpart. Card and dialog fills are the opaque result of the AGENTS.md glass tokens over
+ * the warm background, so sheets and dialogs stay readable without backdrop blur.
  */
 val LightVirtuePalette = VirtuePalette(
     isDark = false,
-
-    forestNight = Color(0xFFEEE4D7),      // sunlit travertine-sand fallback matching ambient mesh
-    smokedSurface = Color(0xF2F7F1E9),    // warm frosted alabaster sheet & modal base
-    smokedCard = Color(0xBAFFFFFF),       // 73% translucent frosted porcelain glass card
-    elevatedSurface = Color(0xD4FFFFFF),  // 83% luminous frosted white pill & inner surface
-    inputSurface = Color(0x9EFFFFFF),     // 62% recessed frosted milk glass track & input
-
-    glassBorder = Color(0xCCFFFFFF),       // 80% pure-white optical specular glass rim
-    glassBorderSubtle = Color(0x7AFFFFFF), // 48% whisper frost glass divider
-    glassBorderStrong = Color(0xEEFFFFFF), // 93% crisp top-lit white glass catch-light
-
-    hearth = Color(0xFFA05228),           // burnished cognac-copper primary
-    hearthGlow = Color(0xFF8A421C),       // deep espresso-cognac accent text (~7.5:1 on glass)
+    forestNight = Color(0xFFF6EDE1),
+    smokedSurface = Color(0xFFF9F2E9),
+    smokedCard = Color(0xFFFBF6EF),
+    elevatedSurface = Color(0xFFFEFCF9),
+    inputSurface = Color(0xFFFDF9F4),
+    glassBorder = Color(0xCCFFFFFF),
+    glassBorderSubtle = Color(0x2E9A4A26),
+    glassBorderStrong = Color(0x735C4637),
+    hearth = Color(0xFF8A3F1F),
+    hearthGlow = Color(0xFF8A3F1F),
     hearthMuted = Color(0xFF8B634B),
-    onHearth = Color(0xFFFFFDF9),         // crisp warm ivory ink on cognac-copper CTAs
-    hearthContainer = Color(0xCCF7E8D8),  // translucent warm champagne-apricot silk pill
-
-    botanicalSage = Color(0xFF216D4A),    // lush Diptyque emerald-sage (~6.0:1 on glass)
-    onBotanicalSage = Color(0xFFF9FDFA),
-    sageContainer = Color(0xCCE3EFE7),    // translucent botanical mist pill
-    onSageContainer = Color(0xFF144831),  // deep forest ink on botanical container
-
-    rewardGold = Color(0xFFC58C3B),       // sunlit Florentine champagne-gold
-    rewardGoldBright = Color(0xFF855615), // deep burnished bronze-gold (~6.5:1)
-    onRewardGold = Color(0xFFFFFDF8),
-    rewardContainer = Color(0xD9F4E2B8),  // luminous spun-champagne pill container
-
-    restNeutral = Color(0xFF635E56),      // sculpted warm stone taupe
-    restContainer = Color(0xCCEBE5DA),
-
-    terracottaError = Color(0xFFB33E32),  // deep Venetian terracotta (~5.9:1)
-    onTerracotta = Color(0xFFFFFAF9),
-    terracottaContainer = Color(0xE6FAE4E1),
+    onHearth = Color(0xFFFFFFFF),
+    hearthContainer = Color(0xFFF1DFCF),
+    botanicalSage = Color(0xFF2F6B4A),
+    onBotanicalSage = Color(0xFFFFFFFF),
+    sageContainer = Color(0xFFDDE4D5),
+    onSageContainer = Color(0xFF1E4A32),
+    rewardGold = Color(0xFFA8702A),
+    rewardGoldBright = Color(0xFF7A4E12),
+    onRewardGold = Color(0xFFFFFFFF),
+    rewardContainer = Color(0xFFF5E4C2),
+    restNeutral = Color(0xFF5C4637),
+    restContainer = Color(0xFFEBE1D4),
+    terracottaError = Color(0xFFA3322A),
+    onTerracotta = Color(0xFFFFFFFF),
+    terracottaContainer = Color(0xFFF8E0DB),
     onTerracottaContainer = Color(0xFF762018),
-
-    alabasterText = Color(0xFF161F1A),    // obsidian-evergreen editorial ink (~15.8:1)
-    stoneMuted = Color(0xFF4F5952),       // refined eucalyptus-slate (~6.8:1)
-    pewterSubtle = Color(0xFF727B74),     // quiet stone tertiary ink
-
-    amberAccent = Color(0xFF9C661A),
+    alabasterText = Color(0xFF3B2A20),
+    stoneMuted = Color(0xFF5C4637),
+    pewterSubtle = Color(0xFF6E5746),
+    amberAccent = Color(0xFF8A5714),
     slateAccent = Color(0xFF355E73),
-    sandAccent = Color(0xFF8A6836),
-    sageRunAccent = Color(0xFF216D4A),
-    selectedEmptyBar = Color(0xFFD5D2CA),
-    bannerTintStart = Color(0xC2FFFFFF),
-    modalScrim = Color(0x59161F1A),
-
-    heroStart = Color(0xC2FFFFFF),
-    heroMid = Color(0xA8FCF9F4),
-    heroEnd = Color(0xB8F5F3EC),
-    rewardStart = Color(0xB8F7E8C9),
-    rewardMid = Color(0xA8F4E2BE),
-    rewardEnd = Color(0xBAFAF0DB),
-    programStart = Color(0xC0FFFFFF),
-    programMid = Color(0xA8FAF7F1),
-    programEnd = Color(0xB8F4F2EC),
-    onboardingTop = Color(0xFFF3E7DC),
-
-    heroCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xC2FFFFFF), Color(0xA8FCF9F4), Color(0xB8F5F3EC)),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    rewardCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xB8F7E8C9), Color(0xA8F4E2BE), Color(0xBAFAF0DB)),
-        start = Offset(0f, 0f),
-        end = Offset(950f, 950f)
-    ),
-    smokedGlassGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xC7FFFFFF), Color(0xB3F7F3EC))
-    ),
-    programCardGradient = Brush.linearGradient(
-        colors = listOf(Color(0xC0FFFFFF), Color(0xA8FAF7F1), Color(0xB8F4F2EC)),
-        start = Offset(0f, 0f),
-        end = Offset(900f, 900f)
-    ),
-    onboardingBackdropGradient = Brush.verticalGradient(
-        colors = listOf(Color(0xFFF3E7DC), Color(0xFFEBE4D7), Color(0xFFE5D7BE))
-    )
+    sandAccent = Color(0xFF7A5A2B),
+    sageRunAccent = Color(0xFF2F6B4A),
+    selectedEmptyBar = Color(0xFFD9C6B4),
+    bannerTintStart = Color(0xFFFBF6EF),
+    modalScrim = Color(0x66261A12),
+    heroStart = Color(0xFFFBF6EF),
+    heroMid = Color(0xFFFBF6EF),
+    heroEnd = Color(0xFFFBF6EF),
+    rewardStart = Color(0xFFF5E4C2),
+    rewardMid = Color(0xFFF5E4C2),
+    rewardEnd = Color(0xFFF5E4C2),
+    programStart = Color(0xFFFBF6EF),
+    programMid = Color(0xFFFBF6EF),
+    programEnd = Color(0xFFFBF6EF),
+    onboardingTop = Color(0xFFEFDCC9),
+    heroCardGradient = Brush.linearGradient(listOf(Color(0xFFFBF6EF), Color(0xFFFBF6EF))),
+    rewardCardGradient = Brush.linearGradient(listOf(Color(0xFFF5E4C2), Color(0xFFF5E4C2))),
+    smokedGlassGradient = Brush.verticalGradient(listOf(Color(0xFFFBF6EF), Color(0xFFFBF6EF))),
+    programCardGradient = Brush.linearGradient(listOf(Color(0xFFFBF6EF), Color(0xFFFBF6EF))),
+    onboardingBackdropGradient = Brush.verticalGradient(listOf(Color(0xFFEFDCC9), Color(0xFFF6EDE1), Color(0xFFE4E1CF)))
 )
 
 val LocalVirtuePalette = staticCompositionLocalOf { DarkVirtuePalette }
@@ -586,7 +529,7 @@ private fun VirtuePalette.toMaterialColorScheme() = if (isDark) {
         tertiary = rewardGold,
         onTertiary = onRewardGold,
         tertiaryContainer = rewardContainer,
-        onTertiaryContainer = Color(0xFFF3E2B8),
+        onTertiaryContainer = rewardGoldBright,
         background = forestNight,
         surface = smokedSurface,
         surfaceVariant = elevatedSurface,
@@ -628,100 +571,6 @@ private fun VirtuePalette.toMaterialColorScheme() = if (isDark) {
         onErrorContainer = onTerracottaContainer
     )
 }
-
-private val BaseVirtueTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = VirtueEditorialSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 37.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.4).sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = VirtueEditorialSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 33.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.3).sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = VirtueEditorialSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 29.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = VirtueEditorialSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 25.sp,
-        lineHeight = 30.sp,
-        letterSpacing = 0.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.5.sp,
-        lineHeight = 25.sp,
-        letterSpacing = (-0.1).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.5.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.05.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.5.sp,
-        lineHeight = 23.sp,
-        letterSpacing = 0.1.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
-        letterSpacing = 0.15.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.3.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.6.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = VirtueCleanSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 1.0.sp
-    )
-)
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

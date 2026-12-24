@@ -8,7 +8,6 @@ import com.kryphralabs.virtue.habittracker.data.sync.HabitSyncScheduler
 import com.kryphralabs.virtue.habittracker.domain.model.program.ProgramCatalog
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockPreferences
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingPreferences
-import com.kryphralabs.virtue.habittracker.presentation.programs.focusPrograms
 import com.kryphralabs.virtue.habittracker.presentation.theme.ThemePreferences
 import com.kryphralabs.virtue.habittracker.reminders.HabitReminderScheduler
 import dagger.Lazy
@@ -87,7 +86,6 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
             // the Programs tab opens instantaneously instead of class-loading on the UI thread.
             runCatching {
                 ProgramCatalog.definitions
-                focusPrograms
             }
         }
     }

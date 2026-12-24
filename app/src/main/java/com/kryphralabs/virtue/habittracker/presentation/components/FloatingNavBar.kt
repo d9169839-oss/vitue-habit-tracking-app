@@ -1,46 +1,62 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Window
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kryphralabs.virtue.habittracker.presentation.theme.CleanSansFontFamily
+import com.kryphralabs.virtue.habittracker.R
 import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
+import com.kryphralabs.virtue.habittracker.presentation.theme.floatingGlass
 
-enum class NavTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Filled.Home),
-    PROGRAMS("Programs", Icons.Filled.Window),
-    HISTORY("History", Icons.Filled.DateRange),
-    PROFILE("Profile", Icons.Filled.Person)
+enum class NavTab(@param:StringRes val label: Int, val icon: ImageVector) {
+    HOME(R.string.tab_home, Icons.Outlined.Home),
+    PROGRAMS(R.string.tab_programs, Icons.AutoMirrored.Outlined.Notes),
+    HISTORY(R.string.tab_history, Icons.Outlined.Schedule),
+    PROFILE(R.string.tab_profile, Icons.Outlined.Person)
 }
+
+private val NavBarHeight = 64.dp
+private val NavBarMargin = 16.dp
+
+/** Space from the bottom of the window to just above the floating bar, system navigation included. */
+@Composable
+fun floatingNavBarClearance(): Dp =
+    NavBarHeight + NavBarMargin +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 @Composable
 fun FloatingNavBar(
@@ -49,71 +65,53 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalVirtueColors.current
-    val navShape = RoundedCornerShape(32.dp)
-    val itemShape = RoundedCornerShape(50)
-
-    Box(
+    Row(
         modifier = modifier
+            .navigationBarsPadding()
+            .padding(start = NavBarMargin, end = NavBarMargin, bottom = NavBarMargin)
+            .widthIn(max = 568.dp)
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center
+            .height(NavBarHeight)
+            .floatingGlass(RoundedCornerShape(32.dp))
+            .padding(horizontal = 8.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .clip(navShape)
-                .background(colors.navBar, navShape)
-                .border(BorderStroke(1.dp, colors.cardBorder), navShape)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NavTab.entries.forEach { tab ->
-                val isSelected = tab == selectedTab
-
-                Box(
-                    modifier = Modifier
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(itemShape)
-                        .background(if (isSelected) colors.selected else colors.card.copy(alpha = 0f), itemShape)
-                        .clickable { onTabSelected(tab) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .semantics { contentDescription = "${tab.label} tab" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = null,
-                            tint = if (isSelected) colors.accent else colors.textMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        if (isSelected) {
-                            Text(
-                                text = tab.label,
-                                fontFamily = CleanSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = colors.accent
-                            )
-                        }
-                    }
+        NavTab.entries.forEach { tab ->
+            val isSelected = tab == selectedTab
+            val label = stringResource(tab.label)
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .then(if (isSelected) Modifier.background(colors.selected) else Modifier)
+                    .selectable(selected = isSelected, role = Role.Tab) { onTabSelected(tab) }
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(horizontal = if (isSelected) 16.dp else 0.dp)
+                    .then(if (isSelected) Modifier else Modifier.semantics { contentDescription = label }),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = null,
+                    tint = if (isSelected) colors.accent else colors.textMuted,
+                    modifier = Modifier.size(24.dp)
+                )
+                if (isSelected) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        color = colors.accent
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(name = "FloatingNavBar Light", showBackground = true)
-@Preview(name = "FloatingNavBar Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun FloatingNavBarPreview() {
-    FloatingNavBar(
-        selectedTab = NavTab.HOME,
-        onTabSelected = {}
-    )
-}
+private fun FloatingNavBarPreview() = PreviewSurface { FloatingNavBar(selectedTab = NavTab.HOME, onTabSelected = {}) }

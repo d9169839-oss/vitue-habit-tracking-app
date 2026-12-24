@@ -122,7 +122,7 @@ internal fun ProgramPersonalizationScreen(
         ProgramCatalog.findDefinition(template.id) ?: BuildLeanMuscleProgram
     }
     val onboarding = definition.onboarding
-    val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
+    val accentColor = VirtueLuxury.Hearth
     val previewEngine = remember { ProgramPersonalizationEngine() }
 
     var currentStep by remember(template.id) { mutableIntStateOf(1) }
@@ -259,21 +259,6 @@ internal fun ProgramPersonalizationScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (isDark) {
-                    Modifier.background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = 0.09f),
-                                VirtueLuxury.ForestNight,
-                                VirtueLuxury.ForestNight
-                            )
-                        )
-                    )
-                } else {
-                    Modifier.background(VirtueTabBackdropColor)
-                }
-            )
     ) {
         val isCompactWidth = maxWidth < 360.dp
         val isExpandedWidth = maxWidth >= 600.dp
@@ -605,8 +590,8 @@ internal fun ProgramPersonalizationScreen(
             // 3. PINNED BOTTOM ACTION DOCK (NEVER LOST BELOW THE FOLD ON SMALL PHONES)
             // =========================================================================
             Surface(
-                color = if (isDark) VirtueLuxury.SmokedSurface else Color(0xDDFBF7F1),
-                border = BorderStroke(1.dp, if (isDark) VirtueLuxury.GlassBorder else Color(0xE8FFFFFF)),
+                color = VirtueLuxury.SmokedSurface,
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -630,7 +615,7 @@ internal fun ProgramPersonalizationScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isFinalStep) VirtueLuxury.BotanicalSage else accentColor,
                             contentColor = if (isFinalStep) VirtueLuxury.OnBotanicalSage else VirtueLuxury.OnHearth
@@ -1309,7 +1294,7 @@ private fun Step4BespokeDiagnosticReview(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (isDarkStep4) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp), warmChampagneTint = true)),
+                .then(if (isDarkStep4) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = if (isDarkStep4) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.55f)) else null

@@ -1,20 +1,25 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kryphralabs.virtue.habittracker.presentation.theme.CleanSansFontFamily
@@ -25,37 +30,38 @@ fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    minHeight: Dp = 48.dp
 ) {
     val colors = LocalVirtueColors.current
-    val pillShape = RoundedCornerShape(50)
-
-    Box(
+    val content = colors.onPrimaryButton
+    Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(pillShape)
-            .background(if (enabled) colors.primaryButton else colors.primaryButton.copy(alpha = 0.5f), pillShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(CircleShape)
+            .background(colors.primaryButton)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = minHeight)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+        }
         Text(
             text = text,
             fontFamily = CleanSansFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
-            color = colors.onPrimaryButton
+            color = content
         )
     }
 }
 
-@Preview(name = "PrimaryButton Light", showBackground = true)
-@Preview(name = "PrimaryButton Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun PrimaryButtonPreview() {
-    PrimaryButton(
-        text = "Start Session",
-        onClick = {},
-        modifier = Modifier.fillMaxWidth()
-    )
+private fun PrimaryButtonPreview() = PreviewSurface {
+    PrimaryButton(text = "Continue", onClick = {}, modifier = Modifier.fillMaxWidth())
 }

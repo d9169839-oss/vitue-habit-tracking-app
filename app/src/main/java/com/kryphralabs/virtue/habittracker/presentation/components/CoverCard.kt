@@ -1,77 +1,71 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
+import com.kryphralabs.virtue.habittracker.presentation.theme.softShadow
 
+/** Gradient cover with an oversized faint icon and a dark scrim, so white text on it stays readable. */
 @Composable
 fun CoverCard(
     gradient: Brush,
     modifier: Modifier = Modifier,
     faintIcon: ImageVector? = null,
+    faintIconSize: Dp = 150.dp,
     shape: Shape = RoundedCornerShape(24.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val scrimGradient = Brush.verticalGradient(
-        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.60f))
-    )
-
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(gradient, shape)
-    ) {
-        // Faint oversized icon background element
+    val colors = LocalVirtueColors.current
+    Box(modifier = modifier.softShadow(shape).clip(shape).background(gradient)) {
         if (faintIcon != null) {
             Icon(
                 imageVector = faintIcon,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.22f),
+                tint = colors.onCover.copy(alpha = 0.22f),
                 modifier = Modifier
-                    .size(140.dp)
                     .align(Alignment.TopEnd)
-                    .offset(x = 30.dp, y = (-20).dp)
+                    .offset(x = 24.dp, y = (-18).dp)
+                    .size(faintIconSize)
             )
         }
-
-        // Bottom dark gradient scrim to guarantee text legibility
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(scrimGradient)
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.2f to colors.coverScrim.copy(alpha = 0f),
+                        1f to colors.coverScrim.copy(alpha = 0.6f)
+                    )
+                )
         )
-
-        // Card foreground content
         content()
     }
 }
 
-@Preview(name = "CoverCard Light", showBackground = true)
-@Preview(name = "CoverCard Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun CoverCardPreview() {
-    val sampleGradient = Brush.linearGradient(listOf(Color(0xFFC2693C), Color(0xFF6E2F15)))
+private fun CoverCardPreview() = PreviewSurface {
     CoverCard(
-        gradient = sampleGradient,
-        faintIcon = Icons.Filled.FitnessCenter,
-        modifier = Modifier.size(width = 300.dp, height = 176.dp)
+        gradient = LocalVirtueColors.current.fitnessGradient,
+        faintIcon = Icons.Outlined.FitnessCenter,
+        modifier = Modifier.fillMaxWidth().height(176.dp)
     ) {}
 }

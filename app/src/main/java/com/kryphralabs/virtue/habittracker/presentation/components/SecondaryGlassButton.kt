@@ -1,64 +1,65 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kryphralabs.virtue.habittracker.presentation.theme.CleanSansFontFamily
 import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
+import com.kryphralabs.virtue.habittracker.presentation.theme.glass
 
 @Composable
 fun SecondaryGlassButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    minHeight: Dp = 48.dp
 ) {
     val colors = LocalVirtueColors.current
-    val pillShape = RoundedCornerShape(50)
-
-    Box(
+    val content = colors.textPrimary
+    Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(pillShape)
-            .background(colors.card, pillShape)
-            .border(BorderStroke(1.dp, colors.cardBorder), pillShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
+            .alpha(if (enabled) 1f else 0.5f)
+            .glass(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = minHeight)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+        }
         Text(
             text = text,
             fontFamily = CleanSansFontFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
-            color = if (enabled) colors.textPrimary else colors.textPrimary.copy(alpha = 0.5f)
+            color = content
         )
     }
 }
 
-@Preview(name = "SecondaryGlassButton Light", showBackground = true)
-@Preview(name = "SecondaryGlassButton Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun SecondaryGlassButtonPreview() {
-    SecondaryGlassButton(
-        text = "View Details",
-        onClick = {},
-        modifier = Modifier.fillMaxWidth()
-    )
+private fun SecondaryGlassButtonPreview() = PreviewSurface {
+    SecondaryGlassButton(text = "Continue", onClick = {}, modifier = Modifier.fillMaxWidth())
 }

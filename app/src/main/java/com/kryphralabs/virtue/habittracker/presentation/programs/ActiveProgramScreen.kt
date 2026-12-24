@@ -116,7 +116,9 @@ internal fun ActiveProgramScreen(
     onAdjust: () -> Unit,
     onActivityStatus: (String, ProgramActivityStatus) -> Unit,
     onProgramStatus: (ProgramStatus) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    startTodaySession: Boolean = false,
+    onSessionStarted: () -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
     var showDelete by remember { mutableStateOf(false) }
@@ -125,11 +127,18 @@ internal fun ActiveProgramScreen(
     var expandedActivityId by remember { mutableStateOf<String?>(null) }
     var activeGuidedActivity by remember { mutableStateOf<ScheduledProgramActivity?>(null) }
 
+    LaunchedEffect(startTodaySession) {
+        if (startTodaySession) {
+            activeGuidedActivity = progress.todaySessions.firstOrNull { it.status != ProgramActivityStatus.COMPLETED }
+            onSessionStarted()
+        }
+    }
+
     val definition = remember(progress.enrollment.templateId) {
         ProgramCatalog.findDefinition(progress.enrollment.templateId) ?: BuildLeanMuscleProgram
     }
     val template = definition.template
-    val accentColor = VirtueLuxury.adaptiveAccent(definition.accentHex)
+    val accentColor = VirtueLuxury.Hearth
 
     val diagnosticSummary = remember(definition, progress.enrollment.preferences) {
         val prefs = progress.enrollment.preferences
@@ -294,7 +303,7 @@ internal fun ActiveProgramScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp), warmChampagneTint = true)),
+                        .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp))),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     border = if (isDark) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.5f)) else null
@@ -410,7 +419,7 @@ internal fun ActiveProgramScreen(
                         // 3-Phase Roadmap Pills
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "CURRENT PHASE: PHASE ${currentPhase.number} — ${currentPhase.title.uppercase()}",
+                                text = "CURRENT PHASE · ${currentPhase.title.uppercase()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = accentColor,
@@ -768,7 +777,7 @@ internal fun ActiveProgramScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .height(48.dp),
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(50),
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = accentColor,
                                                     contentColor = VirtueLuxury.OnHearth
@@ -1119,7 +1128,7 @@ internal fun ActiveProgramScreen(
                         containerColor = accentColor,
                         contentColor = VirtueLuxury.OnHearth
                     ),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     Text("Recalibrate Schedule & Blueprint", fontWeight = FontWeight.ExtraBold)
                 }
@@ -1132,7 +1141,7 @@ internal fun ActiveProgramScreen(
                             )
                         },
                         modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = VirtueLuxury.SmokedCard,
                             contentColor = VirtueLuxury.AlabasterText
@@ -1148,7 +1157,7 @@ internal fun ActiveProgramScreen(
                         onClick = { onProgramStatus(ProgramStatus.COMPLETED) },
                         modifier = Modifier.weight(1f).height(46.dp),
                         enabled = progress.enrollment.status != ProgramStatus.COMPLETED,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = VirtueLuxury.SmokedCard,
                             contentColor = VirtueLuxury.BotanicalSage,
@@ -1247,7 +1256,7 @@ private fun GuidedSessionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (VirtueLuxury.isDark) VirtueLuxury.SmokedSurface else Color(0xF7F6EFE6),
+        containerColor = VirtueLuxury.SmokedSurface,
         contentColor = VirtueLuxury.AlabasterText,
         scrimColor = VirtueLuxury.ModalScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -1439,7 +1448,7 @@ private fun GuidedSessionBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VirtueLuxury.BotanicalSage,
                     contentColor = VirtueLuxury.OnBotanicalSage

@@ -41,13 +41,13 @@ import com.kryphralabs.virtue.habittracker.R
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 
-private val LaunchCanvasColor = Color(0xFF0C110F)
+private val LaunchCanvasColor = Color(0xFF0D1512)
 private val LaunchTrackColor = Color(0xFF1A241F)
-private val LaunchHearthWarm = Color(0xFFE8B78C)
+private val LaunchHearthWarm = Color(0xFFEBA77A)
 private val LaunchHearthBright = Color(0xFFFFF3E0)
-private val LaunchSageTint = Color(0xFF86BC97)
-private val LaunchWordmarkColor = Color(0xFFF4EFE6)
-private val LaunchSubtitleColor = Color(0xFFAFA495)
+private val LaunchSageTint = Color(0xFF8CCFA8)
+private val LaunchWordmarkColor = Color(0xFFF1EBE0)
+private val LaunchSubtitleColor = Color(0xFFB6AD9D)
 
 /**
  * Luxury continuous launch screen aligned pixel-for-pixel with Android's native Theme.App.Starting
@@ -195,7 +195,7 @@ fun SplashScreen(
     }
 }
 
-@Preview(name = "Launch Screen", showBackground = true, backgroundColor = 0xFF0C110F)
+@Preview(name = "Launch Screen", showBackground = true, backgroundColor = 0xFF0D1512)
 @Composable
 fun SplashScreenPreview() {
     VirtueHabitTheme(darkTheme = true) {

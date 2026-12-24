@@ -71,6 +71,8 @@ class HabitDatabaseMigrationTest {
                             )
                             """.trimIndent()
                         )
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_createdEpochDay ON habits(createdEpochDay)")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_inactiveFromEpochDay ON habits(inactiveFromEpochDay)")
                         db.execSQL("CREATE INDEX IF NOT EXISTS index_habit_check_ins_epochDay ON habit_check_ins(epochDay)")
                         db.execSQL(
                             "INSERT INTO habits (id, title, description, createdEpochDay, inactiveFromEpochDay) " +
@@ -145,6 +147,8 @@ class HabitDatabaseMigrationTest {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL("CREATE TABLE IF NOT EXISTS habits (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, createdEpochDay INTEGER NOT NULL, inactiveFromEpochDay INTEGER)")
                         db.execSQL("CREATE TABLE IF NOT EXISTS habit_check_ins (habitId TEXT NOT NULL, epochDay INTEGER NOT NULL, completed INTEGER NOT NULL, updatedAtMillis INTEGER NOT NULL, PRIMARY KEY(habitId, epochDay))")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_createdEpochDay ON habits(createdEpochDay)")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_inactiveFromEpochDay ON habits(inactiveFromEpochDay)")
                         db.execSQL("CREATE INDEX IF NOT EXISTS index_habit_check_ins_epochDay ON habit_check_ins(epochDay)")
                         HabitDatabase.MIGRATION_1_2.migrate(db)
                         HabitDatabase.MIGRATION_2_3.migrate(db)

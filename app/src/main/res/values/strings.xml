@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared -->
+    <string name="tab_home">Home</string>
+    <string name="tab_programs">Programs</string>
+    <string name="tab_history">History</string>
+    <string name="tab_profile">Profile</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="percent">%1$d%%</string>
+    <string name="streak_short">%1$dd</string>
+    <string name="streak_full">%1$dd streak</string>
+    <string name="go_premium">Go Premium</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Good morning, %1$s</string>
+    <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="home_greeting_evening">Good evening, %1$s</string>
+    <string name="home_all_done">All done. Beautiful.</string>
+    <string name="home_date_today">Today, %1$s</string>
+    <string name="home_choose_date">Choose date</string>
+    <string name="home_progress">%1$d of %2$d completed</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_loading">Loading your habits…</string>
+    <string name="home_new_habit">New habit</string>
+    <string name="home_empty_title">Add your first habit</string>
+    <string name="home_empty_body">Start with one small promise to yourself.</string>
+    <string name="home_marked_done">Marked done</string>
+    <string name="home_marked_rest">Marked as a rest day</string>
+    <string name="home_archived">Moved to your archive</string>
+    <string name="home_state_done">Done</string>
+    <string name="home_state_rest">Rest day</string>
+    <string name="home_state_open">Not done</string>
+    <string name="home_action_mark_done">Mark done</string>
+    <string name="home_action_mark_open">Mark not done</string>
+    <string name="home_action_rest">Mark as rest day</string>
+    <string name="home_action_details">Show details and edit</string>
+    <string name="home_action_edit">Edit habit</string>
+    <string name="home_action_archive">Archive habit</string>
+    <string name="home_plan_meta">Day %1$d · %2$d%% complete</string>
+    <string name="home_open_plan">Open %1$s</string>
+    <string name="home_next_plan">Show next plan</string>
+
+    <!-- Habit editor -->
+    <string name="editor_title_new">New habit</string>
+    <string name="editor_title_edit">Edit habit</string>
+    <string name="editor_ideas">IDEAS</string>
+    <string name="editor_name">Habit name</string>
+    <string name="editor_description">Intention or daily target (optional)</string>
+    <string name="editor_time">TIME OF DAY</string>
+    <string name="editor_create">Create habit</string>
+    <string name="editor_save">Save changes</string>
+    <string name="editor_error_name">Give your habit a name.</string>
+    <string name="editor_error_name_length">Names must be 60 characters or fewer.</string>
+    <string name="editor_error_description_length">Descriptions must be 240 characters or fewer.</string>
+
+    <!-- Programs -->
+    <string name="programs_overline">GUIDED PLANS</string>
+    <string name="programs_title">Find a plan</string>
+    <string name="programs_search">Search plans</string>
+    <string name="programs_search_close">Close search</string>
+    <string name="programs_yours">Your plans</string>
+    <string name="programs_sessions_today">%1$d of %2$d sessions done today</string>
+    <string name="programs_see_all">See all</string>
+    <string name="programs_see_less">Show less</string>
+    <string name="programs_explore">Explore plans</string>
+    <string name="programs_view_grid">Two per row</string>
+    <string name="programs_view_list">One per row</string>
+    <string name="programs_category_all">All</string>
+    <string name="programs_category_fitness">Fitness</string>
+    <string name="programs_category_mind">Mind</string>
+    <string name="programs_category_focus">Focus</string>
+    <string name="programs_category_care">Care</string>
+    <string name="programs_day_of">Day %1$d of %2$d</string>
+    <string name="programs_paused">Paused</string>
+    <string name="programs_today">Today: %1$s</string>
+    <string name="programs_rest_today">Rest day today</string>
+    <string name="programs_start_session">Start %1$s session</string>
+    <string name="programs_done_today">%1$s: done today</string>
+    <string name="programs_meta_days">%1$d days · %2$s</string>
+    <string name="programs_meta_minutes">%1$d days · %2$d min a day</string>
+    <string name="programs_no_match">No plans match. Try another word or category.</string>
+    <string name="programs_all_started">You have started every plan here.</string>
+
+    <!-- Plan detail -->
+    <string name="detail_duration">Duration</string>
+    <string name="detail_duration_value">%1$d days</string>
+    <string name="detail_daily">Per day</string>
+    <string name="detail_daily_value">%1$d min</string>
+    <string name="detail_equipment">Equipment</string>
+    <string name="detail_phases">How it builds</string>
+    <string name="detail_phase_days">Days %1$d–%2$d</string>
+    <string name="detail_syllabus">Weekly syllabus</string>
+    <string name="detail_session">%1$d. %2$s</string>
+    <string name="detail_safety">Safety</string>
+    <string name="detail_start">Start plan</string>
+    <string name="detail_continue">Continue</string>
+
+    <!-- History -->
+    <string name="history_overline">RHYTHM &amp; INSIGHTS</string>
+    <string name="history_title">Your History</string>
+    <string name="history_pick_date">Pick a date</string>
+    <string name="history_range_7">7D</string>
+    <string name="history_range_30">30D</string>
+    <string name="history_range_90">90D</string>
+    <string name="history_range_all">All</string>
+    <string name="history_label_7">LAST 7 DAYS</string>
+    <string name="history_label_30">LAST 30 DAYS</string>
+    <string name="history_label_90">LAST 90 DAYS</string>
+    <string name="history_label_all">LAST 6 MONTHS</string>
+    <string name="history_insight_empty">Check off your first habit to see your rhythm grow.</string>
+    <string name="history_insight_high">Steady, grounded rhythm. You\'re showing up well.</string>
+    <string name="history_insight_mid">Gentle momentum. Small steps are adding up.</string>
+    <string name="history_insight_low">Every fresh day counts. One small win is enough.</string>
+    <string name="history_done">Done</string>
+    <string name="history_rested">Rested</string>
+    <string name="history_open">Open</string>
+    <string name="history_habit_progress">Habit progress</string>
+    <string name="history_active">Active (%1$d)</string>
+    <string name="history_archived">Archived (%1$d)</string>
+    <string name="history_recorded_days">%1$d/%2$d recorded days</string>
+    <string name="history_restore_prompt">Bring this habit back?</string>
+    <string name="history_keep_history">Keep history</string>
+    <string name="history_fresh_start">Fresh start</string>
+    <string name="history_restored">Habit restored with its history</string>
+    <string name="history_restarted">Habit restarted from zero</string>
+    <string name="history_empty_active">No habits in this period yet.</string>
+    <string name="history_go_home">Go to today</string>
+    <string name="history_loading">Loading your progress…</string>
+    <string name="history_this_week">This week</string>
+    <string name="history_week_view">Week</string>
+    <string name="history_12_weeks">12 weeks</string>
+    <string name="history_week_caption">%1$s – %2$s · %3$s: %4$d of %5$d done</string>
+    <string name="history_day_summary">%1$s: %2$d of %3$d done</string>
+    <string name="history_heat_caption">%1$d perfect days · %2$d active</string>
+    <string name="history_select_date">Select date</string>
+
+    <!-- Profile -->
+    <string name="profile_overline">YOUR SANCTUARY</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_synced">Synced · works offline</string>
+    <string name="profile_offline">Offline · changes will sync later</string>
+    <string name="profile_premium_body">Support the app as it grows</string>
+    <string name="profile_upgrade">Upgrade</string>
+    <string name="profile_appearance">Appearance</string>
+    <string name="profile_theme_system">System</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_theme_dark">Dark</string>
+    <string name="profile_reminders">Daily reminders</string>
+    <string name="profile_reminders_off">Off</string>
+    <string name="profile_reminders_motivation">%1$s · %2$s · %3$s</string>
+    <string name="profile_guide">Quick guide and starter habits</string>
+    <string name="profile_guide_body">How Virtue works</string>
+    <string name="profile_privacy">Privacy and health notice</string>
+    <string name="profile_version">Version %1$s</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_delete">Delete account</string>
+</resources>

@@ -1,76 +1,66 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kryphralabs.virtue.habittracker.presentation.theme.CleanSansFontFamily
+import com.kryphralabs.virtue.habittracker.R
+import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
 
 @Composable
-fun UndoSnackbar(
-    message: String,
-    onUndo: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(16.dp)
-
+fun UndoSnackbar(message: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalVirtueColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(shape)
-            .background(Color(0xFF1E2622), shape)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.snackbar)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = message,
-            fontFamily = CleanSansFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 14.sp,
-            color = Color(0xFFF1EBE0)
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSnackbar,
+            modifier = Modifier.weight(1f)
         )
-
         Box(
             modifier = Modifier
-                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                .clickable(onClick = onUndo),
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onUndo)
+                .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Undo",
-                fontFamily = CleanSansFontFamily,
+                text = stringResource(R.string.action_undo),
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = Color(0xFF8CCFA8)
+                color = colors.snackbarAction
             )
         }
     }
 }
 
-@Preview(name = "UndoSnackbar Light", showBackground = true)
-@Preview(name = "UndoSnackbar Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun UndoSnackbarPreview() {
-    UndoSnackbar(
-        message = "Marked done",
-        onUndo = {}
-    )
-}
+private fun UndoSnackbarPreview() = PreviewSurface { UndoSnackbar(message = "Marked done", onUndo = {}) }

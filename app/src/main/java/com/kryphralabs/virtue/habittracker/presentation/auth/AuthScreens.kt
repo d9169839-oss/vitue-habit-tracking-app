@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -118,6 +119,7 @@ import com.kryphralabs.virtue.habittracker.presentation.hasValidatedInternet
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSanctuaryDraft
 import com.kryphralabs.virtue.habittracker.presentation.rememberInternetConnectivity
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueHabitTheme
+import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 import com.kryphralabs.virtue.habittracker.presentation.theme.virtueCanvasBackground
 import kotlinx.coroutines.CancellationException
@@ -137,53 +139,37 @@ private val AuthMuted: Color
 // High-contrast accessible secondary copy (exceeds WCAG AA on both Dark & Light canvases)
 private val AuthFooterText: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFFB8BDB4) else Color(0xFF4D5750)
+        VirtueLuxury.StoneMuted
 
 // Quiet-luxury tonal surface hierarchy (Linear / Oura elevation without harsh outlines)
 private val InputFillUnfocused: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF141B17) else Color(0xCCFFFFFF)
+        VirtueLuxury.InputSurface
 private val InputFillFocused: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF19221D) else Color(0xF5FFFFFF)
+        VirtueLuxury.ElevatedSurface
 private val InputHairlineBorder: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0x1AF2EDE4) else Color(0xD9FFFFFF)
+        VirtueLuxury.GlassBorderStrong
 private val SegmentedTrackSurface: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF121815) else Color(0x99FFFFFF)
+        LocalVirtueColors.current.card
 private val SegmentedTrackBorder: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0x1FF2EDE4) else Color(0xE0FFFFFF)
+        LocalVirtueColors.current.cardBorder
 private val SageReadyText: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFFA7D6B6) else VirtueLuxury.BotanicalSage
+        VirtueLuxury.BotanicalSage
 private val TerracottaSoftText: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFFF3B3AB) else VirtueLuxury.TerracottaError
+        VirtueLuxury.TerracottaError
 
-// Luminous Hearth gradient tuned for high WCAG contrast in both Dark (espresso ink) and Light (ivory ink)
+// Primary buttons are a solid fill
 private val HearthPrimaryGradient: Brush
-    @Composable @ReadOnlyComposable get() = if (VirtueLuxury.isDark) {
-        Brush.horizontalGradient(
-            colors = listOf(
-                Color(0xFFF7DEC0),
-                Color(0xFFEDC096),
-                Color(0xFFE4AE80)
-            )
-        )
-    } else {
-        Brush.horizontalGradient(
-            colors = listOf(
-                Color(0xFFC47342),
-                Color(0xFFB36538),
-                Color(0xFF9F542A)
-            )
-        )
-    }
+    @Composable @ReadOnlyComposable get() = SolidColor(VirtueLuxury.Hearth)
 private val HearthPrimaryInk: Color
     @Composable @ReadOnlyComposable get() =
-        if (VirtueLuxury.isDark) Color(0xFF1D0E05) else Color(0xFFFFFBF7)
+        VirtueLuxury.OnHearth
 
 // Official Google Sign-In Light & Dark button styling tokens
 private val GoogleLightSurface = Color(0xFFF8F6F2)
@@ -1570,7 +1556,7 @@ private fun OutlinedEmailButton(
             .height(54.dp)
             .alpha(if (enabled) 1f else 0.45f),
         shape = pillShape,
-        color = if (isDark) Color(0x52161E1A) else VirtueLuxury.SmokedCard.copy(alpha = 0.88f),
+        color = LocalVirtueColors.current.card,
         contentColor = AuthText,
         border = BorderStroke(1.2.dp, VirtueLuxury.GlassBorderStrong)
     ) {

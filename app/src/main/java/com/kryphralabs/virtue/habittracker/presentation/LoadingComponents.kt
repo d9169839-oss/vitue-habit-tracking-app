@@ -81,9 +81,7 @@ fun HomeHeroSkeletonCard(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 24.dp else 26.dp),
-                warmChampagneTint = true,
-                lightElevation = 14.dp
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 24.dp else 26.dp),
             )
     ) {
         Column(
@@ -224,8 +222,7 @@ fun HabitCardSkeleton(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 18.dp else 22.dp),
-                lightElevation = 12.dp
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 18.dp else 22.dp),
             )
     ) {
         Row(
@@ -284,8 +281,7 @@ fun SectionLoading(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(22.dp),
-                lightElevation = 12.dp
+                shape = RoundedCornerShape(22.dp),
             )
     ) {
         Column(

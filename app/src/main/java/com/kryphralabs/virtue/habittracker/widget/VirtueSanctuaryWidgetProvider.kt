@@ -129,10 +129,10 @@ class VirtueSanctuaryWidgetProvider : AppWidgetProvider() {
                 allCompleted = allCompleted
             )
 
-            val primaryText = (if (isDark) "#F2EDE4" else "#131B16").toColorInt()
-            val mutedText = (if (isDark) "#A3A89F" else "#4B554E").toColorInt()
-            val hearthText = (if (isDark) "#E0A97E" else "#A65B2D").toColorInt()
-            val sageText = (if (isDark) "#86BC97" else "#1D6947").toColorInt()
+            val primaryText = (if (isDark) "#F1EBE0" else "#3B2A20").toColorInt()
+            val mutedText = (if (isDark) "#B6AD9D" else "#5C4637").toColorInt()
+            val hearthText = (if (isDark) "#EBA77A" else "#8A3F1F").toColorInt()
+            val sageText = (if (isDark) "#8CCFA8" else "#2F6B4A").toColorInt()
             val goldText = (if (isDark) "#EBD08F" else "#7A520B").toColorInt()
 
             val rowContainerIds = intArrayOf(R.id.widget_habit_row_1, R.id.widget_habit_row_2, R.id.widget_habit_row_3)
@@ -261,9 +261,9 @@ class VirtueSanctuaryWidgetProvider : AppWidgetProvider() {
 
             val arcColor = when {
                 allCompleted && isDark -> "#D9B66C"
-                allCompleted -> "#9C6D18"
-                isDark -> "#E0A97E"
-                else -> "#A65B2D"
+                allCompleted -> "#8A5714"
+                isDark -> "#EBA77A"
+                else -> "#8A3F1F"
             }.toColorInt()
             val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
@@ -277,7 +277,7 @@ class VirtueSanctuaryWidgetProvider : AppWidgetProvider() {
             }
 
             val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = (if (isDark) "#F2EDE4" else "#131B16").toColorInt()
+                color = (if (isDark) "#F1EBE0" else "#3B2A20").toColorInt()
                 textSize = 13f * density
                 typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
                 textAlign = Paint.Align.CENTER

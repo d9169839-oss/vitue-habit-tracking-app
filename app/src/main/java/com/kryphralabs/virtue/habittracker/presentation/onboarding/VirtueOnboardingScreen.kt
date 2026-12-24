@@ -274,10 +274,7 @@ fun VirtueOnboardingScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (isDark) Modifier.background(brush = VirtueLuxury.OnboardingBackdropGradient)
-                else Modifier.virtueCanvasBackground()
-            )
+            .virtueCanvasBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -379,8 +376,8 @@ fun VirtueOnboardingScreen(
             // Bottom Dock
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = if (isDark) VirtueLuxury.SmokedSurface else Color(0xDDFBF7F1),
-                border = BorderStroke(1.dp, if (isDark) VirtueLuxury.GlassBorder else Color(0xE8FFFFFF)),
+                color = VirtueLuxury.SmokedSurface,
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                 tonalElevation = if (isDark) 8.dp else 0.dp
             ) {
                 Column(
@@ -420,7 +417,7 @@ fun VirtueOnboardingScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = VirtueLuxury.Hearth,
                                 contentColor = VirtueLuxury.OnHearth
@@ -496,7 +493,7 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp), warmChampagneTint = true)),
+            .then(if (isDark) Modifier else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp))),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         border = if (isDark) BorderStroke(1.dp, VirtueLuxury.GlassBorder) else null

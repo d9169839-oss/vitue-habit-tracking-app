@@ -20,6 +20,7 @@ data class VirtueColors(
     val textMuted: Color,
     val accent: Color,
     val success: Color,
+    val onSuccess: Color,
     val successContainer: Color,
     val primaryButton: Color,
     val onPrimaryButton: Color,
@@ -27,9 +28,19 @@ data class VirtueColors(
     val selected: Color,
     val navBar: Color,
     val danger: Color,
+    val shadow: Color,
     val fitnessGradient: Brush = Brush.linearGradient(listOf(Color(0xFFC2693C), Color(0xFF6E2F15))),
     val focusGradient: Brush = Brush.linearGradient(listOf(Color(0xFF5B6FB0), Color(0xFF2C3668))),
-    val careGradient: Brush = Brush.linearGradient(listOf(Color(0xFFC97A8C), Color(0xFF7A3347)))
+    val careGradient: Brush = Brush.linearGradient(listOf(Color(0xFFC97A8C), Color(0xFF7A3347))),
+    /** Text and icons on cover gradients, which look the same in both themes. */
+    val onCover: Color = Color.White,
+    val coverScrim: Color = Color.Black,
+    val coverActionDone: Color = Color(0xFF2F6B4A),
+    val premiumGradient: Brush = Brush.linearGradient(listOf(Color(0xFFA9552F), Color(0xFF7E3818))),
+    val onPremiumButton: Color = Color(0xFF7E3818),
+    val snackbar: Color = Color(0xF23B2A20),
+    val onSnackbar: Color = Color(0xFFFBF6EE),
+    val snackbarAction: Color = Color(0xFFF5C99A)
 )
 
 val LightVirtueColors = VirtueColors(
@@ -43,13 +54,15 @@ val LightVirtueColors = VirtueColors(
     textMuted = Color(0xFF5C4637),
     accent = Color(0xFF8A3F1F),
     success = Color(0xFF2F6B4A),
+    onSuccess = Color(0xFFFFFFFF),
     successContainer = Color(0x242F6B4A), // 14%
     primaryButton = Color(0xFF8A3F1F),
     onPrimaryButton = Color(0xFFFFFFFF),
     track = Color(0x2E9A4A26),         // 18%
     selected = Color(0xBFFFFFFF),      // White 75%
     navBar = Color(0x8CFFFFFF),        // White 55%
-    danger = Color(0xFFA3322A)
+    danger = Color(0xFFA3322A),
+    shadow = Color(0x1F785032)          // warm brown 12%
 )
 
 val DarkVirtueColors = VirtueColors(
@@ -63,13 +76,15 @@ val DarkVirtueColors = VirtueColors(
     textMuted = Color(0xFFB6AD9D),
     accent = Color(0xFFEBA77A),
     success = Color(0xFF8CCFA8),
+    onSuccess = Color(0xFF08190F),
     successContainer = Color(0x298CCFA8), // 16%
     primaryButton = Color(0xFFEBA77A),
     onPrimaryButton = Color(0xFF2A1409),
     track = Color(0x1AFFFFFF),         // White 10%
     selected = Color(0x33EBA77A),      // accent 20%
     navBar = Color(0xA6141E1A),        // 65%
-    danger = Color(0xFFF09A92)
+    danger = Color(0xFFF09A92),
+    shadow = Color(0x59000000)          // black 35%
 )
 
 val LocalVirtueColors = staticCompositionLocalOf { LightVirtueColors }

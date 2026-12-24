@@ -81,6 +81,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kryphralabs.virtue.habittracker.presentation.components.FloatingNavBar
+import com.kryphralabs.virtue.habittracker.presentation.components.NavTab
+import com.kryphralabs.virtue.habittracker.domain.model.program.ProgramStatus
 import com.kryphralabs.virtue.habittracker.R
 import com.kryphralabs.virtue.habittracker.presentation.auth.AuthStateViewModel
 import com.kryphralabs.virtue.habittracker.presentation.auth.SessionState
@@ -125,6 +128,10 @@ fun App(
     sessionViewModel: AuthStateViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val programsState by programsViewModel.uiState.collectAsStateWithLifecycle()
+    val activePlans = remember(programsState.programs) {
+        programsState.programs.filter { it.enrollment.status == ProgramStatus.ACTIVE }
+    }
     // Single atomic state guarantees habits and loading flags never skew across frames.
     val homeHabitsState by homeViewModel.habitsState.collectAsStateWithLifecycle()
     val hasLoadedInitialHomeData = homeHabitsState.hasLoadedInitialData
@@ -337,16 +344,10 @@ fun App(
                 composable(AppTab.HOME.route) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         HomeTab(
-                            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-                            visible = true,
+                            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             vm = homeViewModel,
                             userDisplayName = displayName,
-                            recommendedProgramId = recommendedProgramId,
-                            onOpenHistory = { selectTab(AppTab.HISTORY) },
-                            onOpenPrograms = {
-                                targetActiveEnrollmentId = null
-                                selectTab(AppTab.PROGRAMS)
-                            },
+                            activePlans = activePlans,
                             onOpenActiveProgram = { enrollmentId ->
                                 targetActiveEnrollmentId = enrollmentId
                                 programsFullScreen = true
@@ -358,7 +359,7 @@ fun App(
                 composable(AppTab.PROGRAMS.route) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         ProgramsTab(
-                            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+                            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             visible = true,
                             recommendedProgramId = recommendedProgramId,
                             onFullScreenChange = { programsFullScreen = it },
@@ -377,8 +378,7 @@ fun App(
                 composable(AppTab.HISTORY.route) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         HistoryTab(
-                            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-                            visible = true,
+                            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             vm = hiltViewModel(viewModelStoreOwner = appViewModelStoreOwner),
                             onNavigateToHome = { selectTab(AppTab.HOME) }
                         )
@@ -387,13 +387,10 @@ fun App(
                 composable(AppTab.PROFILE.route) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         ProfileTab(
-                            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-                            visible = true,
+                            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             isOnline = isOnline,
                             onSignOut = onSignOut,
                             onAccountDeleted = onSignOut,
-                            onOpenHistory = { selectTab(AppTab.HISTORY) },
-                            onOpenPrograms = { selectTab(AppTab.PROGRAMS) },
                             onOpenOnboardingTour = {
                                 showOnboarding = true
                             },
@@ -413,9 +410,9 @@ fun App(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(220)),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(180))
         ) {
-            AppBottomNavigation(
-                selectedTab = selectedTab,
-                onTabSelected = selectTab
+            FloatingNavBar(
+                selectedTab = selectedTab.navTab,
+                onTabSelected = { tab -> selectTab(AppTab.entries.first { it.navTab == tab }) }
             )
         }
 
@@ -569,81 +566,10 @@ private fun NavigationTransitionOverlay(
     }
 }
 
-private data class GlassNavTabSpec(
-    val tab: AppTab,
-    val label: String,
-    val iconRes: Int
-)
-
-private val GlassNavTabs = listOf(
-    GlassNavTabSpec(AppTab.HOME, "Home", R.drawable.ic_home),
-    GlassNavTabSpec(AppTab.PROGRAMS, "Programs", R.drawable.ic_program),
-    GlassNavTabSpec(AppTab.HISTORY, "History", R.drawable.ic_history),
-    GlassNavTabSpec(AppTab.PROFILE, "Profile", R.drawable.ic_profile)
-)
-
-@Composable
-private fun AppBottomNavigation(
-    selectedTab: AppTab,
-    onTabSelected: (AppTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val navTab = when (selectedTab) {
-        AppTab.HOME -> com.kryphralabs.virtue.habittracker.presentation.components.NavTab.HOME
-        AppTab.PROGRAMS -> com.kryphralabs.virtue.habittracker.presentation.components.NavTab.PROGRAMS
-        AppTab.HISTORY -> com.kryphralabs.virtue.habittracker.presentation.components.NavTab.HISTORY
-        AppTab.PROFILE -> com.kryphralabs.virtue.habittracker.presentation.components.NavTab.PROFILE
+private val AppTab.navTab: NavTab
+    get() = when (this) {
+        AppTab.HOME -> NavTab.HOME
+        AppTab.PROGRAMS -> NavTab.PROGRAMS
+        AppTab.HISTORY -> NavTab.HISTORY
+        AppTab.PROFILE -> NavTab.PROFILE
     }
-
-    com.kryphralabs.virtue.habittracker.presentation.components.FloatingNavBar(
-        selectedTab = navTab,
-        onTabSelected = { selected ->
-            val targetAppTab = when (selected) {
-                com.kryphralabs.virtue.habittracker.presentation.components.NavTab.HOME -> AppTab.HOME
-                com.kryphralabs.virtue.habittracker.presentation.components.NavTab.PROGRAMS -> AppTab.PROGRAMS
-                com.kryphralabs.virtue.habittracker.presentation.components.NavTab.HISTORY -> AppTab.HISTORY
-                com.kryphralabs.virtue.habittracker.presentation.components.NavTab.PROFILE -> AppTab.PROFILE
-            }
-            onTabSelected(targetAppTab)
-        },
-        modifier = modifier
-    )
-}
-
-@Preview(name = "Nav Bar - Dark", showBackground = true, backgroundColor = 0xFF0C110F)
-@Composable
-private fun AppBottomNavigationDarkPreview() {
-    VirtueHabitTheme(darkTheme = true) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-                .background(VirtueLuxury.ForestNight),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            AppBottomNavigation(
-                selectedTab = AppTab.HOME,
-                onTabSelected = {}
-            )
-        }
-    }
-}
-
-@Preview(name = "Nav Bar - Light Glass", showBackground = true, backgroundColor = 0xFFEFE5D6)
-@Composable
-private fun AppBottomNavigationLightPreview() {
-    VirtueHabitTheme(darkTheme = false) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-                .virtueCanvasBackground(),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            AppBottomNavigation(
-                selectedTab = AppTab.HOME,
-                onTabSelected = {}
-            )
-        }
-    }
-}

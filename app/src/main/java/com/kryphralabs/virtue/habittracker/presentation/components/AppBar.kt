@@ -1,24 +1,21 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kryphralabs.virtue.habittracker.presentation.theme.EditorialSerifFontFamily
 import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
 
+/** Screen header. Place it inside a list that already has the 16dp screen padding. */
 @Composable
 fun AppBar(
     title: String,
@@ -26,54 +23,26 @@ fun AppBar(
     overline: String? = null,
     trailingAction: (@Composable () -> Unit)? = null
 ) {
-    val colors = LocalVirtueColors.current
-
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            if (!overline.isNullOrEmpty()) {
-                Text(
-                    text = overline.uppercase(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.6.sp,
-                    color = colors.accent
-                )
-            }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (!overline.isNullOrEmpty()) Overline(overline)
             Text(
                 text = title,
-                fontFamily = EditorialSerifFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 26.sp,
-                color = colors.textPrimary
+                style = MaterialTheme.typography.headlineLarge,
+                color = LocalVirtueColors.current.textPrimary,
+                modifier = Modifier.semantics { heading() }
             )
         }
-
-        if (trailingAction != null) {
-            Box(
-                modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                trailingAction()
-            }
-        }
+        trailingAction?.invoke()
     }
 }
 
-@Preview(name = "AppBar Light", showBackground = true)
-@Preview(name = "AppBar Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@VirtuePreviews
 @Composable
-private fun AppBarPreview() {
-    AppBar(
-        overline = "RHYTHM & INSIGHTS",
-        title = "Your History"
-    )
-}
+private fun AppBarPreview() = PreviewSurface { AppBar(overline = "RHYTHM & INSIGHTS", title = "Your History") }

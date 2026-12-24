@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.16"
                 android:text="VIRTUE SANCTUARY"
-                android:textColor="#E0A97E"
+                android:textColor="#EBA77A"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
                 android:fontFamily="serif"
                 android:maxLines="1"
                 android:text="Daily Sanctuary"
-                android:textColor="#F2EDE4"
+                android:textColor="#F1EBE0"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Tap a ritual to honor"
-                android:textColor="#A3A89F"
+                android:textColor="#B6AD9D"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -73,7 +73,7 @@
         android:gravity="center"
         android:paddingVertical="12dp"
         android:text="Open Virtue to add your daily rituals"
-        android:textColor="#A3A89F"
+        android:textColor="#B6AD9D"
         android:textSize="12sp"
         android:visibility="gone" />
 
@@ -95,7 +95,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="○"
-            android:textColor="#E0A97E"
+            android:textColor="#EBA77A"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -107,7 +107,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#F2EDE4"
+            android:textColor="#F1EBE0"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -129,7 +129,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="○"
-            android:textColor="#E0A97E"
+            android:textColor="#EBA77A"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -141,7 +141,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#F2EDE4"
+            android:textColor="#F1EBE0"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -162,7 +162,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="○"
-            android:textColor="#E0A97E"
+            android:textColor="#EBA77A"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -174,7 +174,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#F2EDE4"
+            android:textColor="#F1EBE0"
             android:textSize="12.5sp" />
     </LinearLayout>
 

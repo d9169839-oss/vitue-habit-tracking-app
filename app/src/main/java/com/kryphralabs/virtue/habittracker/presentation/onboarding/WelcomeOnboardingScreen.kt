@@ -158,10 +158,7 @@ fun WelcomeOnboardingScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (isDark) Modifier.background(brush = VirtueLuxury.OnboardingBackdropGradient)
-                else Modifier.virtueCanvasBackground()
-            )
+            .virtueCanvasBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -297,8 +294,8 @@ fun WelcomeOnboardingScreen(
             // Bottom Action Dock: Stepper Pills + Primary CTA + Returning User Sign-In
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = if (isDark) VirtueLuxury.SmokedSurface.copy(alpha = 0.94f) else Color(0xDDFBF7F1),
-                border = BorderStroke(1.dp, if (isDark) VirtueLuxury.GlassBorder else Color(0xE8FFFFFF)),
+                color = VirtueLuxury.SmokedSurface,
+                border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
                 tonalElevation = if (isDark) 8.dp else 0.dp
             ) {
                 Column(
@@ -377,7 +374,7 @@ fun WelcomeOnboardingScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = VirtueLuxury.Hearth,
                                 contentColor = VirtueLuxury.OnHearth
@@ -466,7 +463,7 @@ private fun WarmWelcomeStep(
             .fillMaxWidth()
             .then(
                 if (isDark) Modifier
-                else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp), warmChampagneTint = true)
+                else Modifier.virtueGlassCard(shape = RoundedCornerShape(24.dp))
             ),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -1007,7 +1004,7 @@ private fun GentleCheckInAndReadyStep(
             .fillMaxWidth()
             .then(
                 if (isDark) Modifier
-                else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp), warmChampagneTint = true)
+                else Modifier.virtueGlassCard(shape = RoundedCornerShape(22.dp))
             ),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
