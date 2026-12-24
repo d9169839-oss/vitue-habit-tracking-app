@@ -44,7 +44,7 @@ Upload the signed AAB to the Play Console internal testing track first. Complete
 
 ## 4. Before uploading
 
-- Confirm the package name is `com.virtue.habittracker`.
+- Confirm the package name is `com.kryphralabs.virtue.habittracker`.
 - Confirm `versionCode` is greater than the last version uploaded to Play Console.
 - Verify the Firebase SHA-1/SHA-256 fingerprints include the upload/app-signing certificates required by your Firebase sign-in setup.
 - Test the AAB installed from Play internal testing, not only a locally installed debug APK.

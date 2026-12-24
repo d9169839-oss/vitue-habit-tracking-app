@@ -7,7 +7,7 @@
 
 ## Firebase setup
 1. Create a project in the Firebase console.
-2. Register an Android app with package name `com.virtue.habittracker`.
+2. Register an Android app with package name `com.kryphralabs.virtue.habittracker`.
 3. Download `google-services.json` into the `app/` directory. This file is ignored by Git and must not be committed.
 4. In Firebase Authentication, enable **Email/Password**.
 5. Enable **Google** in Firebase Authentication.

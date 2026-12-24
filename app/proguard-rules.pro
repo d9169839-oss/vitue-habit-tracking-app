@@ -29,7 +29,7 @@
 # Enum constant names are persisted in Room and Firestore and resolved via valueOf().
 # Room DAOs/entities and all other domain models are NOT kept so they are fully obfuscated;
 # Room's own consumer ProGuard rules preserve generated *_Impl classes automatically.
--keep enum com.virtue.habittracker.domain.model.** { *; }
+-keep enum com.kryphralabs.virtue.habittracker.domain.model.** { *; }
 
 # Keep Firebase Auth & Firestore SDK reflection entrypoints.
 -keepnames class com.google.firebase.** { *; }

@@ -44,7 +44,7 @@ jobs:
             "client": [{
               "client_info": {
                 "mobilesdk_app_id": "1:123456789:android:123456789",
-                "android_client_info": { "package_name": "com.ytron.virtuhabit" }
+                "android_client_info": { "package_name": "com.kryphralabs.virtue.habittracker" }
               },
               "api_key": [{ "current_key": "ci-placeholder" }],
               "services": { "appinvite_service": { "other_platform_oauth_client": [] } }

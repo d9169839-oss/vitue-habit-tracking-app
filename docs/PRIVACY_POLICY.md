@@ -3,7 +3,7 @@
 **Effective Date:** November 20, 2026  
 **Last Updated:** November 20, 2026  
 **Application Name:** Virtue Habit Tracker  
-**Package Identifier:** `com.ytron.virtuhabit`  
+**Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Developer / Data Controller:** Virtue Habit Tracker Team (`d9169839@gmail.com`)  
 **Official HTTPS Privacy Policy URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html)  
 **Official HTTPS Account Deletion URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html)
@@ -23,7 +23,7 @@ Virtue Habit Tracker ("Virtue", "we", "our", or "the App") is a habit-building, 
 
 ## 2. Information We Collect & Google Play Data Safety Disclosure
 
-In full compliance with Google Play's **Data Safety** requirements, the table below lists every category of data handled by `com.ytron.virtuhabit`:
+In full compliance with Google Play's **Data Safety** requirements, the table below lists every category of data handled by `com.kryphralabs.virtue.habittracker`:
 
 | Data Category | Specific Data Elements | Where Stored | Purpose | Shared with Third Parties? |
 | :--- | :--- | :--- | :--- | :--- |
@@ -89,7 +89,7 @@ These service providers act strictly as data processors under binding data prote
 ## 6. Data Encryption, Security & Retention
 
 - **Encryption in Transit:** 100% of network traffic between the App and Google Firebase endpoints is encrypted using industry-standard **HTTPS / TLS 1.3**.
-- **Encryption at Rest:** All data stored in Google Cloud Firestore is automatically encrypted at rest using **AES-256** server-side encryption. Local data on modern Android devices is stored within the app's private internal storage directory (`/data/data/com.ytron.virtuhabit/`) protected by Android File-Based Encryption (FBE).
+- **Encryption at Rest:** All data stored in Google Cloud Firestore is automatically encrypted at rest using **AES-256** server-side encryption. Local data on modern Android devices is stored within the app's private internal storage directory (`/data/data/com.kryphralabs.virtue.habittracker/`) protected by Android File-Based Encryption (FBE).
 - **Strict Access Controls:** Cloud Firestore Security Rules enforce that a user can only read, write, or delete documents located under their own authenticated path (`/users/{userId}/**`).
 - **Data Retention:** We retain your account and synced habit/program data only for as long as your account remains active. When you delete your account, all cloud and local records are permanently erased immediately.
 

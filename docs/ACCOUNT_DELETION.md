@@ -2,11 +2,11 @@
 
 **Effective Date:** November 20, 2026  
 **Application Name:** Virtue Habit Tracker  
-**Package Identifier:** `com.ytron.virtuhabit`  
+**Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Support & Data Protection Contact:** [d9169839@gmail.com](mailto:d9169839@gmail.com)  
 **Official HTTPS Deletion Page:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html)
 
-In compliance with Google Play's **User Data and Account Deletion Policy**, users of **Virtue Habit Tracker** (`com.ytron.virtuhabit`) can permanently delete their account and all associated personal, habit, and program data at any time using either of the two options below.
+In compliance with Google Play's **User Data and Account Deletion Policy**, users of **Virtue Habit Tracker** (`com.kryphralabs.virtue.habittracker`) can permanently delete their account and all associated personal, habit, and program data at any time using either of the two options below.
 
 ---
 

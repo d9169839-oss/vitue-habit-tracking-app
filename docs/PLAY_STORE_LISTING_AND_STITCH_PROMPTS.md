@@ -1,7 +1,7 @@
 # Google Play Store Listing & Google Stitch Luxury Infographic & Screenshot Prompts — Virtue Habit Tracker
 
 **Application Name:** Virtue Habit Tracker  
-**Package Identifier:** `com.ytron.virtuhabit`  
+**Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Google Play Category:** Health & Fitness (or Productivity)  
 **Target Account / Contact Email:** `d9169839@gmail.com`  
 **Google Stitch Workspace URL:** [https://stitch.withgoogle.com/](https://stitch.withgoogle.com/)

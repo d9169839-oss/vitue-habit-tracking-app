@@ -16,10 +16,10 @@ val hasUploadSigning = listOf(uploadStoreFile, uploadStorePassword, uploadKeyAli
     .all { !it.isNullOrBlank() }
 
 android {
-    namespace = "com.virtue.habittracker"
+    namespace = "com.kryphralabs.virtue.habittracker"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.ytron.virtuhabit"
+        applicationId = "com.kryphralabs.virtue.habittracker"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

@@ -42,7 +42,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="com.virtue.habittracker.ACTION_TRIGGER_HABIT_REMINDER" />
+                <action android:name="com.kryphralabs.virtue.habittracker.ACTION_TRIGGER_HABIT_REMINDER" />
             </intent-filter>
         </receiver>
 
