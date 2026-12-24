@@ -1,5 +1,6 @@
 package com.kryphralabs.virtue.habittracker.presentation.theme
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -708,7 +709,7 @@ fun ThemeTransitionOverlay(
                     }
 
                     Text(
-                        text = targetMode?.applyingMessage ?: "Changing theme…",
+                        text = targetMode?.let { stringResource(it.applyingMessage) } ?: stringResource(R.string.theme_changing_theme),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = cardPalette.alabasterText
@@ -724,7 +725,7 @@ fun ThemeTransitionOverlay(
                                 .background(cardPalette.botanicalSage, CircleShape)
                         )
                         Text(
-                            text = "Changing theme in background…",
+                            text = stringResource(R.string.theme_changing_theme_background),
                             style = MaterialTheme.typography.bodySmall,
                             color = cardPalette.stoneMuted
                         )

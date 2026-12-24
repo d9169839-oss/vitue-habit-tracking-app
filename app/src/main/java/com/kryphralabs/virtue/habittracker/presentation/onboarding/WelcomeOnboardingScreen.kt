@@ -1,5 +1,8 @@
 package com.kryphralabs.virtue.habittracker.presentation.onboarding
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -108,10 +111,11 @@ fun WelcomeOnboardingScreen(
     val totalSteps = 4
     var currentStep by remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
+    val resources = LocalResources.current
 
     var triedFirstBreath by remember { mutableStateOf(false) }
     val selectedFocusAreas = remember { mutableStateListOf<OnboardingFocusArea>() }
-    val selectedHabitTitles = remember { mutableStateListOf<String>() }
+    val selectedHabitTitles = remember { mutableStateListOf<Int>() }
     var hasEditedHabitSelection by remember { mutableStateOf(false) }
     var reminderCadence by remember { mutableStateOf(OnboardingReminderCadence.EVENING_ONLY) }
 
@@ -143,7 +147,7 @@ fun WelcomeOnboardingScreen(
     fun finishWithDraft() {
         val chosenPairs = tailoredTemplates
             .filter { it.title in selectedHabitTitles }
-            .map { it.title to it.description }
+            .map { resources.getString(it.title) to resources.getString(it.description) }
         val draft = OnboardingSanctuaryDraft(
             focusAreaIds = selectedFocusAreas.map { it.id },
             starterHabits = chosenPairs,
@@ -197,11 +201,11 @@ fun WelcomeOnboardingScreen(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_virtue_logo),
-                        contentDescription = "Virtue Crest",
+                        contentDescription = stringResource(R.string.welcome_virtue_crest),
                         modifier = Modifier.size(30.dp)
                     )
                     Text(
-                        text = "VIRTUE",
+                        text = stringResource(R.string.welcome_virtue),
                         color = VirtueLuxury.AlabasterText,
                         fontFamily = VirtueLuxury.EditorialSerif,
                         fontSize = 15.sp,
@@ -212,7 +216,7 @@ fun WelcomeOnboardingScreen(
 
                 TextButton(onClick = onSkip) {
                     Text(
-                        text = "Skip",
+                        text = stringResource(R.string.welcome_skip),
                         color = VirtueLuxury.StoneMuted,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium
@@ -296,7 +300,6 @@ fun WelcomeOnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 color = VirtueLuxury.SmokedSurface,
                 border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                tonalElevation = if (isDark) 8.dp else 0.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -357,7 +360,7 @@ fun WelcomeOnboardingScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Previous step",
+                                    contentDescription = stringResource(R.string.welcome_previous_step),
                                     tint = VirtueLuxury.AlabasterText
                                 )
                             }
@@ -381,14 +384,14 @@ fun WelcomeOnboardingScreen(
                             )
                         ) {
                             val ctaLabel = when (currentStep) {
-                                0 -> "Personalize My Space"
-                                1 -> if (selectedFocusAreas.isEmpty()) "Skip & Show Essentials" else "See My Starter Rituals"
+                                0 -> stringResource(R.string.welcome_personalize_my_space)
+                                1 -> if (selectedFocusAreas.isEmpty()) stringResource(R.string.welcome_skip_show_essentials) else stringResource(R.string.welcome_see_my_starter_rituals)
                                 2 -> if (selectedHabitTitles.isNotEmpty()) {
-                                    "Continue With ${selectedHabitTitles.size} Ritual${if (selectedHabitTitles.size == 1) "" else "s"}"
+                                    pluralStringResource(R.plurals.welcome_continue_with_rituals, selectedHabitTitles.size, selectedHabitTitles.size)
                                 } else {
-                                    "Continue Without Starters"
+                                    stringResource(R.string.welcome_continue_without_starters)
                                 }
-                                else -> "Save My Sanctuary"
+                                else -> stringResource(R.string.welcome_save_my_sanctuary)
                             }
                             Text(
                                 text = ctaLabel,
@@ -411,13 +414,13 @@ fun WelcomeOnboardingScreen(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "Already have an account?",
+                                text = stringResource(R.string.welcome_already_have_account),
                                 color = VirtueLuxury.StoneMuted,
                                 fontSize = 13.5.sp
                             )
                             TextButton(onClick = onSignIn) {
                                 Text(
-                                    text = "Sign in",
+                                    text = stringResource(R.string.welcome_sign),
                                     color = VirtueLuxury.HearthGlow,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
@@ -437,19 +440,19 @@ private fun WarmWelcomeStep(
     onTryFirstBreath: () -> Unit
 ) {
     WelcomeEyebrowPill(
-        text = "WELCOME HOME · ZERO STREAK GUILT",
+        text = stringResource(R.string.welcome_welcome_home_zero_streak_guilt),
         accent = VirtueLuxury.Hearth
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Build gentle habits.\nAt your own pace.",
+            text = stringResource(R.string.welcome_build_gentle_habits_at_own),
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "Most habit trackers turn self-care into a stressful to-do list. Virtue gives you a calm space for tiny daily promises, guilt-free rest days, and plans that fit real life.",
+            text = stringResource(R.string.welcome_most_habit_trackers_turn_self),
             style = MaterialTheme.typography.bodyLarge,
             color = VirtueLuxury.StoneMuted,
             lineHeight = 23.sp
@@ -495,7 +498,7 @@ private fun WarmWelcomeStep(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "TRY YOUR FIRST TINY WIN",
+                    text = stringResource(R.string.welcome_try_first_tiny_win),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.Hearth,
@@ -511,7 +514,7 @@ private fun WarmWelcomeStep(
                     )
                 ) {
                     Text(
-                        text = if (triedFirstBreath) "Honored ✓" else "Tap to try",
+                        text = if (triedFirstBreath) stringResource(R.string.welcome_honored) else stringResource(R.string.welcome_tap_try),
                         color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.HearthGlow,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -556,7 +559,7 @@ private fun WarmWelcomeStep(
                         if (triedFirstBreath) {
                             Icon(
                                 imageVector = Icons.Filled.Check,
-                                contentDescription = "Completed",
+                                contentDescription = stringResource(R.string.welcome_completed),
                                 tint = VirtueLuxury.OnBotanicalSage,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -567,16 +570,16 @@ private fun WarmWelcomeStep(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Take one slow, deep breath",
+                            text = stringResource(R.string.welcome_take_one_slow_deep_breath),
                             color = VirtueLuxury.AlabasterText,
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = if (triedFirstBreath) {
-                                "That's how Virtue feels — calm, light, and yours."
+                                stringResource(R.string.welcome_thats_how_virtue_feels_calm)
                             } else {
-                                "Drop your shoulders, exhale slowly, then tap here"
+                                stringResource(R.string.welcome_drop_shoulders_exhale_slowly_then)
                             },
                             color = if (triedFirstBreath) VirtueLuxury.BotanicalSage else VirtueLuxury.StoneMuted,
                             fontSize = 12.sp,
@@ -590,17 +593,17 @@ private fun WarmWelcomeStep(
                 TrustFeatureRow(
                     icon = Icons.Filled.Favorite,
                     tint = VirtueLuxury.BotanicalSage,
-                    text = "Gentle rest days pause your streak instead of resetting it"
+                    text = stringResource(R.string.welcome_gentle_rest_days_pause_streak)
                 )
                 TrustFeatureRow(
                     icon = Icons.Filled.AutoAwesome,
                     tint = VirtueLuxury.Hearth,
-                    text = "12 science-backed wellness plans included — completely free"
+                    text = stringResource(R.string.welcome_12_science_backed_wellness_plans)
                 )
                 TrustFeatureRow(
                     icon = Icons.Filled.Lock,
                     tint = VirtueLuxury.HearthGlow,
-                    text = "Zero ads, zero tracking — your private calm space"
+                    text = stringResource(R.string.welcome_zero_ads_zero_tracking_private)
                 )
             }
         }
@@ -613,19 +616,19 @@ private fun FocusIntakeStep(
     onToggleFocus: (OnboardingFocusArea) -> Unit
 ) {
     WelcomeEyebrowPill(
-        text = "STEP 1 OF 3 · SHAPED AROUND YOU",
+        text = stringResource(R.string.welcome_step_1_3_shaped_around),
         accent = VirtueLuxury.BotanicalSage
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "What feels heaviest\nright now?",
+            text = stringResource(R.string.welcome_what_feels_heaviest_right_now),
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "Choose 1 or 2 areas you'd like to feel lighter about. We'll tailor your starter habits and suggest a gentle plan.",
+            text = stringResource(R.string.welcome_choose_1_or_2_areas),
             style = MaterialTheme.typography.bodyMedium,
             color = VirtueLuxury.StoneMuted,
             lineHeight = 21.sp
@@ -673,13 +676,13 @@ private fun FocusIntakeStep(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = area.title,
+                            text = stringResource(area.title),
                             color = VirtueLuxury.AlabasterText,
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = area.subtitle,
+                            text = stringResource(area.subtitle),
                             color = VirtueLuxury.StoneMuted,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -725,7 +728,7 @@ private fun FocusIntakeStep(
                             .size(16.dp)
                     )
                     Text(
-                        text = area.reassuranceCopy,
+                        text = stringResource(area.reassuranceCopy),
                         color = VirtueLuxury.AlabasterText.copy(alpha = 0.92f),
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp
@@ -740,23 +743,23 @@ private fun FocusIntakeStep(
 private fun CuratedTinyRitualsStep(
     primaryFocus: OnboardingFocusArea,
     templates: List<StarterHabitTemplate>,
-    selectedTitles: List<String>,
-    onToggleHabit: (String) -> Unit
+    selectedTitles: List<Int>,
+    onToggleHabit: (Int) -> Unit
 ) {
     WelcomeEyebrowPill(
-        text = "STEP 2 OF 3 · START SMALL",
+        text = stringResource(R.string.welcome_step_2_3_start_small),
         accent = VirtueLuxury.Hearth
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Two tiny wins are\nmore than enough.",
+            text = stringResource(R.string.welcome_two_tiny_wins_are_more),
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "People stick with habits when they start light. Tap to keep or swap any of these quick rituals — you can always add more later.",
+            text = stringResource(R.string.welcome_people_stick_habits_when_they),
             style = MaterialTheme.typography.bodyMedium,
             color = VirtueLuxury.StoneMuted,
             lineHeight = 21.sp
@@ -784,14 +787,14 @@ private fun CuratedTinyRitualsStep(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "SUGGESTED FOR ${primaryFocus.tagLabel}",
+                    text = stringResource(R.string.welcome_suggested, stringResource(primaryFocus.tagLabel)),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = VirtueLuxury.Hearth,
                     letterSpacing = 1.4.sp
                 )
                 Text(
-                    text = "${selectedTitles.size} chosen",
+                    text = stringResource(R.string.welcome_chosen, selectedTitles.size),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = VirtueLuxury.BotanicalSage
@@ -827,13 +830,13 @@ private fun CuratedTinyRitualsStep(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = template.title,
+                                text = stringResource(template.title),
                                 color = VirtueLuxury.AlabasterText,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp
                             )
                             Text(
-                                text = template.description,
+                                text = stringResource(template.description),
                                 color = VirtueLuxury.StoneMuted,
                                 fontSize = 11.5.sp,
                                 lineHeight = 16.sp
@@ -845,7 +848,7 @@ private fun CuratedTinyRitualsStep(
                             border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.25f))
                         ) {
                             Text(
-                                text = template.durationLabel,
+                                text = stringResource(template.durationLabel),
                                 color = VirtueLuxury.HearthGlow,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -888,20 +891,20 @@ private fun CuratedTinyRitualsStep(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "RECOMMENDED PLAN WAITING IN PROGRAMS",
+                    text = stringResource(R.string.welcome_recommended_plan_waiting_programs),
                     color = planAccent,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.1.sp
                 )
                 Text(
-                    text = primaryFocus.recommendedProgramTitle,
+                    text = stringResource(primaryFocus.recommendedProgramTitle),
                     color = VirtueLuxury.AlabasterText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = primaryFocus.recommendedProgramMeta,
+                    text = stringResource(primaryFocus.recommendedProgramMeta),
                     color = VirtueLuxury.StoneMuted,
                     fontSize = 11.5.sp
                 )
@@ -918,19 +921,19 @@ private fun GentleCheckInAndReadyStep(
     onSelectCadence: (OnboardingReminderCadence) -> Unit
 ) {
     WelcomeEyebrowPill(
-        text = "STEP 3 OF 3 · YOUR GENTLE RHYTHM",
+        text = stringResource(R.string.welcome_step_3_3_gentle_rhythm),
         accent = VirtueLuxury.HearthGlow
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "When should Virtue\ngently check in?",
+            text = stringResource(R.string.welcome_when_should_virtue_gently_check),
             style = MaterialTheme.typography.headlineLarge,
             color = VirtueLuxury.AlabasterText,
             lineHeight = 38.sp
         )
         Text(
-            text = "No nagging alerts or streak panic. Pick the rhythm that feels supportive — you can adjust or silence anytime.",
+            text = stringResource(R.string.welcome_no_nagging_alerts_or_streak),
             style = MaterialTheme.typography.bodyMedium,
             color = VirtueLuxury.StoneMuted,
             lineHeight = 21.sp
@@ -972,13 +975,13 @@ private fun GentleCheckInAndReadyStep(
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = cadence.title,
+                            text = stringResource(cadence.title),
                             color = VirtueLuxury.AlabasterText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = cadence.subtitle,
+                            text = stringResource(cadence.subtitle),
                             color = VirtueLuxury.StoneMuted,
                             fontSize = 11.5.sp,
                             lineHeight = 16.sp
@@ -987,7 +990,7 @@ private fun GentleCheckInAndReadyStep(
                     if (isSelected) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Selected",
+                            contentDescription = stringResource(R.string.welcome_selected),
                             tint = VirtueLuxury.BotanicalSage,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1018,7 +1021,7 @@ private fun GentleCheckInAndReadyStep(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "YOUR PERSONAL SANCTUARY IS READY",
+                text = stringResource(R.string.welcome_personal_sanctuary_ready),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = VirtueLuxury.Hearth,
@@ -1028,20 +1031,20 @@ private fun GentleCheckInAndReadyStep(
                 icon = Icons.Filled.CheckCircle,
                 tint = VirtueLuxury.BotanicalSage,
                 text = if (selectedCount > 0) {
-                    "$selectedCount gentle starter ritual${if (selectedCount == 1) "" else "s"} ready on your Home screen"
+                    pluralStringResource(R.plurals.welcome_rituals_ready_home, selectedCount, selectedCount)
                 } else {
-                    "A clean, calm Home space ready for your own custom rituals"
+                    stringResource(R.string.welcome_clean_calm_home_space_ready)
                 }
             )
             TrustFeatureRow(
                 icon = Icons.Filled.AutoAwesome,
                 tint = VirtueLuxury.Hearth,
-                text = "Matched plan highlighted: ${primaryFocus.recommendedProgramTitle}"
+                text = stringResource(R.string.welcome_matched_plan_highlighted, stringResource(primaryFocus.recommendedProgramTitle))
             )
             TrustFeatureRow(
                 icon = Icons.Filled.CloudDone,
                 tint = VirtueLuxury.HearthGlow,
-                text = "Works offline & syncs privately once you save your account"
+                text = stringResource(R.string.welcome_works_offline_syncs_privately_once)
             )
         }
     }

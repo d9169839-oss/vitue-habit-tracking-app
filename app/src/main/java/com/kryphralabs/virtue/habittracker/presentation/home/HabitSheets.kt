@@ -51,10 +51,10 @@ private const val MAX_NAME = 60
 private const val MAX_DESCRIPTION = 240
 
 private val HabitIdeas = listOf(
-    "Morning glass of water" to "One easy win in the first 5 minutes after waking",
-    "5-minute morning daylight" to "Step to a window or outside for natural light",
-    "10-minute walk" to "Gentle steps or stretching. Showing up always counts",
-    "Evening screen wind-down" to "Put away endless feeds 30 minutes before bed"
+    R.string.editor_idea_morning_glass_water to R.string.editor_idea_one_easy_win_first_5,
+    R.string.editor_idea_5_minute_morning_daylight to R.string.editor_idea_step_window_or_outside_natural,
+    R.string.editor_idea_10_minute_walk to R.string.editor_idea_gentle_steps_or_stretching_showing,
+    R.string.editor_idea_evening_screen_wind_down to R.string.editor_idea_put_away_endless_feeds_30
 )
 
 /** What the editor saves. [habitId] is null for a new habit. */
@@ -141,7 +141,9 @@ fun HabitEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    HabitIdeas.forEach { (idea, detail) ->
+                    HabitIdeas.forEach { (ideaRes, detailRes) ->
+                        val idea = stringResource(ideaRes)
+                        val detail = stringResource(detailRes)
                         FilterChip(text = idea, selected = title == idea, onClick = { edit(idea, detail) })
                     }
                 }
@@ -153,7 +155,7 @@ fun HabitEditorSheet(
             ) {
                 HabitTimeBlock.entries.forEach { option ->
                     FilterChip(
-                        text = option.label,
+                        text = stringResource(option.label),
                         selected = block == option,
                         onClick = { block = option; hasPickedBlock = true }
                     )

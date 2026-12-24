@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation.programs
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -180,7 +182,7 @@ internal fun ActiveProgramScreen(
                 title = {
                     Column {
                         Text(
-                            text = "ACTIVE PROTOCOL",
+                            text = stringResource(R.string.active_active_protocol),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = accentColor,
@@ -200,7 +202,7 @@ internal fun ActiveProgramScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.active_back),
                             tint = VirtueLuxury.AlabasterText
                         )
                     }
@@ -221,12 +223,12 @@ internal fun ActiveProgramScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Tune,
-                                    contentDescription = "Recalibrate",
+                                    contentDescription = stringResource(R.string.active_recalibrate),
                                     tint = accentColor,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "Recalibrate",
+                                    text = stringResource(R.string.active_recalibrate),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = VirtueLuxury.AlabasterText
@@ -246,12 +248,12 @@ internal fun ActiveProgramScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Tune,
-                                        contentDescription = "Recalibrate",
+                                        contentDescription = stringResource(R.string.active_recalibrate),
                                         tint = accentColor,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "Recalibrate",
+                                        text = stringResource(R.string.active_recalibrate),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = VirtueLuxury.AlabasterText
@@ -370,7 +372,7 @@ internal fun ActiveProgramScreen(
                                     border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                                 ) {
                                     Text(
-                                        text = "Day $currentDayIndex of ${progress.enrollment.durationDays}",
+                                        text = stringResource(R.string.active_day, currentDayIndex, progress.enrollment.durationDays),
                                         color = VirtueLuxury.AlabasterText,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
@@ -380,7 +382,7 @@ internal fun ActiveProgramScreen(
                             }
 
                             Text(
-                                text = "${progress.progressPercent}%",
+                                text = stringResource(R.string.percent, progress.progressPercent),
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = VirtueLuxury.HearthGlow
                             )
@@ -402,12 +404,12 @@ internal fun ActiveProgramScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${progress.completedCount} of ${progress.totalCount} sessions completed",
+                                text = stringResource(R.string.active_sessions_completed, progress.completedCount, progress.totalCount),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.StoneMuted
                             )
                             Text(
-                                text = "${progress.enrollment.preferences.availableMinutesPerDay}m · ${progress.enrollment.preferences.availableDaysPerWeek}d/wk",
+                                text = stringResource(R.string.active_m_d_wk, progress.enrollment.preferences.availableMinutesPerDay, progress.enrollment.preferences.availableDaysPerWeek),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = accentColor
@@ -419,7 +421,7 @@ internal fun ActiveProgramScreen(
                         // 3-Phase Roadmap Pills
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "CURRENT PHASE · ${currentPhase.title.uppercase()}",
+                                text = stringResource(R.string.active_current_phase, currentPhase.title.uppercase()),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = accentColor,
@@ -455,7 +457,7 @@ internal fun ActiveProgramScreen(
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
-                                                text = if (isCompletedPhase) "✓ PHASE ${phase.number}" else "PHASE ${phase.number}",
+                                                text = if (isCompletedPhase) stringResource(R.string.active_phase, phase.number) else stringResource(R.string.active_phase_2, phase.number),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.ExtraBold,
@@ -466,7 +468,7 @@ internal fun ActiveProgramScreen(
                                                 }
                                             )
                                             Text(
-                                                text = "Days ${phase.startDay}–${phase.endDay}",
+                                                text = stringResource(R.string.active_days, phase.startDay, phase.endDay),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
@@ -525,7 +527,7 @@ internal fun ActiveProgramScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "MY PERSONALIZED BLUEPRINT",
+                                        text = stringResource(R.string.active_my_personalized_blueprint),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = accentColor,
@@ -543,7 +545,7 @@ internal fun ActiveProgramScreen(
                             }
                             Icon(
                                 imageVector = if (showBlueprintExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                contentDescription = "Toggle blueprint",
+                                contentDescription = stringResource(R.string.active_toggle_blueprint),
                                 tint = VirtueLuxury.StoneMuted
                             )
                         }
@@ -684,7 +686,7 @@ internal fun ActiveProgramScreen(
                                         .background(VirtueLuxury.BotanicalSage, CircleShape)
                                 )
                                 Text(
-                                    text = "TODAY'S SESSION",
+                                    text = stringResource(R.string.active_todays_session),
                                     color = VirtueLuxury.BotanicalSage,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
@@ -702,7 +704,7 @@ internal fun ActiveProgramScreen(
                         val today = progress.todayActivities
                         if (today.isEmpty()) {
                             Text(
-                                "Your program starts on ${LocalDate.ofEpochDay(progress.enrollment.startEpochDay).format(ActiveProgramDateFormatter)}. Tap any session in the timeline below to preview or start early.",
+                                stringResource(R.string.active_program_starts_tap_any_session, LocalDate.ofEpochDay(progress.enrollment.startEpochDay).format(ActiveProgramDateFormatter)),
                                 color = ProgramMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -719,7 +721,7 @@ internal fun ActiveProgramScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "Day ${activity.dayIndex} · ${activity.phaseTitle}",
+                                                text = stringResource(R.string.active_day_2, activity.dayIndex, activity.phaseTitle),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = accentColor
@@ -737,7 +739,7 @@ internal fun ActiveProgramScreen(
                                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                                         ) {
                                             Text(
-                                                text = if (activity.estimatedMinutes == 0) "Rest" else "${activity.estimatedMinutes} min",
+                                                text = if (activity.estimatedMinutes == 0) stringResource(R.string.active_rest) else stringResource(R.string.active_min, activity.estimatedMinutes),
                                                 color = VirtueLuxury.AlabasterText,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.ExtraBold,
@@ -760,7 +762,7 @@ internal fun ActiveProgramScreen(
                                             border = BorderStroke(1.dp, VirtueLuxury.GlassBorderSubtle)
                                         ) {
                                             Text(
-                                                text = "Active Recovery Day · Neural & physiological consolidation. No formal session required today.",
+                                                text = stringResource(R.string.active_active_recovery_day_neural_physiological),
                                                 color = VirtueLuxury.StoneMuted,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 modifier = Modifier.padding(12.dp)
@@ -793,7 +795,7 @@ internal fun ActiveProgramScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                     Text(
-                                                        text = "Start ${activity.estimatedMinutes}-Min Guided Session",
+                                                        text = stringResource(R.string.active_start_min_guided_session, activity.estimatedMinutes),
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontSize = 14.sp
                                                     )
@@ -812,7 +814,7 @@ internal fun ActiveProgramScreen(
                                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     onActivityStatus(activity.id, ProgramActivityStatus.COMPLETED)
                                                 },
-                                                label = { Text("✓ Mark Done", fontWeight = FontWeight.Bold) },
+                                                label = { Text(stringResource(R.string.active_mark_done), fontWeight = FontWeight.Bold) },
                                                 colors = FilterChipDefaults.filterChipColors(
                                                     selectedContainerColor = VirtueLuxury.SageContainer,
                                                     selectedLabelColor = VirtueLuxury.BotanicalSage
@@ -824,7 +826,7 @@ internal fun ActiveProgramScreen(
                                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                     onActivityStatus(activity.id, ProgramActivityStatus.SKIPPED)
                                                 },
-                                                label = { Text("– Rest / Skip", fontWeight = FontWeight.Bold) },
+                                                label = { Text(stringResource(R.string.active_rest_skip), fontWeight = FontWeight.Bold) },
                                                 colors = FilterChipDefaults.filterChipColors(
                                                     selectedContainerColor = VirtueLuxury.RestContainer,
                                                     selectedLabelColor = VirtueLuxury.RestNeutral
@@ -834,7 +836,7 @@ internal fun ActiveProgramScreen(
                                                 TextButton(
                                                     onClick = { onActivityStatus(activity.id, ProgramActivityStatus.PENDING) }
                                                 ) {
-                                                    Text("Reset", color = ProgramLavender, fontWeight = FontWeight.SemiBold)
+                                                    Text(stringResource(R.string.active_reset), color = ProgramLavender, fontWeight = FontWeight.SemiBold)
                                                 }
                                             }
                                         }
@@ -857,14 +859,14 @@ internal fun ActiveProgramScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "CURRICULUM SCHEDULE",
+                            text = stringResource(R.string.active_curriculum_schedule),
                             color = accentColor,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp
                         )
                         Text(
-                            text = "Tap any day to inspect or log",
+                            text = stringResource(R.string.active_tap_any_day_inspect_or),
                             color = VirtueLuxury.PewterSubtle,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -878,9 +880,9 @@ internal fun ActiveProgramScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val filters = buildList {
-                            add(0 to "Upcoming Window")
+                            add(0 to stringResource(R.string.active_upcoming_window))
                             template.phases.forEach { phase ->
-                                add(phase.number to "Phase ${phase.number} (D${phase.startDay}–${phase.endDay})")
+                                add(phase.number to stringResource(R.string.active_phase_d, phase.number, phase.startDay, phase.endDay))
                             }
                         }
                         filters.forEach { (phaseNum, label) ->
@@ -934,31 +936,31 @@ internal fun ActiveProgramScreen(
                     }
                     val (badgeLabel, badgeTextColor, badgeBgColor, badgeBorderColor) = when {
                         activity.status == ProgramActivityStatus.COMPLETED -> Quad(
-                            "✓ Completed",
+                            stringResource(R.string.active_completed),
                             VirtueLuxury.BotanicalSage,
                             VirtueLuxury.SageContainer,
                             VirtueLuxury.BotanicalSage.copy(alpha = 0.45f)
                         )
                         activity.status == ProgramActivityStatus.SKIPPED -> Quad(
-                            "– Rested",
+                            stringResource(R.string.active_rested),
                             VirtueLuxury.RestNeutral,
                             VirtueLuxury.RestContainer,
                             VirtueLuxury.RestNeutral.copy(alpha = 0.45f)
                         )
                         isToday -> Quad(
-                            "• Today",
+                            stringResource(R.string.active_today),
                             VirtueLuxury.AlabasterText,
                             accentColor.copy(alpha = 0.22f),
                             accentColor
                         )
                         activity.estimatedMinutes == 0 -> Quad(
-                            "Rest",
+                            stringResource(R.string.active_rest),
                             VirtueLuxury.StoneMuted,
                             VirtueLuxury.InputSurface,
                             VirtueLuxury.GlassBorderSubtle
                         )
                         else -> Quad(
-                            "${activity.estimatedMinutes} min",
+                            stringResource(R.string.active_min, activity.estimatedMinutes),
                             VirtueLuxury.AlabasterText,
                             VirtueLuxury.ElevatedSurface,
                             VirtueLuxury.GlassBorder
@@ -1005,7 +1007,7 @@ internal fun ActiveProgramScreen(
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
-                                        text = "Day ${activity.dayIndex} · $formattedDate · ${activity.phaseTitle}",
+                                        text = stringResource(R.string.active_day_3, activity.dayIndex, formattedDate, activity.phaseTitle),
                                         color = if (isToday) accentColor else ProgramLavender,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold
@@ -1068,7 +1070,7 @@ internal fun ActiveProgramScreen(
                                                         modifier = Modifier.size(15.dp)
                                                     )
                                                     Text(
-                                                        text = "Guided Timer",
+                                                        text = stringResource(R.string.active_guided_timer),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         color = VirtueLuxury.OnHearth
@@ -1083,7 +1085,7 @@ internal fun ActiveProgramScreen(
                                                 border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                                             ) {
                                                 Text(
-                                                    text = "✓ Complete",
+                                                    text = stringResource(R.string.active_complete),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = VirtueLuxury.BotanicalSage,
@@ -1098,7 +1100,7 @@ internal fun ActiveProgramScreen(
                                                 border = BorderStroke(1.dp, VirtueLuxury.RestNeutral.copy(alpha = 0.45f))
                                             ) {
                                                 Text(
-                                                    text = "– Rest / Skip",
+                                                    text = stringResource(R.string.active_rest_skip),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = VirtueLuxury.RestNeutral,
@@ -1130,7 +1132,7 @@ internal fun ActiveProgramScreen(
                     ),
                     shape = RoundedCornerShape(50)
                 ) {
-                    Text("Recalibrate Schedule & Blueprint", fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.active_recalibrate_schedule_blueprint), fontWeight = FontWeight.ExtraBold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -1149,7 +1151,7 @@ internal fun ActiveProgramScreen(
                         border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                     ) {
                         Text(
-                            if (progress.enrollment.status == ProgramStatus.PAUSED) "Resume Protocol" else "Pause Protocol",
+                            if (progress.enrollment.status == ProgramStatus.PAUSED) stringResource(R.string.active_resume_protocol) else stringResource(R.string.active_pause_protocol),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -1166,11 +1168,11 @@ internal fun ActiveProgramScreen(
                         ),
                         border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.45f))
                     ) {
-                        Text("Mark Finished", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.active_mark_finished), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 TextButton(onClick = { showDelete = true }, Modifier.fillMaxWidth()) {
-                    Text("End and remove protocol", color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.active_end_remove_protocol), color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
                 }
@@ -1203,16 +1205,16 @@ internal fun ActiveProgramScreen(
             titleContentColor = VirtueLuxury.AlabasterText,
             textContentColor = ProgramMuted,
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Remove this protocol?", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("Your local program history and pending sync changes for this enrollment will be removed. This cannot be undone from the app.") },
+            title = { Text(stringResource(R.string.active_remove_protocol), style = MaterialTheme.typography.headlineSmall) },
+            text = { Text(stringResource(R.string.active_local_program_history_pending_sync)) },
             confirmButton = {
                 TextButton(onClick = { showDelete = false; onDelete() }) {
-                    Text("Remove", color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.active_remove), color = VirtueLuxury.TerracottaError, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDelete = false }) {
-                    Text("Cancel", color = ProgramLavender)
+                    Text(stringResource(R.string.active_cancel), color = ProgramLavender)
                 }
             }
         )
@@ -1275,7 +1277,7 @@ private fun GuidedSessionBottomSheet(
                 border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
             ) {
                 Text(
-                    text = "DAY ${activity.dayIndex} · ${activity.phaseTitle.uppercase()} · $programTitle",
+                    text = stringResource(R.string.active_day_4, activity.dayIndex, activity.phaseTitle.uppercase(), programTitle),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = accentColor,
@@ -1316,7 +1318,7 @@ private fun GuidedSessionBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (remainingSeconds == 0) "COMPLETE" else if (isRunning) "IN SESSION" else "PAUSED",
+                        text = if (remainingSeconds == 0) stringResource(R.string.active_complete_2) else if (isRunning) stringResource(R.string.active_session) else stringResource(R.string.active_paused),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (remainingSeconds == 0) VirtueLuxury.BotanicalSage else accentColor,
@@ -1330,7 +1332,7 @@ private fun GuidedSessionBottomSheet(
                         color = VirtueLuxury.AlabasterText
                     )
                     Text(
-                        text = "${(progressFraction * 100).toInt()}% elapsed",
+                        text = stringResource(R.string.active_elapsed, (progressFraction * 100).toInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = VirtueLuxury.StoneMuted
                     )
@@ -1359,12 +1361,12 @@ private fun GuidedSessionBottomSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Reset timer",
+                            contentDescription = stringResource(R.string.active_reset_timer),
                             tint = VirtueLuxury.AlabasterText,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Reset",
+                            text = stringResource(R.string.active_reset),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = VirtueLuxury.AlabasterText
@@ -1384,12 +1386,12 @@ private fun GuidedSessionBottomSheet(
                     ) {
                         Icon(
                             imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isRunning) "Pause" else "Resume",
+                            contentDescription = if (isRunning) stringResource(R.string.active_pause) else stringResource(R.string.active_resume),
                             tint = VirtueLuxury.OnHearth,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = if (isRunning) "Pause" else "Resume",
+                            text = if (isRunning) stringResource(R.string.active_pause) else stringResource(R.string.active_resume),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = VirtueLuxury.OnHearth
@@ -1407,7 +1409,7 @@ private fun GuidedSessionBottomSheet(
                     border = BorderStroke(1.dp, VirtueLuxury.GlassBorder)
                 ) {
                     Text(
-                        text = "+1 Min",
+                        text = stringResource(R.string.active_1_min),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = VirtueLuxury.AlabasterText,
@@ -1428,7 +1430,7 @@ private fun GuidedSessionBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "SESSION EXECUTION PROTOCOL",
+                        text = stringResource(R.string.active_session_execution_protocol),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = accentColor,
@@ -1464,7 +1466,7 @@ private fun GuidedSessionBottomSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Complete & Log Today's Session",
+                        text = stringResource(R.string.active_complete_log_todays_session),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp
                     )
@@ -1482,7 +1484,7 @@ private fun GuidedSessionBottomSheet(
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = "Complimentary Guided Player • Progress syncs automatically",
+                    text = stringResource(R.string.active_complimentary_guided_player_progress_syncs),
                     style = MaterialTheme.typography.labelSmall,
                     color = VirtueLuxury.PewterSubtle
                 )

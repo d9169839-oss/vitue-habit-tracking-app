@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Platform dialogs such as the time picker follow this parent; night version in values-night. -->
+    <style name="Base.VirtueHabitTracker" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <bool name="light_system_bars">true</bool>
+
     <!-- Starting splash theme using static 288dp safe-zone crest for instant zero-lag launch -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.VirtueHabitTracker</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
 
     <!-- Main app theme that prevents any blank white flash on startup; edge-to-edge handles system bars -->
-    <style name="Theme.VirtueHabitTracker" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.VirtueHabitTracker" parent="Base.VirtueHabitTracker">
         <item name="android:windowBackground">@color/splash_background</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
 </resources>

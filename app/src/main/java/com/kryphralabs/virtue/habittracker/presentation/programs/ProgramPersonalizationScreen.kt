@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation.programs
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -105,7 +107,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val StepSectionTitles = listOf("Baseline", "Focus", "Cadence", "Blueprint")
+private val StepSectionTitles = listOf(R.string.setup_baseline, R.string.setup_focus, R.string.setup_cadence, R.string.setup_blueprint)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -249,10 +251,10 @@ internal fun ProgramPersonalizationScreen(
     }
 
     val ctaLabel = when (currentStep) {
-        1 -> "Continue to ${StepSectionTitles[1]}"
-        2 -> "Continue to ${StepSectionTitles[2]}"
-        3 -> "Generate My Blueprint"
-        else -> if (isAdjusting) "Apply Recalibrated Schedule" else "Begin ${template.durationDays}-Day Protocol"
+        1 -> stringResource(R.string.setup_continue, stringResource(StepSectionTitles[1]))
+        2 -> stringResource(R.string.setup_continue, stringResource(StepSectionTitles[2]))
+        3 -> stringResource(R.string.setup_generate_my_blueprint)
+        else -> if (isAdjusting) stringResource(R.string.setup_apply_recalibrated_schedule) else stringResource(R.string.setup_begin_day_protocol, template.durationDays)
     }
 
     val isDark = VirtueLuxury.isDark
@@ -311,7 +313,7 @@ internal fun ProgramPersonalizationScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
+                                    contentDescription = stringResource(R.string.setup_back),
                                     tint = VirtueLuxury.AlabasterText,
                                     modifier = Modifier.size(19.dp)
                                 )
@@ -320,7 +322,7 @@ internal fun ProgramPersonalizationScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isAdjusting) "RECALIBRATE PROTOCOL" else "BESPOKE CALIBRATION",
+                                text = if (isAdjusting) stringResource(R.string.setup_recalibrate_protocol) else stringResource(R.string.setup_bespoke_calibration),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = accentColor,
@@ -357,7 +359,7 @@ internal fun ProgramPersonalizationScreen(
                                     .background(VirtueLuxury.BotanicalSage, CircleShape)
                             )
                             Text(
-                                text = "CURATED",
+                                text = stringResource(R.string.setup_curated),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = VirtueLuxury.BotanicalSage,
@@ -417,7 +419,7 @@ internal fun ProgramPersonalizationScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = if (isCompleted) "✓ STEP $stepNumber" else "STEP $stepNumber",
+                                    text = if (isCompleted) stringResource(R.string.setup_step, stepNumber) else stringResource(R.string.setup_step_2, stepNumber),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 9.sp,
@@ -428,7 +430,7 @@ internal fun ProgramPersonalizationScreen(
                                     }
                                 )
                                 Text(
-                                    text = label,
+                                    text = stringResource(label),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = if (isCompactWidth) 10.sp else 11.sp,
@@ -631,7 +633,7 @@ internal fun ProgramPersonalizationScreen(
                                     color = VirtueLuxury.OnBotanicalSage,
                                     strokeWidth = 2.dp
                                 )
-                                Text("Building Your Schedule…", fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(R.string.setup_building_schedule), fontWeight = FontWeight.ExtraBold)
                             }
                         } else {
                             Row(
@@ -668,9 +670,9 @@ internal fun ProgramPersonalizationScreen(
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = if (isFinalStep) {
-                                "Complimentary Member Access • Full ${template.durationDays}-Day Curriculum"
+                                stringResource(R.string.setup_complimentary_member_access_full_day, template.durationDays)
                             } else {
-                                "Step $currentStep of 4 • Adaptive clinical & performance engine"
+                                stringResource(R.string.setup_step_4_adaptive_clinical_performance, currentStep)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = VirtueLuxury.StoneMuted,
@@ -700,11 +702,11 @@ internal fun ProgramPersonalizationScreen(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Select Date", fontWeight = FontWeight.Bold, color = accentColor)
+                    Text(stringResource(R.string.setup_select_date), fontWeight = FontWeight.Bold, color = accentColor)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = VirtueLuxury.StoneMuted) }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.setup_cancel), color = VirtueLuxury.StoneMuted) }
             }
         ) { DatePicker(state = pickerState) }
     }
@@ -745,15 +747,15 @@ private fun Step1BiometricAssessment(
             )
         }
 
-        SectionHeaderPill(label = onboarding.step1PrimaryQuestionLabel, badge = "Mifflin-St Jeor", accentColor = accentColor)
+        SectionHeaderPill(label = onboarding.step1PrimaryQuestionLabel, badge = stringResource(R.string.setup_mifflin_st_jeor), accentColor = accentColor)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SexOptionCard(
-                title = "Male",
-                subtitle = "Metabolic baseline",
+                title = stringResource(R.string.setup_male),
+                subtitle = stringResource(R.string.setup_metabolic_baseline),
                 icon = Icons.Filled.Male,
                 accentColor = accentColor,
                 isSelected = sex == BiologicalSex.MALE,
@@ -762,8 +764,8 @@ private fun Step1BiometricAssessment(
             )
 
             SexOptionCard(
-                title = "Female",
-                subtitle = "Metabolic baseline",
+                title = stringResource(R.string.setup_female),
+                subtitle = stringResource(R.string.setup_metabolic_baseline),
                 icon = Icons.Filled.Female,
                 accentColor = accentColor,
                 isSelected = sex == BiologicalSex.FEMALE,
@@ -772,14 +774,14 @@ private fun Step1BiometricAssessment(
             )
         }
 
-        SectionHeaderPill(label = onboarding.step1SecondaryQuestionLabel, badge = "Tap − / +", accentColor = accentColor)
+        SectionHeaderPill(label = onboarding.step1SecondaryQuestionLabel, badge = stringResource(R.string.setup_tap), accentColor = accentColor)
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DimensionStepperCard(
                 label = "Age",
-                subtitle = "Years old",
+                subtitle = stringResource(R.string.setup_years_old),
                 valueText = age.toString(),
-                unitText = "yrs",
+                unitText = stringResource(R.string.setup_yrs),
                 accentColor = accentColor,
                 onDecrement = { if (age > 14) onAgeChange(age - 1) },
                 onIncrement = { if (age < 100) onAgeChange(age + 1) }
@@ -787,36 +789,36 @@ private fun Step1BiometricAssessment(
 
             DimensionStepperCard(
                 label = "Height",
-                subtitle = "Stature in centimeters",
+                subtitle = stringResource(R.string.setup_stature_centimeters),
                 valueText = heightCm.toInt().toString(),
-                unitText = "cm",
+                unitText = stringResource(R.string.setup_cm),
                 accentColor = accentColor,
                 onDecrement = { if (heightCm > 100) onHeightChange(heightCm - 1.0) },
                 onIncrement = { if (heightCm < 240) onHeightChange(heightCm + 1.0) }
             )
 
             DimensionStepperCard(
-                label = "Body Weight",
-                subtitle = "Current morning weight",
+                label = stringResource(R.string.setup_body_weight),
+                subtitle = stringResource(R.string.setup_current_morning_weight),
                 valueText = "%.1f".format(Locale.US, weightKg),
-                unitText = "kg",
+                unitText = stringResource(R.string.setup_kg),
                 accentColor = accentColor,
                 onDecrement = { if (weightKg > 30.0) onWeightChange(weightKg - 0.5) },
                 onIncrement = { if (weightKg < 250.0) onWeightChange(weightKg + 0.5) }
             )
         }
 
-        SectionHeaderPill(label = "DAILY ACTIVITY & NEAT BASELINE", badge = "TDEE Multiplier", accentColor = VirtueLuxury.BotanicalSage)
+        SectionHeaderPill(label = stringResource(R.string.setup_daily_activity_neat_baseline), badge = stringResource(R.string.setup_tdee_multiplier), accentColor = VirtueLuxury.BotanicalSage)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(
-                DailyOccupation.DESK to "Desk / Seated",
-                DailyOccupation.LIGHT to "Lightly Active",
-                DailyOccupation.ON_FEET to "On Feet / Walking",
-                DailyOccupation.PHYSICAL to "Physical Labor"
+                DailyOccupation.DESK to stringResource(R.string.setup_desk_seated),
+                DailyOccupation.LIGHT to stringResource(R.string.setup_lightly_active),
+                DailyOccupation.ON_FEET to stringResource(R.string.setup_feet_walking),
+                DailyOccupation.PHYSICAL to stringResource(R.string.setup_physical_labor)
             ).forEach { (level, label) ->
                 val isSelected = occupation == level
                 Surface(
@@ -879,7 +881,7 @@ private fun StepBespokeAssessmentQuestions(
         if (primaryOptions.isNotEmpty()) {
             SectionHeaderPill(
                 label = primaryLabel,
-                badge = primaryBadge ?: "Select 1",
+                badge = primaryBadge ?: stringResource(R.string.setup_select_1),
                 accentColor = accentColor
             )
 
@@ -900,7 +902,7 @@ private fun StepBespokeAssessmentQuestions(
             Spacer(Modifier.height(2.dp))
             SectionHeaderPill(
                 label = secondaryLabel,
-                badge = secondaryBadge ?: "Select 1",
+                badge = secondaryBadge ?: stringResource(R.string.setup_select_1),
                 accentColor = VirtueLuxury.BotanicalSage
             )
 
@@ -978,14 +980,14 @@ private fun Step3BespokeScheduleAndSetup(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "WEEKLY PROTOCOL DOSE",
+                        text = stringResource(R.string.setup_weekly_protocol_dose),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = accentColor,
                         letterSpacing = 0.9.sp
                     )
                     Text(
-                        text = "$days active days · ${7 - days} recovery days",
+                        text = stringResource(R.string.setup_active_days_recovery_days, days, 7 - days),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = VirtueLuxury.AlabasterText
@@ -997,7 +999,7 @@ private fun Step3BespokeScheduleAndSetup(
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                 ) {
                     Text(
-                        text = "$weeklyTotalMinutes min/wk",
+                        text = stringResource(R.string.setup_min_wk, weeklyTotalMinutes),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = VirtueLuxury.AlabasterText,
@@ -1007,7 +1009,7 @@ private fun Step3BespokeScheduleAndSetup(
             }
         }
 
-        SectionHeaderPill(label = onboarding.step3MinutesLabel, badge = "$minutes min/day", accentColor = accentColor)
+        SectionHeaderPill(label = onboarding.step3MinutesLabel, badge = stringResource(R.string.setup_min_day, minutes), accentColor = accentColor)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1022,7 +1024,7 @@ private fun Step3BespokeScheduleAndSetup(
                     border = BorderStroke(1.5.dp, if (isSelected) accentColor else VirtueLuxury.GlassBorder)
                 ) {
                     Text(
-                        text = "$min min",
+                        text = stringResource(R.string.setup_min, min),
                         color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelLarge,
@@ -1032,7 +1034,7 @@ private fun Step3BespokeScheduleAndSetup(
             }
         }
 
-        SectionHeaderPill(label = onboarding.step3DaysLabel, badge = "$days days/wk", accentColor = accentColor)
+        SectionHeaderPill(label = onboarding.step3DaysLabel, badge = stringResource(R.string.setup_days_wk, days), accentColor = accentColor)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1047,7 +1049,7 @@ private fun Step3BespokeScheduleAndSetup(
                     border = BorderStroke(1.5.dp, if (isSelected) accentColor else VirtueLuxury.GlassBorder)
                 ) {
                     Text(
-                        text = "$d days/wk",
+                        text = stringResource(R.string.setup_days_wk, d),
                         color = if (isSelected) VirtueLuxury.OnHearth else VirtueLuxury.AlabasterText,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelLarge,
@@ -1079,7 +1081,7 @@ private fun Step3BespokeScheduleAndSetup(
             }
         }
 
-        SectionHeaderPill(label = "START DATE", badge = "Flexible", accentColor = accentColor)
+        SectionHeaderPill(label = stringResource(R.string.setup_start_date), badge = stringResource(R.string.setup_flexible), accentColor = accentColor)
         Card(
             onClick = onOpenDatePicker,
             modifier = Modifier
@@ -1124,7 +1126,7 @@ private fun Step3BespokeScheduleAndSetup(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (startEpochDay == LocalDate.now().toEpochDay()) "Day 1 begins today" else "Scheduled future launch",
+                            text = if (startEpochDay == LocalDate.now().toEpochDay()) stringResource(R.string.setup_day_1_begins_today) else stringResource(R.string.setup_scheduled_future_launch),
                             style = MaterialTheme.typography.bodySmall,
                             color = VirtueLuxury.BotanicalSage
                         )
@@ -1139,7 +1141,7 @@ private fun Step3BespokeScheduleAndSetup(
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
                 ) {
                     Text(
-                        text = "Change",
+                        text = stringResource(R.string.setup_change),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = VirtueLuxury.AlabasterText,
@@ -1173,7 +1175,7 @@ private fun Step4BespokeDiagnosticReview(
                 border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
             ) {
                 Text(
-                    text = "DIAGNOSTIC BLUEPRINT READY",
+                    text = stringResource(R.string.setup_diagnostic_blueprint_ready),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = accentColor,
@@ -1367,7 +1369,7 @@ private fun Step4BespokeDiagnosticReview(
                     lineHeight = 19.sp
                 )
                 Text(
-                    text = "Launch Date: ${LocalDate.ofEpochDay(startEpochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))}",
+                    text = stringResource(R.string.setup_launch_date, LocalDate.ofEpochDay(startEpochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy"))),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = VirtueLuxury.BotanicalSage
@@ -1389,7 +1391,7 @@ private fun Step4BespokeDiagnosticReview(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "${template.durationDays}-DAY PERIODIZED SYLLABUS",
+                    text = stringResource(R.string.setup_day_periodized_syllabus, template.durationDays),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = accentColor,
@@ -1407,7 +1409,7 @@ private fun Step4BespokeDiagnosticReview(
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
                         ) {
                             Text(
-                                text = "P${phase.number}",
+                                text = stringResource(R.string.setup_p, phase.number),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = VirtueLuxury.AlabasterText,
@@ -1419,7 +1421,7 @@ private fun Step4BespokeDiagnosticReview(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "Days ${phase.startDay}–${phase.endDay} · ${phase.title}",
+                                text = stringResource(R.string.setup_days, phase.startDay, phase.endDay, phase.title),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = VirtueLuxury.AlabasterText
@@ -1452,14 +1454,14 @@ private fun Step4BespokeDiagnosticReview(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isAdjusting) "RECALIBRATED NEXT 7 DAYS" else "WEEK 1 DAILY SCHEDULE PREVIEW",
+                        text = if (isAdjusting) stringResource(R.string.setup_recalibrated_next_7_days) else stringResource(R.string.setup_week_1_daily_schedule_preview),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = VirtueLuxury.BotanicalSage,
                         letterSpacing = 0.9.sp
                     )
                     Text(
-                        text = "${previewActivities.count { it.estimatedMinutes > 0 }} active / ${previewActivities.count { it.estimatedMinutes == 0 }} rest",
+                        text = stringResource(R.string.setup_active_rest, previewActivities.count { it.estimatedMinutes > 0 }, previewActivities.count { it.estimatedMinutes == 0 }),
                         style = MaterialTheme.typography.labelSmall,
                         color = VirtueLuxury.StoneMuted
                     )
@@ -1484,7 +1486,11 @@ private fun Step4BespokeDiagnosticReview(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "Day ${activity.dayIndex} · " + LocalDate.ofEpochDay(activity.epochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d")),
+                                    text = stringResource(
+                            R.string.setup_day,
+                            activity.dayIndex,
+                            LocalDate.ofEpochDay(activity.epochDay).format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                        ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isRest) VirtueLuxury.PewterSubtle else accentColor
@@ -1508,7 +1514,7 @@ private fun Step4BespokeDiagnosticReview(
                                 )
                             ) {
                                 Text(
-                                    text = if (isRest) "Rest" else "${activity.estimatedMinutes}m",
+                                    text = if (isRest) stringResource(R.string.setup_rest) else stringResource(R.string.setup_m, activity.estimatedMinutes),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (isRest) VirtueLuxury.StoneMuted else VirtueLuxury.BotanicalSage,
@@ -1612,7 +1618,7 @@ private fun ScientificInsightCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "CLINICAL & PERFORMANCE RATIONALE",
+                    text = stringResource(R.string.setup_clinical_performance_rationale),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = accentColor,
@@ -1996,7 +2002,7 @@ private fun SelectionCheckCircle(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.setup_selected),
                 tint = VirtueLuxury.OnHearth,
                 modifier = Modifier.size(15.dp)
             )

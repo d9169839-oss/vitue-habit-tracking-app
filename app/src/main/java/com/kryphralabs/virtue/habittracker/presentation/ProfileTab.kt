@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -127,12 +129,13 @@ fun ProfileTab(
     sessionViewModel: AuthStateViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val reminderSentMessage = stringResource(R.string.profile_dialog_reminder_sent)
     val ioScope = rememberCoroutineScope()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
     val user = (sessionState as? SessionState.SignedIn)?.user
-    val displayName = user?.displayName?.takeIf { it.isNotBlank() } ?: "Virtue Member"
-    val email = user?.email?.takeIf { it.isNotBlank() } ?: "Synced with Virtue Cloud"
+    val displayName = user?.displayName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.profile_dialog_virtue_member)
+    val email = user?.email?.takeIf { it.isNotBlank() } ?: stringResource(R.string.profile_dialog_synced_virtue_cloud)
 
     val reminderScheduler = remember(context) { HabitReminderScheduler(context.applicationContext) }
     var remindersEnabled by remember { mutableStateOf(reminderScheduler.isRemindersEnabled()) }
@@ -164,7 +167,7 @@ fun ProfileTab(
             }
         }
         if (granted) {
-            testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
+            testNotificationFeedback = reminderSentMessage
         }
     }
 
@@ -240,7 +243,7 @@ fun ProfileTab(
             textContentColor = VirtueLuxury.StoneMuted,
             title = {
                 Text(
-                    if (hasUnsyncedWhileOffline || showForceDiscardOption) "Unsynced Local Changes" else "Sign out?",
+                    if (hasUnsyncedWhileOffline || showForceDiscardOption) stringResource(R.string.profile_dialog_unsynced_local_changes) else stringResource(R.string.profile_dialog_sign_out),
                     style = MaterialTheme.typography.headlineSmall
                 )
             },
@@ -249,11 +252,11 @@ fun ProfileTab(
                     Text(
                         when {
                             hasUnsyncedWhileOffline ->
-                                "You have $pendingSyncCount unsynced change(s) and are currently offline. Signing out now will permanently discard those changes on this device. Reconnect first to back them up safely."
+                                stringResource(R.string.profile_dialog_have_unsynced_change_s_are, pendingSyncCount)
                             pendingSyncCount > 0 ->
-                                "You have $pendingSyncCount pending change(s). Virtue will sync them to your private cloud before signing out."
+                                stringResource(R.string.profile_dialog_have_pending_change_s_virtue, pendingSyncCount)
                             else ->
-                                "All your rituals and blueprints are backed up in your private vault."
+                                stringResource(R.string.profile_dialog_all_rituals_blueprints_are_backed)
                         }
                     )
 
@@ -265,7 +268,7 @@ fun ProfileTab(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "$errorMsg Reconnect to retry, or choose Discard & Sign Out.",
+                                text = stringResource(R.string.profile_dialog_reconnect_retry_or_choose_discard, errorMsg),
                                 modifier = Modifier.padding(12.dp),
                                 color = VirtueLuxury.OnTerracottaContainer,
                                 style = MaterialTheme.typography.bodySmall
@@ -296,7 +299,7 @@ fun ProfileTab(
                                     )
                                 }
                             ) {
-                                Text("Retry Sync", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.profile_dialog_retry_sync), color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
                             }
                         }
                         Button(
@@ -316,7 +319,7 @@ fun ProfileTab(
                             )
                         ) {
                             Text(
-                                if (authState.isLoading) "Signing out..." else "Discard & Sign Out",
+                                if (authState.isLoading) stringResource(R.string.profile_dialog_signing_out) else stringResource(R.string.profile_dialog_discard_sign_out),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -345,7 +348,7 @@ fun ProfileTab(
                         )
                     ) {
                         Text(
-                            if (authState.isLoading) "Syncing..." else "Sign out",
+                            if (authState.isLoading) stringResource(R.string.profile_dialog_syncing) else stringResource(R.string.profile_dialog_sign_out_2),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -359,7 +362,7 @@ fun ProfileTab(
                         showSignOutDialog = false
                     }
                 ) {
-                    Text("Cancel", color = VirtueLuxury.StoneMuted)
+                    Text(stringResource(R.string.profile_dialog_cancel), color = VirtueLuxury.StoneMuted)
                 }
             }
         )
@@ -367,6 +370,7 @@ fun ProfileTab(
 
     if (showDeleteAccountDialog) {
         val coroutineScope = rememberCoroutineScope()
+        val googleCancelledMessage = stringResource(R.string.profile_dialog_google_cancelled)
         val googleCredentialClient = remember(context) { GoogleCredentialClient(context) }
         val reauthMethod = remember(showDeleteAccountDialog) { authViewModel.requiredDeleteReauthMethod() }
         var confirmPassword by remember(showDeleteAccountDialog) { mutableStateOf("") }
@@ -387,16 +391,16 @@ fun ProfileTab(
             containerColor = VirtueLuxury.SmokedCard,
             titleContentColor = VirtueLuxury.AlabasterText,
             textContentColor = VirtueLuxury.StoneMuted,
-            title = { Text("Delete Account Permanently?", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(stringResource(R.string.profile_dialog_delete_account_permanently), style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "This permanently deletes your account, all rituals, check-in history, and active blueprints from this device and the cloud. This action cannot be undone."
+                        stringResource(R.string.profile_dialog_permanently_deletes_account_all_rituals)
                     )
 
                     if (!isOnline) {
                         Text(
-                            text = "You appear to be offline. An internet connection is required to verify your identity and erase cloud data.",
+                            text = stringResource(R.string.profile_dialog_appear_be_offline_internet_connection),
                             color = VirtueLuxury.HearthGlow,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -405,7 +409,7 @@ fun ProfileTab(
                     when (reauthMethod) {
                         AccountReauthMethod.PASSWORD -> {
                             Text(
-                                text = "For your security, enter your current password to verify before deleting.",
+                                text = stringResource(R.string.profile_dialog_security_enter_current_password_verify),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.AlabasterText
                             )
@@ -416,7 +420,7 @@ fun ProfileTab(
                                     localDialogError = null
                                     if (authState.errorMessage != null) authViewModel.clearMessages()
                                 },
-                                label = { Text("Current password") },
+                                label = { Text(stringResource(R.string.profile_dialog_current_password)) },
                                 singleLine = true,
                                 enabled = !isBusy,
                                 visualTransformation = if (showConfirmPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -424,7 +428,7 @@ fun ProfileTab(
                                     IconButton(onClick = { showConfirmPassword = !showConfirmPassword }) {
                                         Icon(
                                             imageVector = if (showConfirmPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                            contentDescription = if (showConfirmPassword) "Hide password" else "Show password",
+                                            contentDescription = if (showConfirmPassword) stringResource(R.string.profile_dialog_hide_password) else stringResource(R.string.profile_dialog_show_password),
                                             tint = VirtueLuxury.StoneMuted
                                         )
                                     }
@@ -446,14 +450,14 @@ fun ProfileTab(
                         }
                         AccountReauthMethod.GOOGLE -> {
                             Text(
-                                text = "For your security, you will be asked to verify with your Google account before any cloud data is erased.",
+                                text = stringResource(R.string.profile_dialog_security_will_be_asked_verify),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.AlabasterText
                             )
                         }
                         AccountReauthMethod.UNSUPPORTED -> {
                             Text(
-                                text = "Unable to determine your sign-in provider. Please sign out, sign back in, and try again.",
+                                text = stringResource(R.string.profile_dialog_unable_determine_sign_provider_please),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VirtueLuxury.TerracottaError
                             )
@@ -522,7 +526,7 @@ fun ProfileTab(
                                         isVerifyingGoogle = false
                                         isDeletingAccountInProgress = false
                                         localDialogError = error.localizedMessage?.takeIf(String::isNotBlank)
-                                            ?: "Google verification was cancelled. Your account was not deleted."
+                                            ?: googleCancelledMessage
                                     }
                                 }
                             }
@@ -537,10 +541,10 @@ fun ProfileTab(
                 ) {
                     Text(
                         text = when {
-                            isVerifyingGoogle -> "Verifying..."
-                            authState.isLoading -> "Deleting..."
-                            reauthMethod == AccountReauthMethod.GOOGLE -> "Verify & Delete"
-                            else -> "Delete Permanently"
+                            isVerifyingGoogle -> stringResource(R.string.profile_dialog_verifying)
+                            authState.isLoading -> stringResource(R.string.profile_dialog_deleting)
+                            reauthMethod == AccountReauthMethod.GOOGLE -> stringResource(R.string.profile_dialog_verify_delete)
+                            else -> stringResource(R.string.profile_dialog_delete_permanently)
                         },
                         fontWeight = FontWeight.Bold
                     )
@@ -554,7 +558,7 @@ fun ProfileTab(
                     },
                     enabled = !isBusy
                 ) {
-                    Text("Cancel", color = VirtueLuxury.StoneMuted)
+                    Text(stringResource(R.string.profile_dialog_cancel), color = VirtueLuxury.StoneMuted)
                 }
             }
         )
@@ -574,7 +578,7 @@ fun ProfileTab(
             containerColor = VirtueLuxury.SmokedCard,
             titleContentColor = VirtueLuxury.AlabasterText,
             textContentColor = VirtueLuxury.StoneMuted,
-            title = { Text("Daily Motivation & Reminders", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(stringResource(R.string.profile_dialog_daily_motivation_reminders), style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -586,8 +590,8 @@ fun ProfileTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Enable daily ritual reminders", color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
-                            Text("Reminds you about all active habits daily", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.profile_dialog_enable_daily_ritual_reminders), color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.profile_dialog_reminds_about_all_active_habits), style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(
                             checked = remindersEnabled,
@@ -618,8 +622,8 @@ fun ProfileTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Morning & Midday Motivation", color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
-                                Text("9:00 AM daily reflection + 2:00 PM momentum check", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.profile_dialog_morning_midday_motivation), color = VirtueLuxury.AlabasterText, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.profile_dialog_9_00_am_daily_reflection), style = MaterialTheme.typography.bodySmall)
                             }
                             Switch(
                                 checked = dailyMotivationEnabled,
@@ -632,13 +636,14 @@ fun ProfileTab(
                         }
 
                         Text(
-                            text = "PRIMARY CHECK-IN WINDOW",
+                            text = stringResource(R.string.profile_dialog_primary_check_window),
                             style = MaterialTheme.typography.labelSmall,
                             color = VirtueLuxury.Hearth,
                             letterSpacing = 1.2.sp
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(8 to "8 AM", 14 to "2 PM", 20 to "8 PM", 22 to "10 PM").forEach { (hour, label) ->
+                            listOf(8, 14, 20, 22).forEach { hour ->
+                                val label = reminderTimes(hour, 0, withMotivation = false)
                                 FilterChip(
                                     selected = reminderHour == hour && reminderMinute == 0,
                                     onClick = {
@@ -687,14 +692,8 @@ fun ProfileTab(
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.42f))
                         ) {
-                            val minStr = reminderMinute.toString().padStart(2, '0')
-                            val timeLabel = when (reminderHour) {
-                                0 -> "12:$minStr AM"
-                                in 1..11 -> "$reminderHour:$minStr AM"
-                                12 -> "12:$minStr PM"
-                                else -> "${reminderHour - 12}:$minStr PM"
-                            }
-                            Text("Custom Time (Current: $timeLabel)", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.SemiBold)
+                            val timeLabel = reminderTimes(reminderHour, reminderMinute, withMotivation = false)
+                            Text(stringResource(R.string.profile_dialog_custom_time_current, timeLabel), color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.SemiBold)
                         }
 
                         Button(
@@ -708,7 +707,7 @@ fun ProfileTab(
                                     ioScope.launch(Dispatchers.IO) {
                                         reminderScheduler.triggerImmediateReminderNow()
                                     }
-                                    testNotificationFeedback = "✓ Motivation & habit reminders sent to your notification bar!"
+                                    testNotificationFeedback = reminderSentMessage
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -719,7 +718,7 @@ fun ProfileTab(
                             ),
                             border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.5f))
                         ) {
-                            Text("Send Test Motivation & Reminder Now", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(stringResource(R.string.profile_dialog_send_test_motivation_reminder_now), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
 
                         testNotificationFeedback?.let { feedback ->
@@ -739,13 +738,13 @@ fun ProfileTab(
                             runCatching { context.startActivity(intent) }
                         }
                     ) {
-                        Text("Open Android Notification Settings", color = VirtueLuxury.HearthGlow)
+                        Text(stringResource(R.string.profile_dialog_open_android_notification_settings), color = VirtueLuxury.HearthGlow)
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showReminderSettingsDialog = false }) {
-                    Text("Done", color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.profile_dialog_done), color = VirtueLuxury.HearthGlow, fontWeight = FontWeight.Bold)
                 }
             }
         )

@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation.auth
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -178,7 +180,7 @@ private val GoogleDarkSurface = Color(0xFF131916)
 private val GoogleDarkBorder = Color(0xFF8E918F)
 private val GoogleDarkInk = Color(0xFFE3E3E3)
 
-private const val OFFLINE_ERROR_MESSAGE = "You're offline. Connect to the internet and try again."
+
 
 internal enum class AuthFormMode { SIGN_IN, SIGN_UP }
 
@@ -200,18 +202,16 @@ fun AuthGatewayScreen(
     pendingDraft: OnboardingSanctuaryDraft? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    VirtueHabitTheme(darkTheme = true) {
-        val isOnline = rememberInternetConnectivity()
-        AuthGatewayContent(
-            state = state,
-            isOnline = isOnline,
-            pendingDraft = pendingDraft,
-            onContinueWithEmail = onContinueWithEmail,
-            onGoogle = onGoogle,
-            onError = vm::showError,
-            credentialProvider = credentialProvider
-        )
-    }
+    val isOnline = rememberInternetConnectivity()
+    AuthGatewayContent(
+        state = state,
+        isOnline = isOnline,
+        pendingDraft = pendingDraft,
+        onContinueWithEmail = onContinueWithEmail,
+        onGoogle = onGoogle,
+        onError = vm::showError,
+        credentialProvider = credentialProvider
+    )
 }
 
 @Composable
@@ -224,6 +224,8 @@ internal fun AuthGatewayContent(
     onError: (String) -> Unit,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
+    val offlineMessage = stringResource(R.string.auth_error_offline)
+    val googleFailedMessage = stringResource(R.string.auth_error_google)
     val context = LocalContext.current
     val provider = credentialProvider ?: remember(context) { GoogleCredentialClient(context) }
     val scope = rememberCoroutineScope()
@@ -294,7 +296,7 @@ internal fun AuthGatewayContent(
                 verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 3.dp else 4.dp)
             ) {
                 Text(
-                    text = "VIRTUE",
+                    text = stringResource(R.string.auth_virtue),
                     color = AuthText,
                     fontFamily = VirtueLuxury.EditorialSerif,
                     fontSize = if (isCompactHeight) 24.sp else 27.sp,
@@ -302,7 +304,7 @@ internal fun AuthGatewayContent(
                     letterSpacing = 7.sp
                 )
                 Text(
-                    text = "HEAL · GROW · BECOME",
+                    text = stringResource(R.string.auth_heal_grow_become),
                     color = AuthGoldBright,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -310,9 +312,9 @@ internal fun AuthGatewayContent(
                 )
                 Text(
                     text = if (pendingDraft?.completedPreAuthSetup == true) {
-                        "Your calm space is ready. Sign in to save it."
+                        stringResource(R.string.auth_calm_space_ready_sign_save)
                     } else {
-                        "Calm daily rituals, built to last."
+                        stringResource(R.string.auth_calm_daily_rituals_built_last)
                     },
                     color = AuthText.copy(alpha = 0.86f),
                     fontSize = 14.sp,
@@ -321,16 +323,16 @@ internal fun AuthGatewayContent(
                 )
                 if (pendingDraft?.completedPreAuthSetup == true) {
                     val habitCount = pendingDraft.starterHabits.size
-                    val focusLabel = pendingDraft.primaryFocus?.title
+                    val focusLabel = pendingDraft.primaryFocus?.title?.let { stringResource(it) }
                     val summaryLabel = when {
                         habitCount > 0 && focusLabel != null ->
-                            "$habitCount gentle ritual${if (habitCount == 1) "" else "s"} · $focusLabel plan ready"
+                            pluralStringResource(R.plurals.auth_rituals_and_plan_ready, habitCount, habitCount, focusLabel)
                         habitCount > 0 ->
-                            "$habitCount gentle starter ritual${if (habitCount == 1) "" else "s"} ready"
+                            pluralStringResource(R.plurals.auth_rituals_ready, habitCount, habitCount)
                         focusLabel != null ->
-                            "$focusLabel plan matched & waiting"
+                            stringResource(R.string.auth_plan_matched_waiting, focusLabel)
                         else ->
-                            "Personal sanctuary ready to save"
+                            stringResource(R.string.auth_personal_sanctuary_ready_save)
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Surface(
@@ -382,7 +384,7 @@ internal fun AuthGatewayContent(
                     enabled = !isBusy,
                     onClick = {
                         if (!hasValidatedInternet(context)) {
-                            onError(OFFLINE_ERROR_MESSAGE)
+                            onError(offlineMessage)
                             return@GooglePrimaryButton
                         }
                         scope.launch {
@@ -395,7 +397,7 @@ internal fun AuthGatewayContent(
                             } catch (error: Exception) {
                                 onError(
                                     error.localizedMessage?.takeIf(String::isNotBlank)
-                                        ?: "Google sign-in failed. Please try again."
+                                        ?: googleFailedMessage
                                 )
                             } finally {
                                 isFetchingGoogleToken = false
@@ -441,26 +443,24 @@ fun LoginScreen(
     onBack: (() -> Unit)? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    VirtueHabitTheme(darkTheme = true) {
-        val isOnline = rememberInternetConnectivity()
-        EmailAuthTabContent(
-            initialMode = AuthFormMode.SIGN_IN,
-            state = state,
-            isOnline = isOnline,
-            onNameChanged = vm::onNameChanged,
-            onEmailChanged = vm::onEmailChanged,
-            onPasswordChanged = vm::onPasswordChanged,
-            onConfirmPasswordChanged = vm::onConfirmPasswordChanged,
-            onSignIn = vm::signIn,
-            onRegister = vm::register,
-            onClearMessages = vm::clearMessages,
-            onForgot = onForgot,
-            onGoogle = onGoogle,
-            onError = vm::showError,
-            onBack = onBack,
-            credentialProvider = credentialProvider
-        )
-    }
+    val isOnline = rememberInternetConnectivity()
+    EmailAuthTabContent(
+        initialMode = AuthFormMode.SIGN_IN,
+        state = state,
+        isOnline = isOnline,
+        onNameChanged = vm::onNameChanged,
+        onEmailChanged = vm::onEmailChanged,
+        onPasswordChanged = vm::onPasswordChanged,
+        onConfirmPasswordChanged = vm::onConfirmPasswordChanged,
+        onSignIn = vm::signIn,
+        onRegister = vm::register,
+        onClearMessages = vm::clearMessages,
+        onForgot = onForgot,
+        onGoogle = onGoogle,
+        onError = vm::showError,
+        onBack = onBack,
+        credentialProvider = credentialProvider
+    )
 }
 
 /**
@@ -477,26 +477,24 @@ fun RegisterScreen(
     onForgot: (() -> Unit)? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
-    VirtueHabitTheme(darkTheme = true) {
-        val isOnline = rememberInternetConnectivity()
-        EmailAuthTabContent(
-            initialMode = AuthFormMode.SIGN_UP,
-            state = state,
-            isOnline = isOnline,
-            onNameChanged = vm::onNameChanged,
-            onEmailChanged = vm::onEmailChanged,
-            onPasswordChanged = vm::onPasswordChanged,
-            onConfirmPasswordChanged = vm::onConfirmPasswordChanged,
-            onSignIn = vm::signIn,
-            onRegister = vm::register,
-            onClearMessages = vm::clearMessages,
-            onForgot = onForgot,
-            onGoogle = onGoogle,
-            onError = vm::showError,
-            onBack = onBack,
-            credentialProvider = credentialProvider
-        )
-    }
+    val isOnline = rememberInternetConnectivity()
+    EmailAuthTabContent(
+        initialMode = AuthFormMode.SIGN_UP,
+        state = state,
+        isOnline = isOnline,
+        onNameChanged = vm::onNameChanged,
+        onEmailChanged = vm::onEmailChanged,
+        onPasswordChanged = vm::onPasswordChanged,
+        onConfirmPasswordChanged = vm::onConfirmPasswordChanged,
+        onSignIn = vm::signIn,
+        onRegister = vm::register,
+        onClearMessages = vm::clearMessages,
+        onForgot = onForgot,
+        onGoogle = onGoogle,
+        onError = vm::showError,
+        onBack = onBack,
+        credentialProvider = credentialProvider
+    )
 }
 
 @Composable
@@ -517,6 +515,8 @@ internal fun EmailAuthTabContent(
     onBack: (() -> Unit)? = null,
     credentialProvider: GoogleCredentialProvider? = null
 ) {
+    val offlineMessage = stringResource(R.string.auth_error_offline)
+    val googleFailedMessage = stringResource(R.string.auth_error_google)
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -534,7 +534,7 @@ internal fun EmailAuthTabContent(
         focusManager.clearFocus()
         keyboardController?.hide()
         if (!hasValidatedInternet(context)) {
-            onError(OFFLINE_ERROR_MESSAGE)
+            onError(offlineMessage)
         } else {
             autofillManager?.commit()
             if (isSignUp) onRegister() else onSignIn()
@@ -545,7 +545,7 @@ internal fun EmailAuthTabContent(
         focusManager.clearFocus()
         keyboardController?.hide()
         if (!hasValidatedInternet(context)) {
-            onError(OFFLINE_ERROR_MESSAGE)
+            onError(offlineMessage)
         } else {
             scope.launch {
                 isFetchingGoogleToken = true
@@ -556,7 +556,7 @@ internal fun EmailAuthTabContent(
                 } catch (error: Exception) {
                     onError(
                         error.localizedMessage?.takeIf(String::isNotBlank)
-                            ?: "Google sign-in failed. Please try again."
+                            ?: googleFailedMessage
                     )
                 } finally {
                     isFetchingGoogleToken = false
@@ -567,11 +567,11 @@ internal fun EmailAuthTabContent(
 
     CleanEmailAuthScaffold(
         activeMode = activeMode,
-        headline = if (isSignUp) "Begin your practice" else "Welcome back",
+        headline = if (isSignUp) stringResource(R.string.auth_begin_practice) else stringResource(R.string.auth_welcome_back),
         subtitle = if (isSignUp) {
-            "Create your private Virtue account."
+            stringResource(R.string.auth_create_private_virtue_account)
         } else {
-            "Continue your daily sanctuary."
+            stringResource(R.string.auth_continue_daily_sanctuary)
         },
         state = state,
         isOnline = isOnline,
@@ -607,7 +607,7 @@ internal fun EmailAuthTabContent(
                 AuthField(
                     value = state.name,
                     onValueChange = onNameChanged,
-                    label = "Full name",
+                    label = stringResource(R.string.auth_full_name),
                     leadingIcon = Icons.Outlined.Person,
                     keyboardType = KeyboardType.Text,
                     capitalization = KeyboardCapitalization.Words,
@@ -622,7 +622,7 @@ internal fun EmailAuthTabContent(
             AuthField(
                 value = state.email,
                 onValueChange = onEmailChanged,
-                label = "Email address",
+                label = stringResource(R.string.auth_email_address),
                 leadingIcon = Icons.Outlined.Email,
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next,
@@ -668,7 +668,7 @@ internal fun EmailAuthTabContent(
                     AuthField(
                         value = state.confirmPassword,
                         onValueChange = onConfirmPasswordChanged,
-                        label = "Confirm password",
+                        label = stringResource(R.string.auth_confirm_password),
                         leadingIcon = Icons.Outlined.Lock,
                         keyboardType = KeyboardType.Password,
                         secret = true,
@@ -700,7 +700,7 @@ internal fun EmailAuthTabContent(
                         modifier = Modifier.heightIn(min = if (isCompact) 40.dp else 44.dp)
                     ) {
                         Text(
-                            text = "Forgot password?",
+                            text = stringResource(R.string.auth_forgot_password),
                             color = AuthGoldBright,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -714,8 +714,8 @@ internal fun EmailAuthTabContent(
 
         // Primary Hearth-Gold CTA with tactile press-scale & haptics
         HearthGradientPrimaryButton(
-            label = if (isSignUp) "Create account" else "Sign in",
-            loadingLabel = if (isSignUp) "Creating account…" else "Signing in…",
+            label = if (isSignUp) stringResource(R.string.auth_create_account) else stringResource(R.string.auth_sign),
+            loadingLabel = if (isSignUp) stringResource(R.string.auth_creating_account) else stringResource(R.string.auth_signing),
             loading = state.isLoading,
             enabled = !isBusy,
             height = ctaHeight,
@@ -740,71 +740,70 @@ internal fun EmailAuthTabContent(
 
 @Composable
 fun ForgotPasswordScreen(state: AuthUiState, vm: AuthViewModel, onBack: () -> Unit) {
-    VirtueHabitTheme(darkTheme = true) {
-        val context = LocalContext.current
-        val focusManager = LocalFocusManager.current
-        val keyboardController = LocalSoftwareKeyboardController.current
-        val isOnline = rememberInternetConnectivity()
-        val submitReset: () -> Unit = {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-            if (!hasValidatedInternet(context)) {
-                vm.showError(OFFLINE_ERROR_MESSAGE)
-            } else {
-                vm.sendPasswordReset()
-            }
+    val offlineMessage = stringResource(R.string.auth_error_offline)
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isOnline = rememberInternetConnectivity()
+    val submitReset: () -> Unit = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        if (!hasValidatedInternet(context)) {
+            vm.showError(offlineMessage)
+        } else {
+            vm.sendPasswordReset()
         }
+    }
 
-        CleanEmailAuthScaffold(
-            activeMode = null,
-            headline = "Reset your password",
-            subtitle = "Enter your email and we will send recovery instructions.",
-            state = state,
-            isOnline = isOnline,
-            isBusy = state.isLoading,
-            onModeSwitch = {},
-            onBack = onBack
-        ) { isCompact ->
-            AuthField(
-                value = state.email,
-                onValueChange = vm::onEmailChanged,
-                label = "Email address",
-                leadingIcon = Icons.Outlined.Email,
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Done,
-                onDone = submitReset,
-                autofillContentType = ContentType.EmailAddress + ContentType.Username,
-                enabled = !state.isLoading,
-                compact = isCompact
+    CleanEmailAuthScaffold(
+        activeMode = null,
+        headline = stringResource(R.string.auth_reset_password),
+        subtitle = stringResource(R.string.auth_enter_email_we_will_send),
+        state = state,
+        isOnline = isOnline,
+        isBusy = state.isLoading,
+        onModeSwitch = {},
+        onBack = onBack
+    ) { isCompact ->
+        AuthField(
+            value = state.email,
+            onValueChange = vm::onEmailChanged,
+            label = stringResource(R.string.auth_email_address),
+            leadingIcon = Icons.Outlined.Email,
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Done,
+            onDone = submitReset,
+            autofillContentType = ContentType.EmailAddress + ContentType.Username,
+            enabled = !state.isLoading,
+            compact = isCompact
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        HearthGradientPrimaryButton(
+            label = stringResource(R.string.auth_send_reset_email),
+            loadingLabel = stringResource(R.string.auth_sending_reset_link),
+            loading = state.isLoading,
+            enabled = !state.isLoading,
+            height = 52.dp,
+            onClick = submitReset
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        TextButton(
+            onClick = onBack,
+            enabled = !state.isLoading,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .heightIn(min = 48.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.auth_back_sign),
+                color = AuthGoldBright,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium
             )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            HearthGradientPrimaryButton(
-                label = "Send reset email",
-                loadingLabel = "Sending reset link…",
-                loading = state.isLoading,
-                enabled = !state.isLoading,
-                height = 52.dp,
-                onClick = submitReset
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            TextButton(
-                onClick = onBack,
-                enabled = !state.isLoading,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(
-                    text = "Back to sign in",
-                    color = AuthGoldBright,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
         }
     }
 }
@@ -913,7 +912,7 @@ private fun CleanEmailAuthScaffold(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back",
+                                        contentDescription = stringResource(R.string.auth_back),
                                         tint = AuthText,
                                         modifier = Modifier.size(17.dp)
                                     )
@@ -924,12 +923,12 @@ private fun CleanEmailAuthScaffold(
 
                     Image(
                         painter = painterResource(R.drawable.ic_virtue_logo),
-                        contentDescription = "Virtue logo",
+                        contentDescription = stringResource(R.string.auth_virtue_logo),
                         modifier = Modifier.size(34.dp)
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
-                            text = "VIRTUE",
+                            text = stringResource(R.string.auth_virtue),
                             color = AuthText,
                             fontFamily = VirtueLuxury.EditorialSerif,
                             fontSize = 18.sp,
@@ -937,7 +936,7 @@ private fun CleanEmailAuthScaffold(
                             letterSpacing = 3.6.sp
                         )
                         Text(
-                            text = "HEAL · GROW · BECOME",
+                            text = stringResource(R.string.auth_heal_grow_become),
                             color = AuthGoldBright,
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -979,7 +978,7 @@ private fun CleanEmailAuthScaffold(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = "Back",
+                                        contentDescription = stringResource(R.string.auth_back),
                                         tint = AuthText,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -1007,12 +1006,12 @@ private fun CleanEmailAuthScaffold(
                     ) {
                         Image(
                             painter = painterResource(R.drawable.ic_virtue_logo),
-                            contentDescription = "Virtue logo",
+                            contentDescription = stringResource(R.string.auth_virtue_logo),
                             modifier = Modifier.size(44.dp)
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
-                                text = "VIRTUE",
+                                text = stringResource(R.string.auth_virtue),
                                 color = AuthText,
                                 fontFamily = VirtueLuxury.EditorialSerif,
                                 fontSize = 22.sp,
@@ -1020,7 +1019,7 @@ private fun CleanEmailAuthScaffold(
                                 letterSpacing = 3.8.sp
                             )
                             Text(
-                                text = "HEAL · GROW · BECOME",
+                                text = stringResource(R.string.auth_heal_grow_become),
                                 color = AuthGoldBright,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1160,14 +1159,14 @@ private fun AuthModeSegmentedControl(
 
         Row(modifier = Modifier.fillMaxSize()) {
             AuthSegmentTabLabel(
-                label = "Sign In",
+                label = stringResource(R.string.auth_sign_2),
                 selected = activeMode == AuthFormMode.SIGN_IN,
                 enabled = enabled,
                 onClick = { onSelect(AuthFormMode.SIGN_IN) },
                 modifier = Modifier.weight(1f)
             )
             AuthSegmentTabLabel(
-                label = "Sign Up",
+                label = stringResource(R.string.auth_sign_up),
                 selected = activeMode == AuthFormMode.SIGN_UP,
                 enabled = enabled,
                 onClick = { onSelect(AuthFormMode.SIGN_UP) },
@@ -1239,17 +1238,17 @@ private fun PasswordReadinessStrip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         PasswordRuleChip(
-            label = "8+ chars",
+            label = stringResource(R.string.auth_8_chars),
             passed = hasMinLength,
             violated = false
         )
         PasswordRuleChip(
-            label = "1 number",
+            label = stringResource(R.string.auth_1_number),
             passed = hasDigit,
             violated = false
         )
         PasswordRuleChip(
-            label = "No spaces",
+            label = stringResource(R.string.auth_no_spaces),
             passed = noSpacesPassed,
             violated = hasStarted && hasWhitespace
         )
@@ -1334,7 +1333,7 @@ private fun AuthLegalFooter(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Privacy Policy",
+                text = stringResource(R.string.auth_privacy_policy),
                 color = AuthFooterText,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium
@@ -1356,7 +1355,7 @@ private fun AuthLegalFooter(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Terms & Health Policy",
+                text = stringResource(R.string.auth_terms_health_policy),
                 color = AuthFooterText,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium
@@ -1389,12 +1388,12 @@ private fun AuthStatusBanners(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.WifiOff,
-                    contentDescription = "Offline",
+                    contentDescription = stringResource(R.string.auth_offline),
                     tint = AuthGoldBright,
                     modifier = Modifier.size(17.dp)
                 )
                 Text(
-                    text = OFFLINE_ERROR_MESSAGE,
+                    text = stringResource(R.string.auth_error_offline),
                     color = AuthText,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium
@@ -1418,7 +1417,7 @@ private fun AuthStatusBanners(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.ErrorOutline,
-                        contentDescription = "Error",
+                        contentDescription = stringResource(R.string.auth_error),
                         tint = TerracottaSoftText,
                         modifier = Modifier.size(17.dp)
                     )
@@ -1448,7 +1447,7 @@ private fun AuthStatusBanners(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "Success",
+                        contentDescription = stringResource(R.string.auth_success),
                         tint = VirtueLuxury.BotanicalSage,
                         modifier = Modifier.size(17.dp)
                     )
@@ -1505,7 +1504,7 @@ private fun GooglePrimaryButton(
                         strokeWidth = 2.2.dp
                     )
                     Text(
-                        text = "Continuing with Google…",
+                        text = stringResource(R.string.auth_continuing_google),
                         color = GoogleLightInk,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -1524,7 +1523,7 @@ private fun GooglePrimaryButton(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Continue with Google",
+                        text = stringResource(R.string.auth_continue_google),
                         color = GoogleLightInk,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.5.sp,
@@ -1572,7 +1571,7 @@ private fun OutlinedEmailButton(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                text = "Continue with email",
+                text = stringResource(R.string.auth_continue_email),
                 color = AuthText,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.5.sp,
@@ -1703,7 +1702,7 @@ private fun GoogleDarkOutlinedButton(
                         strokeWidth = 2.2.dp
                     )
                     Text(
-                        text = "Continuing with Google…",
+                        text = stringResource(R.string.auth_continuing_google),
                         color = inkColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.5.sp
@@ -1722,7 +1721,7 @@ private fun GoogleDarkOutlinedButton(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Continue with Google",
+                        text = stringResource(R.string.auth_continue_google),
                         color = inkColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -1812,7 +1811,7 @@ private fun AuthField(
                     if (isMatched) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Passwords match",
+                            contentDescription = stringResource(R.string.auth_passwords_match),
                             tint = VirtueLuxury.BotanicalSage,
                             modifier = Modifier.size(17.dp)
                         )
@@ -1820,7 +1819,7 @@ private fun AuthField(
                     IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = enabled) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                            contentDescription = if (passwordVisible) stringResource(R.string.auth_hide_password) else stringResource(R.string.auth_show_password),
                             tint = AuthFooterText,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1854,7 +1853,7 @@ private fun AuthDivider() {
     ) {
         Spacer(Modifier.weight(1f).height(1.dp).background(InputHairlineBorder))
         Text(
-            text = "OR",
+            text = stringResource(R.string.auth_or),
             color = AuthFooterText.copy(alpha = 0.85f),
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,

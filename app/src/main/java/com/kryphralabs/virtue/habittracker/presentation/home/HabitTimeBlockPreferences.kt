@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation.home
 
+import androidx.annotation.StringRes
+import com.kryphralabs.virtue.habittracker.R
 import android.content.Context
 import androidx.core.content.edit
 import java.time.LocalTime
@@ -14,13 +16,13 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 enum class HabitTimeBlock(
     val storageKey: String,
-    val label: String,
-    val cadenceSubtitle: String
+    @param:StringRes val label: Int,
+    @param:StringRes val cadenceSubtitle: Int
 ) {
-    MORNING("MORNING", "Morning", "Until 12 PM"),
-    MIDDAY("MIDDAY", "Midday", "12–5 PM"),
-    EVENING("EVENING", "Evening", "After 5 PM"),
-    ANYTIME("ANYTIME", "Anytime", "Flexible Rhythm");
+    MORNING("MORNING", R.string.time_block_morning, R.string.time_block_until_12_pm),
+    MIDDAY("MIDDAY", R.string.time_block_midday, R.string.time_block_12_5_pm),
+    EVENING("EVENING", R.string.time_block_evening, R.string.time_block_after_5_pm),
+    ANYTIME("ANYTIME", R.string.time_block_anytime, R.string.time_block_flexible_rhythm);
 
     companion object {
         fun fromKey(key: String?): HabitTimeBlock? =

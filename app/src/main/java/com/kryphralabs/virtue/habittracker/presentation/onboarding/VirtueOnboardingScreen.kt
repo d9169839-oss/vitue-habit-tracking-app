@@ -1,5 +1,9 @@
 package com.kryphralabs.virtue.habittracker.presentation.onboarding
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
+import com.kryphralabs.virtue.habittracker.R
+import androidx.compose.ui.res.pluralStringResource
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -249,10 +253,11 @@ fun VirtueOnboardingScreen(
         currentStep--
     }
 
+    val resources = LocalResources.current
     val starterCatalog = OnboardingRecommendations.universalStarterHabits
     // Never auto-commit habits if the user closes/skips; only pre-select on step 1 if they explicitly save.
     val selectedStarters = remember {
-        mutableStateListOf<String>().apply {
+        mutableStateListOf<Int>().apply {
             if (existingHabitCount == 0) {
                 add(starterCatalog[0].title)
                 add(starterCatalog[1].title)
@@ -264,7 +269,7 @@ fun VirtueOnboardingScreen(
         selectedStarters.forEach { selectedTitle ->
             val template = starterCatalog.firstOrNull { it.title == selectedTitle }
             if (template != null) {
-                onCreateStarterHabit(template.title, template.description)
+                onCreateStarterHabit(resources.getString(template.title), resources.getString(template.description))
             }
         }
         onFinishOnboarding(openPrograms)
@@ -331,7 +336,7 @@ fun VirtueOnboardingScreen(
                     onClick = { onFinishOnboarding(false) }
                 ) {
                     Text(
-                        text = "Close",
+                        text = stringResource(R.string.guide_close),
                         color = VirtueLuxury.StoneMuted,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium
@@ -378,7 +383,6 @@ fun VirtueOnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 color = VirtueLuxury.SmokedSurface,
                 border = BorderStroke(1.dp, VirtueLuxury.GlassBorder),
-                tonalElevation = if (isDark) 8.dp else 0.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -400,7 +404,7 @@ fun VirtueOnboardingScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Previous step",
+                                    contentDescription = stringResource(R.string.guide_previous_step),
                                     tint = VirtueLuxury.AlabasterText
                                 )
                             }
@@ -425,9 +429,9 @@ fun VirtueOnboardingScreen(
                         ) {
                             Text(
                                 text = when {
-                                    currentStep == 0 -> "Browse Quick Starter Habits"
-                                    selectedStarters.isNotEmpty() -> "Add ${selectedStarters.size} Habit${if (selectedStarters.size == 1) "" else "s"} & Return"
-                                    else -> "Return to Home"
+                                    currentStep == 0 -> stringResource(R.string.guide_browse_quick_starter_habits)
+                                    selectedStarters.isNotEmpty() -> pluralStringResource(R.plurals.guide_add_habits, selectedStarters.size, selectedStarters.size)
+                                    else -> stringResource(R.string.guide_return_home)
                                 },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
@@ -448,7 +452,7 @@ fun VirtueOnboardingScreen(
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
                             Text(
-                                text = "Or explore the 12 Guided Wellness Plans →",
+                                text = stringResource(R.string.guide_or_explore_12_guided_wellness),
                                 color = VirtueLuxury.HearthGlow,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
@@ -467,15 +471,15 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
         .takeIf { it.isNotBlank() && !it.equals("Virtue", ignoreCase = true) }
 
     OnboardingEyebrowBadge(
-        text = "HOW VIRTUE WORKS",
+        text = stringResource(R.string.guide_how_virtue_works),
         accentColor = VirtueLuxury.Hearth
     )
 
     Text(
         text = if (firstName != null) {
-            "Welcome, $firstName.\nA calmer way to stay consistent."
+            stringResource(R.string.guide_welcome_calmer_way_stay_consistent, firstName)
         } else {
-            "A calmer way to stay consistent."
+            stringResource(R.string.guide_calmer_way_stay_consistent)
         },
         style = MaterialTheme.typography.headlineMedium,
         color = VirtueLuxury.AlabasterText,
@@ -483,7 +487,7 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
     )
 
     Text(
-        text = "Virtue brings together gentle daily check-ins, guilt-free rest days, and 12 step-by-step wellness plans so building habits feels light and sustainable.",
+        text = stringResource(R.string.guide_virtue_brings_together_gentle_daily),
         style = MaterialTheme.typography.bodyMedium,
         color = VirtueLuxury.StoneMuted,
         lineHeight = 22.sp
@@ -506,7 +510,7 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "THREE SIMPLE WAYS TO USE VIRTUE",
+                text = stringResource(R.string.guide_three_simple_ways_use_virtue),
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = VirtueLuxury.Hearth,
@@ -516,29 +520,29 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
             OnboardingFeatureRow(
                 icon = Icons.Filled.CheckCircle,
                 tint = VirtueLuxury.BotanicalSage,
-                title = "Swipe right to honor · Swipe left to rest",
-                subtitle = "Check off a ritual in one tap, or take a planned Gentle Rest day — rest days pause your streak without resetting it."
+                title = stringResource(R.string.guide_swipe_right_honor_swipe_left),
+                subtitle = stringResource(R.string.guide_check_off_ritual_one_tap)
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.FitnessCenter,
                 tint = VirtueLuxury.Hearth,
-                title = "12 Guided Wellness Plans",
-                subtitle = "Follow 30–90 day plans for Deep Sleep, Calm Overthinking, Phone Focus, Strength, Skincare, and Daily Self-Care."
+                title = stringResource(R.string.guide_12_guided_wellness_plans),
+                subtitle = stringResource(R.string.guide_follow_30_90_day_plans)
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.Insights,
                 tint = VirtueLuxury.HearthGlow,
-                title = "Kind Progress & Private Sync",
-                subtitle = "Watch your weekly rhythm grow on History, restore archived habits anytime, and keep everything synced across devices."
+                title = stringResource(R.string.guide_kind_progress_private_sync),
+                subtitle = stringResource(R.string.guide_watch_weekly_rhythm_grow_history)
             )
 
             OnboardingFeatureRow(
                 icon = Icons.Filled.Favorite,
                 tint = VirtueLuxury.BotanicalSage,
-                title = "No Guilt, Ever",
-                subtitle = "Progress is never all-or-nothing. On tired days, keeping one tiny promise is a win."
+                title = stringResource(R.string.guide_no_guilt_ever),
+                subtitle = stringResource(R.string.guide_progress_never_all_or_nothing)
             )
         }
     }
@@ -547,23 +551,23 @@ private fun QuickGuideOverviewStep(userDisplayName: String) {
 @Composable
 private fun QuickStarterRitualsStep(
     templates: List<StarterHabitTemplate>,
-    selectedTitles: List<String>,
-    onToggleStarter: (String) -> Unit
+    selectedTitles: List<Int>,
+    onToggleStarter: (Int) -> Unit
 ) {
     OnboardingEyebrowBadge(
-        text = "QUICK STARTER HABITS",
+        text = stringResource(R.string.guide_quick_starter_habits),
         accentColor = VirtueLuxury.BotanicalSage
     )
 
     Text(
-        text = "Add a tiny habit in one tap.",
+        text = stringResource(R.string.guide_add_tiny_habit_one_tap),
         style = MaterialTheme.typography.headlineMedium,
         color = VirtueLuxury.AlabasterText,
         lineHeight = 34.sp
     )
 
     Text(
-        text = "Tap any 1-to-10 minute ritual below to add it to your Home screen, or close anytime to keep your list as-is.",
+        text = stringResource(R.string.guide_tap_any_1_10_minute),
         style = MaterialTheme.typography.bodyMedium,
         color = VirtueLuxury.StoneMuted,
         lineHeight = 21.sp
@@ -590,14 +594,14 @@ private fun QuickStarterRitualsStep(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "LOW-FRICTION RITUALS",
+                    text = stringResource(R.string.guide_low_friction_rituals),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = VirtueLuxury.Hearth,
                     letterSpacing = 1.4.sp
                 )
                 Text(
-                    text = "${selectedTitles.size} selected",
+                    text = stringResource(R.string.guide_selected, selectedTitles.size),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = VirtueLuxury.BotanicalSage
@@ -637,13 +641,13 @@ private fun QuickStarterRitualsStep(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = template.title,
+                                text = stringResource(template.title),
                                 color = VirtueLuxury.AlabasterText,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp
                             )
                             Text(
-                                text = template.description,
+                                text = stringResource(template.description),
                                 color = VirtueLuxury.StoneMuted,
                                 fontSize = 11.5.sp,
                                 lineHeight = 16.sp
@@ -655,7 +659,7 @@ private fun QuickStarterRitualsStep(
                             border = BorderStroke(1.dp, VirtueLuxury.Hearth.copy(alpha = 0.25f))
                         ) {
                             Text(
-                                text = template.durationLabel,
+                                text = stringResource(template.durationLabel),
                                 color = VirtueLuxury.HearthGlow,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,

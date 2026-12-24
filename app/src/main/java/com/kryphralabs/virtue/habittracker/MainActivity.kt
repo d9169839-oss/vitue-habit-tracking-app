@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         handleIncomingLaunchIntent(intent)
+        // Covers a theme chosen before this was stored with the system.
+        ThemePreferences.applyToSystem(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(
                 AndroidColor.TRANSPARENT,

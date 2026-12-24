@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation.programs
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -270,7 +272,7 @@ fun ProgramsTab(
             }
             ProgramRoute.ACTIVE -> {
                 if (state.isInitialLoading || state.isStarting) {
-                    SectionLoading(Modifier.fillMaxSize(), "Loading your program…")
+                    SectionLoading(Modifier.fillMaxSize(), stringResource(R.string.programs_loading_program))
                 } else {
                     val targetEnrollmentId = pendingOpenId ?: selectedEnrollmentId
                     val progress = selectedProgress
@@ -282,7 +284,7 @@ fun ProgramsTab(
                     if (progress != null) {
                         val template = vm.catalog.firstOrNull { it.id == progress.enrollment.templateId }
                         if (template == null) {
-                            Text("This program is no longer available.", Modifier.padding(20.dp))
+                            Text(stringResource(R.string.programs_program_no_longer_available), Modifier.padding(20.dp))
                         } else {
                             ActiveProgramScreen(
                                 progress = progress,
@@ -306,7 +308,7 @@ fun ProgramsTab(
                             )
                         }
                     } else {
-                        Text("This program is no longer available.", Modifier.padding(20.dp))
+                        Text(stringResource(R.string.programs_program_no_longer_available), Modifier.padding(20.dp))
                     }
                 }
             }
@@ -320,11 +322,11 @@ fun ProgramsTab(
             titleContentColor = VirtueLuxury.AlabasterText,
             textContentColor = VirtueLuxury.StoneMuted,
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Programs", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(stringResource(R.string.programs_programs), style = MaterialTheme.typography.headlineSmall) },
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = vm::clearMessage) {
-                    Text("OK", color = VirtueLuxury.Hearth, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.programs_ok), color = VirtueLuxury.Hearth, fontWeight = FontWeight.Bold)
                 }
             }
         )

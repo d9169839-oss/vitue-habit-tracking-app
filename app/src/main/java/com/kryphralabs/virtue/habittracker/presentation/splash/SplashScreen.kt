@@ -33,25 +33,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kryphralabs.virtue.habittracker.R
+import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 
-private val LaunchCanvasColor = Color(0xFF0D1512)
-private val LaunchTrackColor = Color(0xFF1A241F)
-private val LaunchHearthWarm = Color(0xFFEBA77A)
-private val LaunchHearthBright = Color(0xFFFFF3E0)
-private val LaunchSageTint = Color(0xFF8CCFA8)
-private val LaunchWordmarkColor = Color(0xFFF1EBE0)
-private val LaunchSubtitleColor = Color(0xFFB6AD9D)
-
 /**
  * Luxury continuous launch screen aligned pixel-for-pixel with Android's native Theme.App.Starting
- * window (#0C110F canvas + centered 288dp ic_splash_logo) so cold-start handoff has zero jump,
+ * window (theme background + centered 288dp ic_splash_logo) so cold-start handoff has zero jump,
  * enhanced with a serene breathing Hearth aura, a GPU-drawn liquid-gold launch sweep, and the
  * editorial VIRTUE wordmark anchored cleanly at the bottom.
  */
@@ -59,6 +53,9 @@ private val LaunchSubtitleColor = Color(0xFFB6AD9D)
 fun SplashScreen(
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalVirtueColors.current
+    // The bright core of the light beam: near-white on dark, the clay accent on light.
+    val beamCore = if (colors.isDark) colors.textPrimary else colors.accent
     val infiniteTransition = rememberInfiniteTransition(label = "virtueLaunchMotion")
 
     // Serene breathing candlelight glow behind the Sculpted Ribbon V
@@ -86,7 +83,7 @@ fun SplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(LaunchCanvasColor),
+            .background(colors.background),
         contentAlignment = Alignment.Center
     ) {
         // 1. Serene breathing radial aura behind the exact-centered emblem
@@ -104,8 +101,8 @@ fun SplashScreen(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        LaunchHearthWarm.copy(alpha = hearthAlpha),
-                        LaunchSageTint.copy(alpha = sageAlpha),
+                        colors.accent.copy(alpha = hearthAlpha),
+                        colors.success.copy(alpha = sageAlpha),
                         Color.Transparent
                     ),
                     center = center,
@@ -116,7 +113,9 @@ fun SplashScreen(
 
         // 2. Centered 288dp splash emblem matching Android 12+ system splash geometry pixel-for-pixel
         Image(
-            painter = painterResource(R.drawable.ic_splash_logo),
+            painter = painterResource(
+                if (colors.isDark) R.drawable.ic_splash_logo_dark else R.drawable.ic_splash_logo_light
+            ),
             contentDescription = "Virtue",
             modifier = Modifier
                 .size(288.dp)
@@ -145,7 +144,7 @@ fun SplashScreen(
             ) {
                 val corner = CornerRadius(size.height / 2f, size.height / 2f)
                 drawRoundRect(
-                    color = LaunchTrackColor,
+                    color = colors.track,
                     cornerRadius = corner
                 )
                 val beamWidth = size.width * 0.44f
@@ -154,9 +153,9 @@ fun SplashScreen(
                     brush = Brush.horizontalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            LaunchHearthWarm.copy(alpha = 0.85f),
-                            LaunchHearthBright,
-                            LaunchHearthWarm.copy(alpha = 0.85f),
+                            colors.accent.copy(alpha = 0.85f),
+                            beamCore,
+                            colors.accent.copy(alpha = 0.85f),
                             Color.Transparent
                         ),
                         startX = beamStartX,
@@ -176,16 +175,16 @@ fun SplashScreen(
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = "VIRTUE",
-                    color = LaunchWordmarkColor,
+                    text = stringResource(R.string.splash_wordmark),
+                    color = colors.textPrimary,
                     fontFamily = VirtueLuxury.EditorialSerif,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 7.sp
                 )
                 Text(
-                    text = "CALM DAILY RITUALS",
-                    color = LaunchSubtitleColor,
+                    text = stringResource(R.string.splash_tagline),
+                    color = colors.textMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 2.4.sp
@@ -195,10 +194,14 @@ fun SplashScreen(
     }
 }
 
-@Preview(name = "Launch Screen", showBackground = true, backgroundColor = 0xFF0D1512)
+@Preview(name = "Launch dark")
 @Composable
-fun SplashScreenPreview() {
-    VirtueHabitTheme(darkTheme = true) {
-        SplashScreen()
-    }
+private fun SplashDarkPreview() {
+    VirtueHabitTheme(darkTheme = true) { SplashScreen() }
+}
+
+@Preview(name = "Launch light")
+@Composable
+private fun SplashLightPreview() {
+    VirtueHabitTheme(darkTheme = false) { SplashScreen() }
 }

@@ -1,5 +1,6 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -139,7 +140,7 @@ fun App(
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
     val currentUser = (sessionState as? SessionState.SignedIn)?.user
     val userId = currentUser?.id
-    val displayName = currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Virtue Member"
+    val displayName = currentUser?.displayName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.app_virtue_member)
 
     // Post-auth Quick Guide modal is now strictly on-demand from Profile (never a redundant second tour).
     var showOnboarding by remember(userId) { mutableStateOf(false) }
@@ -310,7 +311,7 @@ fun App(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 ConnectivityBanner(
-                    text = "Offline mode • Local changes will sync automatically",
+                    text = stringResource(R.string.app_offline_mode_local_changes_will),
                     background = VirtueLuxury.TerracottaContainer,
                     accent = VirtueLuxury.TerracottaError
                 )
@@ -321,7 +322,7 @@ fun App(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 ConnectivityBanner(
-                    text = "Back online • Cloud sync active",
+                    text = stringResource(R.string.app_back_online_cloud_sync_active),
                     background = VirtueLuxury.SageContainer,
                     accent = VirtueLuxury.BotanicalSage
                 )
@@ -463,13 +464,13 @@ fun App(
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Text(
-                        text = "Gentle check-ins, never spam",
+                        text = stringResource(R.string.app_gentle_check_ins_never_spam),
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
                 text = {
                     Text(
-                        text = "Virtue can send a calm reminder at your chosen time to help keep small promises alive. Rest days are always respected, and you can adjust or pause anytime in Profile.",
+                        text = stringResource(R.string.app_virtue_can_send_calm_reminder),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
@@ -489,7 +490,7 @@ fun App(
                             contentColor = VirtueLuxury.OnHearth
                         )
                     ) {
-                        Text("Allow gentle reminders", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.app_allow_gentle_reminders), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -500,7 +501,7 @@ fun App(
                                 .edit().putBoolean("requested", true).apply()
                         }
                     ) {
-                        Text("Not right now", color = VirtueLuxury.StoneMuted)
+                        Text(stringResource(R.string.app_not_right_now), color = VirtueLuxury.StoneMuted)
                     }
                 }
             )
@@ -512,7 +513,8 @@ fun App(
 private fun NavigationTransitionOverlay(
     message: String?
 ) {
-    var lastMessage by remember { mutableStateOf("Returning…") }
+    val defaultMessage = stringResource(R.string.app_returning)
+    var lastMessage by remember { mutableStateOf(defaultMessage) }
     if (message != null) {
         lastMessage = message
     }

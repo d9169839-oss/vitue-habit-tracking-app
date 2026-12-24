@@ -1,6 +1,10 @@
 package com.kryphralabs.virtue.habittracker.presentation.theme
 
+import androidx.annotation.StringRes
+import com.kryphralabs.virtue.habittracker.R
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,27 +17,19 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 enum class AppThemeMode(
     val storageKey: String,
-    val label: String,
-    val description: String,
-    val applyingMessage: String
+    @param:StringRes val applyingMessage: Int
 ) {
     SYSTEM(
         storageKey = "system",
-        label = "System",
-        description = "Follows device light & dark settings",
-        applyingMessage = "Syncing System Appearance…"
+        applyingMessage = R.string.theme_syncing_system_appearance
     ),
     LIGHT(
         storageKey = "light",
-        label = "Light",
-        description = "Champagne Alabaster warm porcelain sanctuary",
-        applyingMessage = "Applying Champagne Alabaster…"
+        applyingMessage = R.string.theme_applying_champagne_alabaster
     ),
     DARK(
         storageKey = "dark",
-        label = "Dark",
-        description = "Evergreen Sanctuary evening atmosphere",
-        applyingMessage = "Applying Evergreen Sanctuary…"
+        applyingMessage = R.string.theme_applying_evergreen_sanctuary
     );
 
     companion object {
@@ -70,6 +66,21 @@ object ThemePreferences {
         prefs.edit { putString(KEY_THEME_MODE, mode.storageKey) }
         initialized = true
         themeModeFlow.value = mode
+        applyToSystem(context)
+    }
+
+    /**
+     * Tells Android 12+ which theme the person chose, so the system launch screen matches it.
+     * Older versions follow the phone's theme until the first frame.
+     */
+    fun applyToSystem(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val nightMode = when (getThemeMode(context)) {
+            AppThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+            AppThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+            AppThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+        }
+        context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(nightMode)
     }
 
     private fun ensureInitialized(context: Context) {

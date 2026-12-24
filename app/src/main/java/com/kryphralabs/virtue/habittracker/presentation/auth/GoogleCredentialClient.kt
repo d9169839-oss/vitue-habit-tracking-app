@@ -1,5 +1,6 @@
 package com.kryphralabs.virtue.habittracker.presentation.auth
 
+import com.kryphralabs.virtue.habittracker.R
 import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -28,18 +29,18 @@ class GoogleCredentialClient(private val context: Context) : GoogleCredentialPro
             if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 return GoogleIdTokenCredential.createFrom(credential.data).idToken
             }
-            throw IllegalStateException("Google did not return a supported credential.")
+            throw IllegalStateException(context.getString(R.string.auth_google_unsupported))
         } catch (error: NoCredentialException) {
             throw IllegalStateException(
-                "No Google account was found on this device. Add a Google account in device Settings or sign in with email.",
+                context.getString(R.string.auth_google_no_account),
                 error
             )
         } catch (error: GetCredentialCancellationException) {
-            throw CancellationException("Google sign-in was cancelled.", error)
+            throw CancellationException(context.getString(R.string.auth_google_cancelled), error)
         } catch (error: GetCredentialException) {
-            throw IllegalStateException("Google sign-in could not be completed. Please try again.", error)
+            throw IllegalStateException(context.getString(R.string.auth_google_incomplete), error)
         } catch (error: GoogleIdTokenParsingException) {
-            throw IllegalStateException("Could not read the Google sign-in credential.", error)
+            throw IllegalStateException(context.getString(R.string.auth_google_unreadable), error)
         } catch (error: CancellationException) {
             throw error
         }

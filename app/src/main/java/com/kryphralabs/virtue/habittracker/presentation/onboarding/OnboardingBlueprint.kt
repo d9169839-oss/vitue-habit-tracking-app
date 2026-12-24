@@ -1,78 +1,81 @@
 package com.kryphralabs.virtue.habittracker.presentation.onboarding
 
+import androidx.annotation.StringRes
+import com.kryphralabs.virtue.habittracker.R
+
 /**
  * Human-centered focus areas presented during first-install onboarding so Virtue shapes
  * starter rituals and plan recommendations around what actually feels heavy for the user.
  */
 enum class OnboardingFocusArea(
     val id: String,
-    val title: String,
-    val subtitle: String,
-    val tagLabel: String,
+    @param:StringRes val title: Int,
+    @param:StringRes val subtitle: Int,
+    @param:StringRes val tagLabel: Int,
     val recommendedProgramId: String,
-    val recommendedProgramTitle: String,
-    val recommendedProgramMeta: String,
-    val reassuranceCopy: String
+    @param:StringRes val recommendedProgramTitle: Int,
+    @param:StringRes val recommendedProgramMeta: Int,
+    @param:StringRes val reassuranceCopy: Int
 ) {
     BETTER_SLEEP(
         id = "better_sleep",
-        title = "Better Sleep",
-        subtitle = "Quiet a racing mind & wake up feeling rested",
-        tagLabel = "SLEEP",
+        title = R.string.onboarding_better_sleep,
+        subtitle = R.string.onboarding_quiet_racing_mind_wake_up,
+        tagLabel = R.string.onboarding_sleep,
         recommendedProgramId = "cbt-sleep-30",
-        recommendedProgramTitle = "Deep Sleep & Circadian Reset",
-        recommendedProgramMeta = "30-day calm wind-down · 10 min/evening",
-        reassuranceCopy = "Racing thoughts at night are exhausting. Gentle evening cues work far better than trying to force sleep."
+        recommendedProgramTitle = R.string.onboarding_deep_sleep_circadian_reset,
+        recommendedProgramMeta = R.string.onboarding_30_day_calm_wind_down,
+        reassuranceCopy = R.string.onboarding_racing_thoughts_at_night_are
     ),
     CALM_MIND(
         id = "calm_mind",
-        title = "Calm Overthinking",
-        subtitle = "Ease daily stress & nervous system tension",
-        tagLabel = "CALM",
+        title = R.string.onboarding_calm_overthinking,
+        subtitle = R.string.onboarding_ease_daily_stress_nervous_system,
+        tagLabel = R.string.onboarding_calm,
         recommendedProgramId = "mindful-30",
-        recommendedProgramTitle = "Calm & Nervous System Reset",
-        recommendedProgramMeta = "30-day breathing & grounding · 8 min/day",
-        reassuranceCopy = "When stress runs high, rigid checklists only add pressure. We'll keep your daily steps light and forgiving."
+        recommendedProgramTitle = R.string.onboarding_calm_nervous_system_reset,
+        recommendedProgramMeta = R.string.onboarding_30_day_breathing_grounding_8,
+        reassuranceCopy = R.string.onboarding_when_stress_runs_high_rigid
     ),
     LESS_SCROLLING(
         id = "less_scrolling",
-        title = "Less Phone Scrolling",
-        subtitle = "Break mindless feeds & reclaim quiet focus",
-        tagLabel = "FOCUS",
+        title = R.string.onboarding_less_phone_scrolling,
+        subtitle = R.string.onboarding_break_mindless_feeds_reclaim_quiet,
+        tagLabel = R.string.onboarding_focus,
         recommendedProgramId = "dopamine-detox-30",
-        recommendedProgramTitle = "Dopamine Reset & Focus",
-        recommendedProgramMeta = "30-day mindful focus · 10–15 min/day",
-        reassuranceCopy = "Social feeds are engineered to keep you scrolling. Gentle friction beats harsh restriction every time."
+        recommendedProgramTitle = R.string.onboarding_dopamine_reset_focus,
+        recommendedProgramMeta = R.string.onboarding_30_day_mindful_focus_10,
+        reassuranceCopy = R.string.onboarding_social_feeds_are_engineered_keep
     ),
     STRENGTH_ENERGY(
         id = "strength_energy",
-        title = "Strength & Energy",
-        subtitle = "Move your body consistently without burnout",
-        tagLabel = "ENERGY",
+        title = R.string.onboarding_strength_energy,
+        subtitle = R.string.onboarding_move_body_consistently_without_burnout,
+        tagLabel = R.string.onboarding_energy,
         recommendedProgramId = "home-strength-60",
-        recommendedProgramTitle = "Build Lean Muscle",
-        recommendedProgramMeta = "60-day home or gym plan · 25–30 min",
-        reassuranceCopy = "Consistency always beats intensity. Even 10 minutes on a low-energy day keeps your momentum alive."
+        recommendedProgramTitle = R.string.onboarding_build_lean_muscle,
+        recommendedProgramMeta = R.string.onboarding_60_day_home_or_gym,
+        reassuranceCopy = R.string.onboarding_consistency_always_beats_intensity_even
     ),
     DAILY_SELF_CARE(
         id = "daily_self_care",
-        title = "Daily Self-Care",
-        subtitle = "Simple skincare & grooming on autopilot",
-        tagLabel = "SELF-CARE",
+        title = R.string.onboarding_daily_self_care,
+        subtitle = R.string.onboarding_simple_skincare_grooming_autopilot,
+        tagLabel = R.string.onboarding_self_care,
         recommendedProgramId = "skincare-30",
-        recommendedProgramTitle = "Simple Skincare Consistency",
-        recommendedProgramMeta = "30-day gentle AM/PM ritual · 5 min/day",
-        reassuranceCopy = "Caring for yourself shouldn't take an hour. Three calm minutes morning and night is more than enough."
+        recommendedProgramTitle = R.string.onboarding_simple_skincare_consistency,
+        recommendedProgramMeta = R.string.onboarding_30_day_gentle_am_pm,
+        reassuranceCopy = R.string.onboarding_caring_yourself_shouldnt_take_hour
     ),
     GENTLE_STRUCTURE(
         id = "gentle_structure",
-        title = "Gentle Structure",
-        subtitle = "Keep small promises & rebuild self-trust",
-        tagLabel = "RHYTHM",
+        title = R.string.onboarding_gentle_structure,
+        subtitle = R.string.onboarding_keep_small_promises_rebuild_self,
+        tagLabel = R.string.onboarding_rhythm,
         recommendedProgramId = "personal-development-30",
-        recommendedProgramTitle = "Personal Development",
-        recommendedProgramMeta = "30-day tiny wins & clarity · 10 min/day",
-        reassuranceCopy = "You don't need a 5 AM overhaul. Keeping two small promises a day quietly rebuilds trust in yourself."
+        recommendedProgramTitle = R.string.onboarding_personal_development,
+        recommendedProgramMeta = R.string.onboarding_30_day_tiny_wins_clarity,
+        reassuranceCopy = R.string.onboarding_dont_need_5_am_overhaul
     );
 
     companion object {
@@ -86,8 +89,8 @@ enum class OnboardingFocusArea(
  */
 enum class OnboardingReminderCadence(
     val id: String,
-    val title: String,
-    val subtitle: String,
+    @param:StringRes val title: Int,
+    @param:StringRes val subtitle: Int,
     val remindersEnabled: Boolean,
     val dailyMotivationEnabled: Boolean,
     val primaryHour: Int,
@@ -95,8 +98,8 @@ enum class OnboardingReminderCadence(
 ) {
     MORNING_AND_EVENING(
         id = "morning_evening",
-        title = "Morning & Evening",
-        subtitle = "Gentle kickoff at 9:00 AM + evening check-in at 8:00 PM",
+        title = R.string.onboarding_morning_evening,
+        subtitle = R.string.onboarding_gentle_kickoff_at_9_00,
         remindersEnabled = true,
         dailyMotivationEnabled = true,
         primaryHour = 20,
@@ -104,8 +107,8 @@ enum class OnboardingReminderCadence(
     ),
     MORNING_ONLY(
         id = "morning_only",
-        title = "Morning Only",
-        subtitle = "One calm reminder at 8:30 AM to set your intention",
+        title = R.string.onboarding_morning_only,
+        subtitle = R.string.onboarding_one_calm_reminder_at_8,
         remindersEnabled = true,
         dailyMotivationEnabled = false,
         primaryHour = 8,
@@ -113,8 +116,8 @@ enum class OnboardingReminderCadence(
     ),
     EVENING_ONLY(
         id = "evening_only",
-        title = "Evening Only",
-        subtitle = "One gentle check-in at 8:00 PM before winding down",
+        title = R.string.onboarding_evening_only,
+        subtitle = R.string.onboarding_one_gentle_check_at_8,
         remindersEnabled = true,
         dailyMotivationEnabled = false,
         primaryHour = 20,
@@ -122,8 +125,8 @@ enum class OnboardingReminderCadence(
     ),
     QUIET_MODE(
         id = "quiet_mode",
-        title = "No Reminders for Now",
-        subtitle = "Keep notifications quiet — I'll open Virtue at my own pace",
+        title = R.string.onboarding_no_reminders_now,
+        subtitle = R.string.onboarding_keep_notifications_quiet_ill_open,
         remindersEnabled = false,
         dailyMotivationEnabled = false,
         primaryHour = 20,
@@ -137,10 +140,9 @@ enum class OnboardingReminderCadence(
 }
 
 data class StarterHabitTemplate(
-    val title: String,
-    val description: String,
-    val tag: String,
-    val durationLabel: String = "5 min",
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
+    @param:StringRes val durationLabel: Int,
     val focusArea: OnboardingFocusArea = OnboardingFocusArea.GENTLE_STRUCTURE
 )
 
@@ -163,181 +165,157 @@ object OnboardingRecommendations {
     private val templatesByFocus: Map<OnboardingFocusArea, List<StarterHabitTemplate>> = mapOf(
         OnboardingFocusArea.BETTER_SLEEP to listOf(
             StarterHabitTemplate(
-                title = "Dim Lights 30 Min Before Bed",
-                description = "Switch to warm lamps so your mind knows it's safe to unwind",
-                tag = "EVENING",
-                durationLabel = "2 min",
+                title = R.string.onboarding_dim_lights_30_min_before,
+                description = R.string.onboarding_switch_warm_lamps_so_mind,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.BETTER_SLEEP
             ),
             StarterHabitTemplate(
-                title = "5-Min Morning Daylight",
-                description = "Step by a window or outside shortly after waking to steady your sleep clock",
-                tag = "MORNING",
-                durationLabel = "5 min",
+                title = R.string.onboarding_5_min_morning_daylight,
+                description = R.string.onboarding_step_by_window_or_outside,
+                durationLabel = R.string.onboarding_5_min,
                 focusArea = OnboardingFocusArea.BETTER_SLEEP
             ),
             StarterHabitTemplate(
-                title = "2-Min Bedtime Brain Dump",
-                description = "Jot down tomorrow's top task so you stop rehearsing it on the pillow",
-                tag = "SLEEP",
-                durationLabel = "2 min",
+                title = R.string.onboarding_2_min_bedtime_brain_dump,
+                description = R.string.onboarding_jot_down_tomorrows_top_task,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.BETTER_SLEEP
             ),
             StarterHabitTemplate(
-                title = "Charge Phone Away From Bed",
-                description = "Keep late-night scrolling out of arm's reach while you rest",
-                tag = "EVENING",
-                durationLabel = "1 min",
+                title = R.string.onboarding_charge_phone_away_from_bed,
+                description = R.string.onboarding_keep_late_night_scrolling_out,
+                durationLabel = R.string.onboarding_1_min,
                 focusArea = OnboardingFocusArea.BETTER_SLEEP
             )
         ),
         OnboardingFocusArea.CALM_MIND to listOf(
             StarterHabitTemplate(
-                title = "3 Slow Reset Breaths",
-                description = "Double inhale through the nose, long gentle exhale to release tension",
-                tag = "CALM",
-                durationLabel = "1 min",
+                title = R.string.onboarding_3_slow_reset_breaths,
+                description = R.string.onboarding_double_inhale_through_nose_long,
+                durationLabel = R.string.onboarding_1_min,
                 focusArea = OnboardingFocusArea.CALM_MIND
             ),
             StarterHabitTemplate(
-                title = "5-Min Screen-Free Pause",
-                description = "Step away from notifications and let your nervous system exhale",
-                tag = "MIDDAY",
-                durationLabel = "5 min",
+                title = R.string.onboarding_5_min_screen_free_pause,
+                description = R.string.onboarding_step_away_from_notifications_let,
+                durationLabel = R.string.onboarding_5_min,
                 focusArea = OnboardingFocusArea.CALM_MIND
             ),
             StarterHabitTemplate(
-                title = "Note One Good Moment",
-                description = "Pause each evening to notice one specific thing that went well today",
-                tag = "EVENING",
-                durationLabel = "2 min",
+                title = R.string.onboarding_note_one_good_moment,
+                description = R.string.onboarding_pause_each_evening_notice_one,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.CALM_MIND
             ),
             StarterHabitTemplate(
-                title = "10-Min Quiet Walk",
-                description = "Walk slowly without rushing to clear racing thoughts",
-                tag = "GROUNDING",
-                durationLabel = "10 min",
+                title = R.string.onboarding_10_min_quiet_walk,
+                description = R.string.onboarding_walk_slowly_without_rushing_clear,
+                durationLabel = R.string.onboarding_10_min,
                 focusArea = OnboardingFocusArea.CALM_MIND
             )
         ),
         OnboardingFocusArea.LESS_SCROLLING to listOf(
             StarterHabitTemplate(
-                title = "No Feeds First 30 Min",
-                description = "Start your morning in your own headspace before checking social apps",
-                tag = "MORNING",
-                durationLabel = "30 min",
+                title = R.string.onboarding_no_feeds_first_30_min,
+                description = R.string.onboarding_start_morning_own_headspace_before,
+                durationLabel = R.string.onboarding_30_min,
                 focusArea = OnboardingFocusArea.LESS_SCROLLING
             ),
             StarterHabitTemplate(
-                title = "Pause One Breath Before Scrolling",
-                description = "Take a single slow breath and ask what you actually need right now",
-                tag = "MINDFUL",
-                durationLabel = "1 min",
+                title = R.string.onboarding_pause_one_breath_before_scrolling,
+                description = R.string.onboarding_take_single_slow_breath_ask,
+                durationLabel = R.string.onboarding_1_min,
                 focusArea = OnboardingFocusArea.LESS_SCROLLING
             ),
             StarterHabitTemplate(
-                title = "10-Min Phone-Free Walk",
-                description = "Give your mind a short pocket of calm without podcasts or feeds",
-                tag = "RESET",
-                durationLabel = "10 min",
+                title = R.string.onboarding_10_min_phone_free_walk,
+                description = R.string.onboarding_give_mind_short_pocket_calm,
+                durationLabel = R.string.onboarding_10_min,
                 focusArea = OnboardingFocusArea.LESS_SCROLLING
             ),
             StarterHabitTemplate(
-                title = "Evening Screen Wind-Down",
-                description = "Put away endless feeds 30 minutes before bed",
-                tag = "EVENING",
-                durationLabel = "2 min",
+                title = R.string.onboarding_evening_screen_wind_down,
+                description = R.string.onboarding_put_away_endless_feeds_30,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.LESS_SCROLLING
             )
         ),
         OnboardingFocusArea.STRENGTH_ENERGY to listOf(
             StarterHabitTemplate(
-                title = "Morning Glass of Water",
-                description = "Drink a full glass right after waking before coffee or screens",
-                tag = "MORNING",
-                durationLabel = "1 min",
+                title = R.string.onboarding_morning_glass_water,
+                description = R.string.onboarding_drink_full_glass_right_after,
+                durationLabel = R.string.onboarding_1_min,
                 focusArea = OnboardingFocusArea.STRENGTH_ENERGY
             ),
             StarterHabitTemplate(
-                title = "10-Min Daily Movement",
-                description = "Stretch, bodyweight exercises, or a quick warm-up — small counts",
-                tag = "MOVEMENT",
-                durationLabel = "10 min",
+                title = R.string.onboarding_10_min_daily_movement,
+                description = R.string.onboarding_stretch_bodyweight_exercises_or_quick,
+                durationLabel = R.string.onboarding_10_min,
                 focusArea = OnboardingFocusArea.STRENGTH_ENERGY
             ),
             StarterHabitTemplate(
-                title = "15-Min Outdoor Walk",
-                description = "Fresh air and steady steps for afternoon energy and clarity",
-                tag = "ENERGY",
-                durationLabel = "15 min",
+                title = R.string.onboarding_15_min_outdoor_walk,
+                description = R.string.onboarding_fresh_air_steady_steps_afternoon,
+                durationLabel = R.string.onboarding_15_min,
                 focusArea = OnboardingFocusArea.STRENGTH_ENERGY
             ),
             StarterHabitTemplate(
-                title = "Protein-Rich First Meal",
-                description = "Fuel steady energy without the mid-morning crash",
-                tag = "NUTRITION",
-                durationLabel = "5 min",
+                title = R.string.onboarding_protein_rich_first_meal,
+                description = R.string.onboarding_fuel_steady_energy_without_mid,
+                durationLabel = R.string.onboarding_5_min,
                 focusArea = OnboardingFocusArea.STRENGTH_ENERGY
             )
         ),
         OnboardingFocusArea.DAILY_SELF_CARE to listOf(
             StarterHabitTemplate(
-                title = "Morning Cleanse & Daily SPF",
-                description = "Gentle rinse, moisturizer, and sunscreen in under 3 minutes",
-                tag = "MORNING",
-                durationLabel = "3 min",
+                title = R.string.onboarding_morning_cleanse_daily_spf,
+                description = R.string.onboarding_gentle_rinse_moisturizer_sunscreen_under,
+                durationLabel = R.string.onboarding_3_min,
                 focusArea = OnboardingFocusArea.DAILY_SELF_CARE
             ),
             StarterHabitTemplate(
-                title = "Evening 60-Second Face Wash",
-                description = "Wash off the day gently and lock in hydration before sleep",
-                tag = "EVENING",
-                durationLabel = "2 min",
+                title = R.string.onboarding_evening_60_second_face_wash,
+                description = R.string.onboarding_wash_off_day_gently_lock,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.DAILY_SELF_CARE
             ),
             StarterHabitTemplate(
-                title = "Lay Out Tomorrow's Outfit",
-                description = "Take 2 minutes tonight for a calmer, smoother morning",
-                tag = "PREP",
-                durationLabel = "2 min",
+                title = R.string.onboarding_lay_out_tomorrows_outfit,
+                description = R.string.onboarding_take_2_minutes_tonight_calmer,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.DAILY_SELF_CARE
             ),
             StarterHabitTemplate(
-                title = "2-Min Tidy Counter Reset",
-                description = "Clear your sink or desk so tomorrow starts calm",
-                tag = "SPACE",
-                durationLabel = "2 min",
+                title = R.string.onboarding_2_min_tidy_counter_reset,
+                description = R.string.onboarding_clear_sink_or_desk_so,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.DAILY_SELF_CARE
             )
         ),
         OnboardingFocusArea.GENTLE_STRUCTURE to listOf(
             StarterHabitTemplate(
-                title = "Morning Glass of Water",
-                description = "One effortless win in the first 5 minutes after waking",
-                tag = "MORNING",
-                durationLabel = "1 min",
+                title = R.string.onboarding_morning_glass_water,
+                description = R.string.onboarding_one_effortless_win_first_5,
+                durationLabel = R.string.onboarding_1_min,
                 focusArea = OnboardingFocusArea.GENTLE_STRUCTURE
             ),
             StarterHabitTemplate(
-                title = "Pick Today's #1 Priority",
-                description = "Choose one meaningful thing that would make today feel complete",
-                tag = "CLARITY",
-                durationLabel = "2 min",
+                title = R.string.onboarding_pick_todays_1_priority,
+                description = R.string.onboarding_choose_one_meaningful_thing_would,
+                durationLabel = R.string.onboarding_2_min,
                 focusArea = OnboardingFocusArea.GENTLE_STRUCTURE
             ),
             StarterHabitTemplate(
-                title = "10-Min Focus Sprint",
-                description = "Start just 10 minutes on one task with zero pressure to be perfect",
-                tag = "FOCUS",
-                durationLabel = "10 min",
+                title = R.string.onboarding_10_min_focus_sprint,
+                description = R.string.onboarding_start_just_10_minutes_one,
+                durationLabel = R.string.onboarding_10_min,
                 focusArea = OnboardingFocusArea.GENTLE_STRUCTURE
             ),
             StarterHabitTemplate(
-                title = "Evening Check-In & Reset",
-                description = "Celebrate one small win and set aside unfinished worries for tomorrow",
-                tag = "EVENING",
-                durationLabel = "3 min",
+                title = R.string.onboarding_evening_check_reset,
+                description = R.string.onboarding_celebrate_one_small_win_set,
+                durationLabel = R.string.onboarding_3_min,
                 focusArea = OnboardingFocusArea.GENTLE_STRUCTURE
             )
         )
@@ -345,38 +323,33 @@ object OnboardingRecommendations {
 
     val universalStarterHabits: List<StarterHabitTemplate> = listOf(
         StarterHabitTemplate(
-            title = "Morning Glass of Water",
-            description = "Start your day with one effortless win right after waking",
-            tag = "MORNING",
-            durationLabel = "1 min",
+            title = R.string.onboarding_morning_glass_water,
+            description = R.string.onboarding_start_day_one_effortless_win,
+            durationLabel = R.string.onboarding_1_min,
             focusArea = OnboardingFocusArea.GENTLE_STRUCTURE
         ),
         StarterHabitTemplate(
-            title = "5-Min Morning Daylight",
-            description = "Step by a window or outside for natural light and steadier energy",
-            tag = "ENERGY",
-            durationLabel = "5 min",
+            title = R.string.onboarding_5_min_morning_daylight,
+            description = R.string.onboarding_step_by_window_or_outside_2,
+            durationLabel = R.string.onboarding_5_min,
             focusArea = OnboardingFocusArea.BETTER_SLEEP
         ),
         StarterHabitTemplate(
-            title = "3 Slow Reset Breaths",
-            description = "Double inhale, long gentle exhale whenever tension creeps in",
-            tag = "CALM",
-            durationLabel = "1 min",
+            title = R.string.onboarding_3_slow_reset_breaths,
+            description = R.string.onboarding_double_inhale_long_gentle_exhale,
+            durationLabel = R.string.onboarding_1_min,
             focusArea = OnboardingFocusArea.CALM_MIND
         ),
         StarterHabitTemplate(
-            title = "10-Min Movement or Walk",
-            description = "Gentle steps or stretching — showing up always counts",
-            tag = "BODY",
-            durationLabel = "10 min",
+            title = R.string.onboarding_10_min_movement_or_walk,
+            description = R.string.onboarding_gentle_steps_or_stretching_showing,
+            durationLabel = R.string.onboarding_10_min,
             focusArea = OnboardingFocusArea.STRENGTH_ENERGY
         ),
         StarterHabitTemplate(
-            title = "Evening Screen Wind-Down",
-            description = "Step away from bright feeds 30 minutes before bed",
-            tag = "SLEEP",
-            durationLabel = "2 min",
+            title = R.string.onboarding_evening_screen_wind_down,
+            description = R.string.onboarding_step_away_from_bright_feeds,
+            durationLabel = R.string.onboarding_2_min,
             focusArea = OnboardingFocusArea.BETTER_SLEEP
         )
     )
@@ -391,7 +364,7 @@ object OnboardingRecommendations {
     fun recommendedStarterHabitsFor(selectedFocusAreas: List<OnboardingFocusArea>): List<StarterHabitTemplate> {
         if (selectedFocusAreas.isEmpty()) return universalStarterHabits.take(4)
 
-        val picked = LinkedHashMap<String, StarterHabitTemplate>()
+        val picked = LinkedHashMap<Int, StarterHabitTemplate>()
         if (selectedFocusAreas.size == 1) {
             templatesByFocus[selectedFocusAreas.first()].orEmpty().forEach {
                 picked.putIfAbsent(it.title, it)
@@ -413,6 +386,6 @@ object OnboardingRecommendations {
     }
 
     /** Pre-selects just 2 realistic micro-habits by default to prevent Day-1 overwhelm. */
-    fun defaultSelectedHabitTitles(templates: List<StarterHabitTemplate>): List<String> =
+    fun defaultSelectedHabitTitles(templates: List<StarterHabitTemplate>): List<Int> =
         templates.take(2).map { it.title }
 }

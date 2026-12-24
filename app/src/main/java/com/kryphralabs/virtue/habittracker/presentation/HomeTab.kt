@@ -304,7 +304,7 @@ internal fun HomeContent(
                     ) {
                         FilterChip(stringResource(R.string.home_filter_all), filter == null, { filter = null })
                         groups.forEach { (block, _) ->
-                            FilterChip(block.label, filter == block, { filter = block })
+                            FilterChip(stringResource(block.label), filter == block, { filter = block })
                         }
                     }
                 }
@@ -316,7 +316,10 @@ internal fun HomeContent(
                 habits.isEmpty() -> item(key = "empty") { EmptyHabits(onAddHabit) }
                 else -> shownGroups.forEach { (block, entries) ->
                     item(key = "group_${block.storageKey}") {
-                        GroupLabel(block.label, block.cadenceSubtitle.takeIf { block != HabitTimeBlock.ANYTIME })
+                        GroupLabel(
+                            label = stringResource(block.label),
+                            meta = if (block == HabitTimeBlock.ANYTIME) null else stringResource(block.cadenceSubtitle)
+                        )
                     }
                     items(entries, key = { it.habit.id }) { entry ->
                         HabitRow(

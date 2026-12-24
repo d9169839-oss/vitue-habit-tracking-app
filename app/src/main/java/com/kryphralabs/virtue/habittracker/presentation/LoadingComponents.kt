@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -81,7 +83,7 @@ fun HomeHeroSkeletonCard(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 24.dp else 26.dp),
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 24.dp else 26.dp),
             )
     ) {
         Column(
@@ -222,7 +224,7 @@ fun HabitCardSkeleton(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 18.dp else 22.dp),
+                shape = RoundedCornerShape(if (VirtueLuxury.isDark) 18.dp else 22.dp),
             )
     ) {
         Row(
@@ -275,13 +277,13 @@ fun HabitCardSkeleton(
 @Composable
 fun SectionLoading(
     modifier: Modifier = Modifier,
-    message: String = "Loading…"
+    message: String = stringResource(R.string.loading_loading)
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .virtueGlassCard(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(22.dp),
             )
     ) {
         Column(

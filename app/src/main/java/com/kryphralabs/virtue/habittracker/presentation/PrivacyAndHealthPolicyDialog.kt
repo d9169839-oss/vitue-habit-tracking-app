@@ -1,5 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import androidx.compose.ui.res.stringResource
+import com.kryphralabs.virtue.habittracker.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -109,7 +111,7 @@ fun PrivacyAndHealthPolicyDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Policy,
-                            contentDescription = "Privacy & Health Policy",
+                            contentDescription = stringResource(R.string.policy_privacy_health_policy),
                             tint = VirtueLuxury.HearthGlow,
                             modifier = Modifier
                                 .padding(10.dp)
@@ -118,12 +120,12 @@ fun PrivacyAndHealthPolicyDialog(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Privacy & Health Policy",
+                            text = stringResource(R.string.policy_privacy_health_policy),
                             style = MaterialTheme.typography.headlineSmall,
                             color = VirtueLuxury.AlabasterText
                         )
                         Text(
-                            text = "Google Play Compliant • v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            text = stringResource(R.string.policy_google_play_compliant_v, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                             style = MaterialTheme.typography.labelSmall,
                             color = VirtueLuxury.StoneMuted
                         )
@@ -135,9 +137,9 @@ fun PrivacyAndHealthPolicyDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        0 to "Privacy & Data",
-                        1 to "Health & Terms",
-                        2 to "Deletion & Rights"
+                        0 to stringResource(R.string.policy_privacy_data),
+                        1 to stringResource(R.string.policy_health_terms),
+                        2 to stringResource(R.string.policy_deletion_rights)
                     ).forEach { (index, title) ->
                         FilterChip(
                             selected = selectedTab == index,
@@ -215,7 +217,7 @@ fun PrivacyAndHealthPolicyDialog(
                             )
                             Spacer(Modifier.size(8.dp))
                             Text(
-                                text = "Opening browser…",
+                                text = stringResource(R.string.policy_opening_browser),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
@@ -227,7 +229,7 @@ fun PrivacyAndHealthPolicyDialog(
                             )
                             Spacer(Modifier.size(8.dp))
                             Text(
-                                text = "Open Official HTTPS Policy on GitHub",
+                                text = stringResource(R.string.policy_open_official_https_policy_github),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
@@ -267,13 +269,13 @@ fun PrivacyAndHealthPolicyDialog(
                                 )
                                 Spacer(Modifier.size(6.dp))
                                 Text(
-                                    text = "Opening…",
+                                    text = stringResource(R.string.policy_opening),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             } else {
                                 Text(
-                                    text = "HTTPS Deletion Portal",
+                                    text = stringResource(R.string.policy_https_deletion_portal),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -282,7 +284,7 @@ fun PrivacyAndHealthPolicyDialog(
 
                         TextButton(onClick = onDismiss) {
                             Text(
-                                text = "Done",
+                                text = stringResource(R.string.policy_done),
                                 color = VirtueLuxury.HearthGlow,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
@@ -300,25 +302,25 @@ private fun PrivacyAndDataSafetySection() {
     PolicyBannerCard(
         icon = Icons.Filled.VerifiedUser,
         accentColor = VirtueLuxury.BotanicalSage,
-        title = "100% Ad-Free & Zero Data Selling",
-        body = "Virtue Habit Tracker embeds zero advertising SDKs or third-party trackers. We never sell, rent, or share your personal, behavioral, or fitness data with advertisers or data brokers."
+        title = stringResource(R.string.policy_100_ad_free_zero_data),
+        body = stringResource(R.string.policy_virtue_habit_tracker_embeds_zero)
     )
 
     PolicySectionCard(
-        title = "1. What Data We Collect (Data Safety)",
+        title = stringResource(R.string.policy_1_what_data_we_collect),
         bullets = listOf(
-            "Account Identity: Email address, Display Name, optional Google profile photo URL, and Firebase User ID (UID) via Email/Password or Google Sign-In for authentication and cloud backup isolation.",
-            "Habits & Program Progress: Your custom habit titles, daily check-in dates, enrolled program metadata, and completed/skipped program activity records stored locally in Room SQLite and synced over HTTPS to your private Cloud Firestore workspace.",
-            "On-Device Biometric Calibration: Biological sex, age, height (cm), and weight (kg) entered during fitness onboarding are stored strictly on your device (SharedPreferences) to calculate BMR/TDEE targets. They are never uploaded to Cloud Firestore."
+            stringResource(R.string.policy_account_identity_email_address_display),
+            stringResource(R.string.policy_habits_program_progress_custom_habit),
+            stringResource(R.string.policy_device_biometric_calibration_biological_sex)
         )
     )
 
     PolicySectionCard(
-        title = "2. Encryption & Cloud Security",
+        title = stringResource(R.string.policy_2_encryption_cloud_security),
         bullets = listOf(
-            "In-Transit & At-Rest Encryption: All network traffic uses HTTPS / TLS 1.3 and AES-256 encryption at rest in Google Cloud Firestore.",
-            "Strict UID Isolation: Firestore security rules guarantee that only your authenticated session (request.auth.uid == userId) can read, write, or delete your documents.",
-            "Permissions Used: INTERNET and ACCESS_NETWORK_STATE power encrypted cloud sync; POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED are used solely to deliver optional local daily habit reminders."
+            stringResource(R.string.policy_transit_at_rest_encryption_all),
+            stringResource(R.string.policy_strict_uid_isolation_firestore_security),
+            stringResource(R.string.policy_permissions_used_internet_access_network)
         )
     )
 }
@@ -328,34 +330,34 @@ private fun HealthAndMedicalPolicySection() {
     PolicyBannerCard(
         icon = Icons.Filled.HealthAndSafety,
         accentColor = VirtueLuxury.Hearth,
-        title = "Google Play Health Apps Disclosure",
-        body = "Virtue Habit Tracker is a general self-improvement, physical fitness, and behavioral habit-tracking app. It is NOT a medical device, clinical diagnostic tool, or licensed healthcare/psychotherapy service."
+        title = stringResource(R.string.policy_google_play_health_apps_disclosure),
+        body = stringResource(R.string.policy_virtue_habit_tracker_general_self)
     )
 
     PolicySectionCard(
-        title = "1. Fitness & Metabolic Calculations (BMR / TDEE)",
+        title = stringResource(R.string.policy_1_fitness_metabolic_calculations_bmr),
         bullets = listOf(
-            "Caloric estimates, Basal Metabolic Rate (BMR), Total Daily Energy Expenditure (TDEE), and training volume targets are mathematical approximations computed via the peer-reviewed Mifflin-St Jeor equation.",
-            "All physical training routines, metabolic targets, and nutrition guidelines are for educational and informational purposes only and do not constitute medical advice.",
-            "Always consult a qualified physician or healthcare professional before starting any new exercise, strength, or nutrition program—especially if you have pre-existing cardiovascular, orthopedic, or metabolic conditions."
+            stringResource(R.string.policy_caloric_estimates_basal_metabolic_rate),
+            stringResource(R.string.policy_all_physical_training_routines_metabolic),
+            stringResource(R.string.policy_always_consult_qualified_physician_or)
         )
     )
 
     PolicySectionCard(
-        title = "2. CBT-Inspired Mindfulness, Sleep & Focus Curricula",
+        title = stringResource(R.string.policy_2_cbt_inspired_mindfulness_sleep),
         bullets = listOf(
-            "Our stress regulation, sleep hygiene (CBT-I principles), social confidence, and dopamine/focus programs provide evidence-informed behavioral self-help exercises (box breathing, cognitive reframing, stimulus control, somatic grounding).",
-            "These programs do NOT diagnose, treat, cure, or replace professional psychiatric, psychological, or medical treatment for clinical depression, anxiety disorders, ADHD, PTSD, or chronic insomnia.",
-            "Emergency Notice: If you are experiencing a medical emergency or mental health crisis, stop using the app immediately and contact emergency services (e.g., 911 or 988 in the US/Canada, 112 in Europe)."
+            stringResource(R.string.policy_our_stress_regulation_sleep_hygiene),
+            stringResource(R.string.policy_these_programs_do_not_diagnose),
+            stringResource(R.string.policy_emergency_notice_if_are_experiencing)
         )
     )
 
     PolicySectionCard(
-        title = "3. Terms of Use Summary",
+        title = stringResource(R.string.policy_3_terms_use_summary),
         bullets = listOf(
-            "Personal Non-Commercial Use: Virtue Habit Tracker and its 12 guided curricula are provided free of charge for your personal self-improvement and wellness tracking.",
-            "Account Responsibility: You are responsible for maintaining the confidentiality of your sign-in credentials and for any habit data saved under your account.",
-            "Availability & As-Is Service: Offline-first storage keeps your data available on-device at all times; cloud sync is provided on a best-effort basis without warranty of uninterrupted availability."
+            stringResource(R.string.policy_personal_non_commercial_use_virtue),
+            stringResource(R.string.policy_account_responsibility_are_responsible_maintaining),
+            stringResource(R.string.policy_availability_as_service_offline_first)
         )
     )
 }
@@ -365,24 +367,24 @@ private fun AccountDeletionAndRightsSection() {
     PolicyBannerCard(
         icon = Icons.Filled.Lock,
         accentColor = VirtueLuxury.HearthGlow,
-        title = "Instant Self-Service Account Deletion",
-        body = "You own 100% of your data. Deleting your account permanently erases your Firebase Auth profile, all Cloud Firestore collections, and local device databases with zero retention period."
+        title = stringResource(R.string.policy_instant_self_service_account_deletion),
+        body = stringResource(R.string.policy_own_100_data_deleting_account)
     )
 
     PolicySectionCard(
-        title = "1. Two Ways to Delete Your Account & Data",
+        title = stringResource(R.string.policy_1_two_ways_delete_account),
         bullets = listOf(
-            "In-App Instant Deletion: Go to the Profile tab -> Scroll down -> Tap 'Delete Account Permanently' and confirm. All cloud and local data is erased immediately.",
-            "Web / Email Deletion (No App Required): Visit our HTTPS Account Deletion Portal or email ${VirtuePolicyLinks.SUPPORT_EMAIL} with subject 'Account Deletion Request — Virtue Habit Tracker'. Processed within 7 business days."
+            stringResource(R.string.policy_app_instant_deletion_go_profile),
+            stringResource(R.string.policy_web_email_deletion_no_app, VirtuePolicyLinks.SUPPORT_EMAIL)
         )
     )
 
     PolicySectionCard(
-        title = "2. GDPR, CCPA & Children's Privacy (COPPA)",
+        title = stringResource(R.string.policy_2_gdpr_ccpa_childrens_privacy),
         bullets = listOf(
-            "Your Statutory Rights: Under GDPR, UK GDPR, and CCPA/CPRA, you have the right to access, edit, export, or erase your personal data and withdraw consent at any time.",
-            "Children's Privacy: Virtue Habit Tracker is intended for users aged 13+ (or 16+ in the EEA/UK). We do not knowingly collect data from children under 13.",
-            "Data Controller Contact: ${VirtuePolicyLinks.SUPPORT_EMAIL} • Package ID: com.kryphralabs.virtue.habittracker"
+            stringResource(R.string.policy_statutory_rights_under_gdpr_uk),
+            stringResource(R.string.policy_childrens_privacy_virtue_habit_tracker),
+            stringResource(R.string.policy_data_controller_contact_package_id, VirtuePolicyLinks.SUPPORT_EMAIL)
         )
     )
 }
