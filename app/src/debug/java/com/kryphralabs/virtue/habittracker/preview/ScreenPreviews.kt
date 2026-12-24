@@ -28,6 +28,7 @@ import com.kryphralabs.virtue.habittracker.presentation.history.HabitPerformance
 import com.kryphralabs.virtue.habittracker.presentation.history.HeatmapDayCell
 import com.kryphralabs.virtue.habittracker.presentation.history.HistoryRange
 import com.kryphralabs.virtue.habittracker.presentation.history.RangeSummaryData
+import com.kryphralabs.virtue.habittracker.presentation.home.HabitRowActions
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockSnapshot
 import com.kryphralabs.virtue.habittracker.presentation.home.HomeHabitsState
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.VirtueOnboardingScreen
@@ -107,18 +108,21 @@ private fun Screen(tab: NavTab?, dark: Boolean, content: @Composable () -> Unit)
 }
 
 @Composable
-private fun Home(dark: Boolean, habits: List<HabitDayEntry>, planCount: Int, undo: String? = null) =
+private fun Home(dark: Boolean, habits: List<HabitDayEntry>, planCount: Int, undo: String? = null, expandedId: String? = null) =
     Screen(NavTab.HOME, dark) {
         HomeContent(
             state = HomeHabitsState(habits, isLoading = false, hasLoadedInitialData = true),
             selectedDate = today, today = today, now = LocalTime.of(9, 0), userDisplayName = "Sam",
             timeBlocks = HabitTimeBlockSnapshot(), plans = plans(planCount), undoMessage = undo,
-            onUndo = {}, onSelectDate = {}, onToggle = {}, onRest = {}, onOpenDetails = {}, onAddHabit = {}, onOpenPlan = {}
+            onUndo = {}, onSelectDate = {}, habitActions = { HabitRowActions({}, {}, {}, {}, {}) },
+            onAddHabit = {}, onOpenPlan = {}, initiallyExpandedHabitId = expandedId
         )
     }
 
 @ScreenPreview @Composable fun HomeLight() = Home(false, fewHabits, 2)
 @ScreenPreview @Composable fun HomeDark() = Home(true, fewHabits, 1, undo = "Marked done")
+@ScreenPreview @Composable fun HomeOptionsLight() = Home(false, fewHabits, 1, expandedId = "1")
+@ScreenPreview @Composable fun HomeOptionsDark() = Home(true, fewHabits, 1, expandedId = "2")
 @ScreenPreview @Composable fun HomeManyLight() = Home(false, manyHabits, 3)
 @ScreenPreview @Composable fun HomeEmptyDark() = Home(true, emptyList(), 0)
 

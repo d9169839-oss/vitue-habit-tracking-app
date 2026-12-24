@@ -31,8 +31,14 @@
     <string name="home_state_done">Done</string>
     <string name="home_state_rest">Rest day</string>
     <string name="home_state_open">Not done</string>
-    <string name="home_action_mark_done">Mark done</string>
-    <string name="home_action_mark_open">Mark not done</string>
+    <string name="home_option_done">Mark as done</string>
+    <string name="home_option_not_done">Mark as not done</string>
+    <string name="home_option_rest">Rest day</string>
+    <string name="home_option_clear_rest">Clear rest day</string>
+    <string name="home_option_archive">Archive habit</string>
+    <string name="home_show_options">Show options</string>
+    <string name="home_hide_options">Hide options</string>
+    <string name="home_circle_label">%1$s: %2$s</string>
     <string name="home_action_rest">Mark as rest day</string>
     <string name="home_action_details">Show details and edit</string>
     <string name="home_action_edit">Edit habit</string>

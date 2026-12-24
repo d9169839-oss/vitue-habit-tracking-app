@@ -1,6 +1,9 @@
 package com.kryphralabs.virtue.habittracker.presentation.components
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -27,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,7 @@ enum class NavTab(@param:StringRes val label: Int, val icon: ImageVector) {
 
 private val NavBarHeight = 64.dp
 private val NavBarMargin = 16.dp
+private const val TAB_CHANGE_MILLIS = 180
 
 /** Space from the bottom of the window to just above the floating bar, system navigation included. */
 @Composable
@@ -81,12 +86,18 @@ fun FloatingNavBar(
         NavTab.entries.forEach { tab ->
             val isSelected = tab == selectedTab
             val label = stringResource(tab.label)
+            val pillColor by animateColorAsState(
+                if (isSelected) colors.selected else colors.selected.copy(alpha = 0f),
+                tween(TAB_CHANGE_MILLIS),
+                label = "tabPill"
+            )
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .then(if (isSelected) Modifier.background(colors.selected) else Modifier)
+                    .background(pillColor)
                     .selectable(selected = isSelected, role = Role.Tab) { onTabSelected(tab) }
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .animateContentSize(tween(TAB_CHANGE_MILLIS))
                     .padding(horizontal = if (isSelected) 16.dp else 0.dp)
                     .then(if (isSelected) Modifier else Modifier.semantics { contentDescription = label }),
                 verticalAlignment = Alignment.CenterVertically,

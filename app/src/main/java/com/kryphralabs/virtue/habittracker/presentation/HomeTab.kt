@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -83,7 +85,9 @@ import com.kryphralabs.virtue.habittracker.presentation.components.floatingNavBa
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitDetailSheet
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitDraft
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitEditorSheet
+import com.kryphralabs.virtue.habittracker.presentation.home.EXPAND_MILLIS
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitRow
+import com.kryphralabs.virtue.habittracker.presentation.home.HabitRowActions
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlock
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockPreferences
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockSnapshot
@@ -163,13 +167,18 @@ fun HomeTab(
         notice = UndoNotice(System.nanoTime(), message) { undo(); notice = null }
     }
 
-    fun toggle(entry: HabitDayEntry) {
+    // Leaves the day open again. Recording it as missed is what "rest day" is for.
+    fun clear(entry: HabitDayEntry) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        vm.clearCompletion(entry)
+        notice = null
+    }
+
+    fun toggle(entry: HabitDayEntry) {
         if (entry.status == HabitDayStatus.COMPLETED) {
-            // Unchecking leaves the day open. Recording it as missed is what "rest day" is for.
-            vm.clearCompletion(entry)
-            notice = null
+            clear(entry)
         } else {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             vm.toggleCompletion(entry)
             show(markedDone) { restore(entry) }
         }
@@ -179,6 +188,12 @@ fun HomeTab(
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         vm.markNotCompleted(entry)
         show(markedRest) { restore(entry) }
+    }
+
+    fun archive(entry: HabitDayEntry) {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        vm.archiveHabit(entry)
+        show(archived) { vm.unarchiveHabit(entry.habit.id) }
     }
 
     HomeContent(
@@ -193,9 +208,15 @@ fun HomeTab(
         undoMessage = notice?.message,
         onUndo = { notice?.undo?.invoke() },
         onSelectDate = vm::selectDate,
-        onToggle = ::toggle,
-        onRest = ::rest,
-        onOpenDetails = { detailEntry = it },
+        habitActions = { entry ->
+            HabitRowActions(
+                onToggleDone = { toggle(entry) },
+                onRest = { rest(entry) },
+                onClear = { clear(entry) },
+                onArchive = { archive(entry) },
+                onOpenDetails = { detailEntry = entry }
+            )
+        },
         onAddHabit = { editorDraft = HabitDraft(null, "", "", HabitTimeBlock.ANYTIME) },
         onOpenPlan = onOpenActiveProgram
     )
@@ -214,11 +235,7 @@ fun HomeTab(
                 )
             },
             onRest = { detailEntry = null; rest(entry) },
-            onArchive = {
-                detailEntry = null
-                vm.archiveHabit(entry)
-                show(archived) { vm.unarchiveHabit(entry.habit.id) }
-            }
+            onArchive = { detailEntry = null; archive(entry) }
         )
     }
 
@@ -252,12 +269,11 @@ internal fun HomeContent(
     undoMessage: String?,
     onUndo: () -> Unit,
     onSelectDate: (LocalDate) -> Unit,
-    onToggle: (HabitDayEntry) -> Unit,
-    onRest: (HabitDayEntry) -> Unit,
-    onOpenDetails: (HabitDayEntry) -> Unit,
+    habitActions: (HabitDayEntry) -> HabitRowActions,
     onAddHabit: () -> Unit,
     onOpenPlan: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initiallyExpandedHabitId: String? = null
 ) {
     val habits = state.habits
     val done = habits.count { it.status == HabitDayStatus.COMPLETED }
@@ -272,11 +288,25 @@ internal fun HomeContent(
     val showFilters = habits.size >= FILTER_CHIPS_MIN_HABITS
     val shownGroups = groups.filter { !showFilters || filter == null || it.first == filter }
 
+    // One habit shows its options at a time.
+    var expandedHabitId by rememberSaveable(selectedDate) { mutableStateOf(initiallyExpandedHabitId) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(expandedHabitId) {
+        val id = expandedHabitId ?: return@LaunchedEffect
+        delay(EXPAND_MILLIS.toLong())
+        // Lift the card if its options ended up behind the plan card or the navigation bar.
+        val layout = listState.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.key == id } ?: return@LaunchedEffect
+        val hidden = item.offset + item.size - (layout.viewportEndOffset - layout.afterContentPadding)
+        if (hidden > 0) listState.animateScrollBy(hidden.toFloat())
+    }
+
     val clearance = floatingNavBarClearance()
     val dockHeight = 88.dp + if (plans.isEmpty()) 0.dp else 72.dp
 
     Box(modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = clearance + dockHeight),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -324,9 +354,9 @@ internal fun HomeContent(
                     items(entries, key = { it.habit.id }) { entry ->
                         HabitRow(
                             entry = entry,
-                            onToggle = { onToggle(entry) },
-                            onRest = { onRest(entry) },
-                            onOpenDetails = { onOpenDetails(entry) },
+                            isExpanded = expandedHabitId == entry.habit.id,
+                            onExpandedChange = { expandedHabitId = if (it) entry.habit.id else null },
+                            actions = habitActions(entry),
                             modifier = Modifier.animateItem()
                         )
                     }

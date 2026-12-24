@@ -147,7 +147,8 @@ Top to bottom:
 3. **Habit list**, grouped by time of day with small overline labels (for example ANYTIME, EVENING with "After 5 PM").
    Current/anytime group first. Each row is a `GlassCard`, min height 72dp:
    - Leading 40dp icon tile, habit name (16sp bold, single line with ellipsis, never truncate before it has to), optional `StreakBadge`, trailing **48dp check circle**.
-   - **Tapping anywhere on the row toggles done.** Not just the circle.
+   - **The check circle toggles done in one tap.** Tapping the rest of the row opens a dropdown inside the same
+     card with three options: Mark as not done (or Mark as done), Rest day, Archive habit. One row is open at a time.
    - Done state: row tint = `successContainer`, name struck through at 55% opacity, circle filled `success` with white check.
    - Gestures (if feasible with the current list implementation): swipe right = done, swipe left = rest/skip. Also expose these as accessibility custom actions.
    - Long-press or row overflow opens details and edit. No helper text such as "Tap card for options".
@@ -264,7 +265,7 @@ If the project has screenshot tests (Paparazzi/Roborazzi), update the goldens fo
 - [ ] Contrast checked (at least 4.5:1 body) on every screen in both themes.
 - [ ] 130% font scale: nothing clipped or overlapping.
 - [ ] TalkBack labels present, targets at least 48dp.
-- [ ] Marking a habit done = one tap, with haptic and Undo.
+- [ ] Marking a habit done = one tap on the check circle, with haptic and Undo.
 - [ ] Works with 0, 1, 2, 3 and many habits, and with 0, 1, 2, 3 active plans.
 - [ ] Back stack, deep links and saved state unchanged.
 - [ ] Build, lint and tests pass.

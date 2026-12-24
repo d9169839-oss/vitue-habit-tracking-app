@@ -10,8 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -53,8 +51,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import java.time.LocalDate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,11 +75,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.kryphralabs.virtue.habittracker.presentation.components.FloatingNavBar
 import com.kryphralabs.virtue.habittracker.presentation.components.NavTab
 import com.kryphralabs.virtue.habittracker.domain.model.program.ProgramStatus
@@ -91,6 +84,7 @@ import com.kryphralabs.virtue.habittracker.presentation.auth.SessionState
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlock
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockPreferences
 import com.kryphralabs.virtue.habittracker.presentation.home.HomeViewModel
+import com.kryphralabs.virtue.habittracker.presentation.navigation.KeepAliveTabs
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingPreferences
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.VirtueOnboardingScreen
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramsTab
@@ -104,20 +98,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private enum class AppTab(val route: String) {
-    HOME("tab_home"),
-    PROGRAMS("tab_programs"),
-    HISTORY("tab_history"),
-    PROFILE("tab_profile");
-
-    companion object {
-        fun fromRoute(route: String?): AppTab =
-            entries.firstOrNull { it.route == route } ?: HOME
-    }
-}
+private enum class AppTab { HOME, PROGRAMS, HISTORY, PROFILE }
 
 /**
- * App-level composition only: owns native Jetpack Navigation bottom tabs, shared banners, and
+ * App-level composition only: owns the bottom tabs, shared banners, and
  * floating bottom navigation chrome.
  */
 @Composable
@@ -193,52 +177,16 @@ fun App(
         }
     }
 
-    // Enterprise native Android bottom navigation: dedicated Jetpack Navigation Compose NavHost
-    // with multi-back-stack state preservation (saveState/restoreState/launchSingleTop) and
-    // zero-delay two-frame optimistic bottom-bar commit so tapping a tab highlights immediately
-    // on frame 1 before NavHost composes the destination on the next vsync.
     val appViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
-    val tabNavController = rememberNavController()
-    val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
-    val currentNavTab = AppTab.fromRoute(navBackStackEntry?.destination?.route)
-    var pendingNavTab by remember { mutableStateOf<AppTab?>(null) }
-    val selectedTab = pendingNavTab ?: currentNavTab
+    var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
 
     var programsFullScreen by remember { mutableStateOf(false) }
     var targetActiveEnrollmentId by remember { mutableStateOf<String?>(null) }
     var navigationLoadingMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(currentNavTab) {
-        if (currentNavTab != AppTab.PROGRAMS) {
-            programsFullScreen = false
-        }
-    }
-
-    LaunchedEffect(pendingNavTab) {
-        val target = pendingNavTab ?: return@LaunchedEffect
-        if (target == currentNavTab) {
-            pendingNavTab = null
-            return@LaunchedEffect
-        }
-        // Let the updated bottom-bar active state paint on this frame before composing the target tab.
-        withFrameNanos {}
-        tabNavController.navigate(target.route) {
-            popUpTo(tabNavController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-        pendingNavTab = null
-    }
-
-    val selectTab: (AppTab) -> Unit = remember(tabNavController) {
-        { tab ->
-            if (tab != AppTab.PROGRAMS) {
-                programsFullScreen = false
-            }
-            pendingNavTab = tab
-        }
+    val selectTab: (AppTab) -> Unit = { tab ->
+        if (tab != AppTab.PROGRAMS) programsFullScreen = false
+        selectedTab = tab
     }
     val isOnline = rememberInternetConnectivity()
     var showOnlineBanner by remember { mutableStateOf(false) }
@@ -328,23 +276,18 @@ fun App(
                 )
             }
 
-            // Native Jetpack Navigation Compose NavHost for top-level tabs:
-            // Only the active tab lives in composition (zero 4-screen recomposition overhead),
-            // while ViewModels stay scoped to App and scroll state is preserved by saveState/restoreState.
-            NavHost(
-                navController = tabNavController,
-                startDestination = AppTab.HOME.route,
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { EnterTransition.None },
-                popExitTransition = { ExitTransition.None },
+            KeepAliveTabs(
+                selected = selectedTab,
+                tabs = AppTab.entries,
+                canPreload = hasLoadedInitialHomeData,
+                resetKey = homeFocusSignal,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-            ) {
-                composable(AppTab.HOME.route) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        HomeTab(
+            ) { tab, isShown ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    when (tab) {
+                        AppTab.HOME -> HomeTab(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             vm = homeViewModel,
                             userDisplayName = displayName,
@@ -355,13 +298,9 @@ fun App(
                                 selectTab(AppTab.PROGRAMS)
                             }
                         )
-                    }
-                }
-                composable(AppTab.PROGRAMS.route) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        ProgramsTab(
+                        AppTab.PROGRAMS -> ProgramsTab(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
-                            visible = true,
+                            visible = isShown,
                             recommendedProgramId = recommendedProgramId,
                             onFullScreenChange = { programsFullScreen = it },
                             openActiveEnrollmentId = targetActiveEnrollmentId,
@@ -374,20 +313,12 @@ fun App(
                             },
                             vm = programsViewModel
                         )
-                    }
-                }
-                composable(AppTab.HISTORY.route) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        HistoryTab(
+                        AppTab.HISTORY -> HistoryTab(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             vm = hiltViewModel(viewModelStoreOwner = appViewModelStoreOwner),
                             onNavigateToHome = { selectTab(AppTab.HOME) }
                         )
-                    }
-                }
-                composable(AppTab.PROFILE.route) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        ProfileTab(
+                        AppTab.PROFILE -> ProfileTab(
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                             isOnline = isOnline,
                             onSignOut = onSignOut,
