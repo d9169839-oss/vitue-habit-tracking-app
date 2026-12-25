@@ -1,5 +1,8 @@
 package com.kryphralabs.virtue.habittracker.reminders
 
+import com.kryphralabs.virtue.habittracker.R
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.notificationTitle
+import java.time.LocalTime
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -13,11 +16,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.kryphralabs.virtue.habittracker.MainActivity
-import java.time.LocalDate
-import kotlin.math.abs
 
 /**
- * Builds and posts daily motivational notifications and individual / summary habit reminders.
+ * Posts the daily check-in.
  */
 object HabitNotificationHelper {
     const val CHANNEL_ID = "daily_habit_reminders_v2"
@@ -25,19 +26,6 @@ object HabitNotificationHelper {
     private const val MOTIVATION_NOTIFICATION_ID = 8000
     private const val SUMMARY_NOTIFICATION_ID = 8001
     private const val HABIT_NOTIFICATION_BASE_ID = 8100
-
-    private val dailyMotivationalQuotes = listOf(
-        "One small promise kept today is more than enough. Show up gently.",
-        "Progress isn't all-or-nothing. Even two calm minutes keep your rhythm alive.",
-        "Need a slower pace today? Take a gentle rest day — your momentum is safe.",
-        "Breathe first, drop your shoulders, then pick the easiest ritual on your list.",
-        "Small, steady habits quietly reshape how your days feel. Start light today.",
-        "Be kind to yourself today — consistency grows from care, never guilt.",
-        "You don't need a perfect day. One tiny step forward still counts.",
-        "Pause for a quiet moment with yourself. Your calm space is ready whenever you are.",
-        "Honor your energy today — whether that means a full ritual or gentle rest.",
-        "Every calm check-in is a quiet vote for the life you want to feel at home in."
-    )
 
     fun hasNotificationPermission(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
@@ -55,102 +43,53 @@ object HabitNotificationHelper {
         }
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Gentle Daily Check-Ins & Reminders",
+            context.getString(R.string.notification_channel),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Calm daily reflections and gentle reminders for your active rituals."
+            description = context.getString(R.string.notification_channel_body)
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
     }
 
-    fun getTodayMotivationalQuote(epochDay: Long = LocalDate.now().toEpochDay()): String {
-        val index = abs(epochDay.toInt()) % dailyMotivationalQuotes.size
-        return dailyMotivationalQuotes[index]
-    }
-
-    /**
-     * Posts a single consolidated notification per reminder slot combining today's motivational
-     * prompt with an expandable summary of active/pending habits, avoiding notification spam.
-     */
+    /** One message per reminder time: what is left today, in one line. */
     @SuppressLint("MissingPermission")
     fun showDailyMotivationAndHabitReminders(
         context: Context,
         activeHabitTitles: List<String>,
-        pendingHabitTitles: List<String>,
-        completedCount: Int,
-        slot: String = HabitReminderScheduler.SLOT_EVENING
+        pendingHabitTitles: List<String>
     ): Boolean {
         if (!hasNotificationPermission(context)) return false
         ensureChannel(context)
 
-        val openAppIntent = createOpenAppPendingIntent(context)
-        val quote = getTodayMotivationalQuote()
-        val totalCount = activeHabitTitles.size
-        val remainingCount = pendingHabitTitles.size
         val notificationManager = NotificationManagerCompat.from(context)
-
-        // Clean up any legacy multi-notification IDs from earlier app versions.
+        // Earlier versions posted one notification per habit.
         runCatching {
             notificationManager.cancel(MOTIVATION_NOTIFICATION_ID)
             for (i in 0..4) notificationManager.cancel(HABIT_NOTIFICATION_BASE_ID + i)
         }
 
-        val slotPrefix = when (slot) {
-            HabitReminderScheduler.SLOT_MORNING -> "✨ Morning Check-In"
-            HabitReminderScheduler.SLOT_AFTERNOON -> "🌿 Midday Pause"
-            else -> "🌙 Evening Check-In"
+        val others = pendingHabitTitles.size - 1
+        val text = when {
+            activeHabitTitles.isEmpty() -> context.getString(R.string.notification_no_habits)
+            pendingHabitTitles.isEmpty() -> context.getString(R.string.notification_all_done)
+            others == 0 -> context.getString(R.string.notification_one_left, pendingHabitTitles.first())
+            else -> context.resources.getQuantityString(
+                R.plurals.notification_more_left, others, pendingHabitTitles.first(), others
+            )
         }
-
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(com.kryphralabs.virtue.habittracker.R.drawable.ic_notification_logo)
+            .setSmallIcon(R.drawable.ic_notification_logo)
             .setColor(0xFFE0A97E.toInt())
-            .setContentIntent(openAppIntent)
+            .setContentTitle(context.getString(notificationTitle(LocalTime.now())))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(createOpenAppPendingIntent(context))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-
-        if (totalCount == 0) {
-            val body = "$quote\n\nTap to add a tiny daily ritual or explore a guided plan in Virtue."
-            builder
-                .setContentTitle("$slotPrefix • A quiet moment for you")
-                .setContentText(quote)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-        } else {
-            val title = when {
-                remainingCount == 0 -> "✅ $slotPrefix • All $totalCount Rituals Honored"
-                remainingCount == 1 -> "$slotPrefix • 1 Gentle Ritual: ${pendingHabitTitles.first()}"
-                else -> "$slotPrefix • $remainingCount Gentle Rituals Waiting"
-            }
-            val collapsedText = if (remainingCount > 0) {
-                "Waiting: ${pendingHabitTitles.take(3).joinToString(", ")}" +
-                    if (remainingCount > 3) " +${remainingCount - 3} more" else ""
-            } else {
-                quote
-            }
-            val inboxStyle = NotificationCompat.InboxStyle()
-                .setBigContentTitle(title)
-                .setSummaryText("$completedCount/$totalCount honored • Tap to check in or rest")
-                .addLine(quote)
-
-            val pendingSet = pendingHabitTitles.toSet()
-            val orderedHabits = pendingHabitTitles + activeHabitTitles.filterNot { it in pendingSet }
-            val maxHabitLines = 5
-            orderedHabits.take(maxHabitLines).forEach { habitTitle ->
-                val line = if (habitTitle in pendingSet) "⏳ $habitTitle" else "✓ $habitTitle"
-                inboxStyle.addLine(line)
-            }
-            if (orderedHabits.size > maxHabitLines) {
-                inboxStyle.addLine("+${orderedHabits.size - maxHabitLines} more habits in Virtue")
-            }
-
-            builder
-                .setContentTitle(title)
-                .setContentText(collapsedText)
-                .setStyle(inboxStyle)
-        }
 
         runCatching {
             notificationManager.notify(SUMMARY_NOTIFICATION_ID, builder.build())

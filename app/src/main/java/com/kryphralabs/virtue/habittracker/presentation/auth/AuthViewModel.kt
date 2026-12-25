@@ -2,6 +2,7 @@ package com.kryphralabs.virtue.habittracker.presentation.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kryphralabs.virtue.habittracker.domain.model.AuthFailure
 import com.kryphralabs.virtue.habittracker.domain.model.AuthOutcome
 import com.kryphralabs.virtue.habittracker.domain.repository.AccountReauthMethod
 import com.kryphralabs.virtue.habittracker.domain.repository.DeleteReauthCredential
@@ -34,16 +35,16 @@ class AuthViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
     private val _events = MutableSharedFlow<AuthEvent>(extraBufferCapacity = 1)
     val events = _events.asSharedFlow()
-    fun showError(message: String) = _uiState.update { it.copy(errorMessage = message) }
-    fun clearMessages() = _uiState.update { it.copy(errorMessage = null, infoMessage = null) }
-    fun onNameChanged(value: String) = _uiState.update { it.copy(name = value, errorMessage = null) }
-    fun onEmailChanged(value: String) = _uiState.update { it.copy(email = value, errorMessage = null) }
-    fun onPasswordChanged(value: String) = _uiState.update { it.copy(password = value, errorMessage = null) }
-    fun onConfirmPasswordChanged(value: String) = _uiState.update { it.copy(confirmPassword = value, errorMessage = null) }
+    fun showError(message: String) = _uiState.update { it.copy(errorMessage = message, failure = AuthFailure.OTHER) }
+    fun clearMessages() = _uiState.update { it.copy(errorMessage = null, failure = null, infoMessage = null) }
+    fun onNameChanged(value: String) = _uiState.update { it.copy(name = value, errorMessage = null, failure = null) }
+    fun onEmailChanged(value: String) = _uiState.update { it.copy(email = value, errorMessage = null, failure = null) }
+    fun onPasswordChanged(value: String) = _uiState.update { it.copy(password = value, errorMessage = null, failure = null) }
+    fun onConfirmPasswordChanged(value: String) = _uiState.update { it.copy(confirmPassword = value, errorMessage = null, failure = null) }
     fun signIn() = execute { signInUseCase(_uiState.value.email, _uiState.value.password) }
     fun register() {
         if (_uiState.value.password != _uiState.value.confirmPassword) {
-            _uiState.update { it.copy(errorMessage = "Passwords do not match.") }
+            _uiState.update { it.copy(errorMessage = "Passwords do not match.", failure = AuthFailure.PASSWORD_RULE) }
             return
         }
         execute { registerUseCase(_uiState.value.name, _uiState.value.email, _uiState.value.password) }
@@ -58,7 +59,7 @@ class AuthViewModel @Inject constructor(
     ) {
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, failure = null, infoMessage = null) }
             try {
                 signOutUseCase(forceDiscardUnsynced)
                     .onSuccess {
@@ -93,7 +94,7 @@ class AuthViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
         val useCase = deleteAccountUseCase ?: return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, failure = null, infoMessage = null) }
             try {
                 useCase(credential)
                     .onSuccess {
@@ -128,7 +129,7 @@ class AuthViewModel @Inject constructor(
     fun sendPasswordReset() {
         val email = _uiState.value.email
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, failure = null, infoMessage = null) }
             try {
                 sendPasswordResetUseCase(email)
                     .onSuccess { _uiState.update { it.copy(isLoading = false, infoMessage = "If an account exists for that email, a reset email has been requested.") } }
@@ -155,7 +156,7 @@ class AuthViewModel @Inject constructor(
     private fun execute(operation: suspend () -> AuthOutcome) {
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, failure = null, infoMessage = null) }
             // Unexpected infrastructure errors become UI state rather than crashing the screen.
             val outcome = try {
                 operation()
@@ -171,26 +172,33 @@ class AuthViewModel @Inject constructor(
             }
             when (outcome) {
                 is AuthOutcome.Success -> {
-                    _uiState.update { it.copy(isLoading = false, password = "", confirmPassword = "") }
+                    _uiState.update { it.copy(isLoading = false, password = "", confirmPassword = "", isNewAccount = outcome.isNewAccount) }
                     _events.emit(AuthEvent.Authenticated)
                 }
                 is AuthOutcome.Failure -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = normalizeAuthError(outcome.message))
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = normalizeAuthError(outcome.message),
+                        failure = if (isNetworkIssue(outcome.message)) AuthFailure.OFFLINE else outcome.reason
+                    )
                 }
             }
         }
     }
 
-    private fun normalizeAuthError(rawMessage: String): String {
+    private fun isNetworkIssue(rawMessage: String): Boolean {
         val lower = rawMessage.lowercase()
-        val isNetworkIssue = lower.contains("network error") ||
+        return lower.contains("network error") ||
             lower.contains("unable to resolve host") ||
             lower.contains("failed to connect") ||
             lower.contains("no internet") ||
             lower.contains("network is unreachable") ||
             lower.contains("sockettimeout") ||
             lower.contains("connection reset")
-        return if (isNetworkIssue) {
+    }
+
+    private fun normalizeAuthError(rawMessage: String): String {
+        return if (isNetworkIssue(rawMessage)) {
             "You're offline. Connect to the internet and try again."
         } else {
             rawMessage

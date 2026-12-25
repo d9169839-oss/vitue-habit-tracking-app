@@ -75,14 +75,11 @@ class HabitReminderWorker @AssistedInject constructor(
             val pendingHabitTitles = activeHabits
                 .filter { it.id !in completedHabitIds }
                 .map { it.title }
-            val completedCount = activeHabits.size - pendingHabitTitles.size
 
             val posted = HabitNotificationHelper.showDailyMotivationAndHabitReminders(
                 context = applicationContext,
                 activeHabitTitles = activeHabitTitles,
-                pendingHabitTitles = pendingHabitTitles,
-                completedCount = completedCount,
-                slot = effectiveSlot
+                pendingHabitTitles = pendingHabitTitles
             )
 
             if (posted && !forceShow) {

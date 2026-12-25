@@ -135,7 +135,7 @@ internal fun SessionTimerSheet(
                 Text(
                     text = if (left == 0L) stringResource(R.string.plan_time_up)
                     else String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60),
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "lnum, tnum"),
                     fontSize = if (left == 0L) 24.sp else 40.sp,
                     lineHeight = 44.sp
                 )

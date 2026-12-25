@@ -2,6 +2,7 @@ package com.kryphralabs.virtue.habittracker.presentation.navigation
 
 import com.kryphralabs.virtue.habittracker.domain.model.User
 import com.kryphralabs.virtue.habittracker.presentation.auth.SessionState
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -36,9 +37,9 @@ class AppStartupRoutingTest {
     }
 
     @Test
-    fun returningSignedOutUserSkipsWelcomeOnboardingAndRoutesToAuthGateway() {
+    fun returningSignedOutUserRoutesToSignIn() {
         assertEquals(
-            AppRoutes.AUTH_GATEWAY,
+            AppRoutes.LOGIN,
             resolvePostSplashDestination(
                 session = SessionState.SignedOut,
                 hasSeenWelcomeOnboarding = true
@@ -90,11 +91,21 @@ class AppStartupRoutingTest {
             )
         )
         assertEquals(
-            AppRoutes.AUTH_GATEWAY,
+            AppRoutes.LOGIN,
             resolveInitialStartDestination(
                 initialSession = SessionState.SignedOut,
                 hasSeenWelcomeOnboarding = true
             )
         )
+    }
+
+    @Test
+    fun unfinishedOnboardingReopensWhereItWasLeft() {
+        fun route(step: OnboardingStep) =
+            resolvePostSplashDestination(SessionState.SignedOut, hasSeenWelcomeOnboarding = false, savedStep = step)
+
+        assertEquals(AppRoutes.ONBOARDING, route(OnboardingStep.HABITS))
+        assertEquals(AppRoutes.AUTH_GATEWAY, route(OnboardingStep.READY))
+        assertEquals(AppRoutes.AUTH_GATEWAY, route(OnboardingStep.SKIPPED))
     }
 }

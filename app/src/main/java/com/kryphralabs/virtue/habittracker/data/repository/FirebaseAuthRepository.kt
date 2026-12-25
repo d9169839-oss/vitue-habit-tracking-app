@@ -11,6 +11,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.kryphralabs.virtue.habittracker.domain.model.AuthFailure
 import com.kryphralabs.virtue.habittracker.domain.model.AuthOutcome
 import com.kryphralabs.virtue.habittracker.domain.model.User
 import com.kryphralabs.virtue.habittracker.domain.repository.AccountReauthMethod
@@ -92,13 +93,13 @@ class FirebaseAuthRepository @Inject constructor(
             }
             profileRefreshSignal.value = profileRefreshSignal.value + 1L
         }
-        currentUser(fallbackDisplayName = name)
+        currentUser(fallbackDisplayName = name, isNewAccount = true)
     }
 
     override suspend fun signInWithGoogle(idToken: String): AuthOutcome = safely {
         pendingDisplayName = null
-        firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        currentUser()
+        val result = firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        currentUser(isNewAccount = result.additionalUserInfo?.isNewUser == true)
     }
 
     override suspend fun sendPasswordReset(email: String): Result<Unit> = try {
@@ -163,18 +164,30 @@ class FirebaseAuthRepository @Inject constructor(
         firebaseAuth.signOut()
     }
 
-    private fun currentUser(fallbackDisplayName: String? = null): AuthOutcome {
+    private fun currentUser(fallbackDisplayName: String? = null, isNewAccount: Boolean = false): AuthOutcome {
         val user = firebaseAuth.currentUser
             ?: return AuthOutcome.Failure("No authenticated session was found.")
         val resolvedName = user.displayName?.takeIf(String::isNotBlank)
             ?: fallbackDisplayName?.takeIf(String::isNotBlank)
-        return AuthOutcome.Success(User(user.uid, user.email, resolvedName))
+        return AuthOutcome.Success(User(user.uid, user.email, resolvedName), isNewAccount)
     }
 
     private suspend fun safely(block: suspend () -> AuthOutcome): AuthOutcome = try {
         block()
     } catch (error: Exception) {
-        AuthOutcome.Failure(mapFriendlyAuthError(error))
+        AuthOutcome.Failure(mapFriendlyAuthError(error), error.reason())
+    }
+
+    private fun Exception.reason(): AuthFailure = when (this) {
+        is FirebaseNetworkException -> AuthFailure.OFFLINE
+        is FirebaseAuthUserCollisionException -> AuthFailure.EMAIL_TAKEN
+        // A subclass of the credentials error, so it has to come first.
+        is FirebaseAuthWeakPasswordException -> AuthFailure.PASSWORD_RULE
+        is FirebaseAuthInvalidUserException ->
+            if (errorCode == "ERROR_USER_DISABLED") AuthFailure.OTHER else AuthFailure.WRONG_CREDENTIALS
+        is FirebaseAuthInvalidCredentialsException ->
+            if (errorCode == "ERROR_INVALID_EMAIL") AuthFailure.EMAIL_INVALID else AuthFailure.WRONG_CREDENTIALS
+        else -> AuthFailure.OTHER
     }
 
     private fun mapFriendlyAuthError(error: Exception): String = when (error) {
@@ -187,7 +200,11 @@ class FirebaseAuthRepository @Inject constructor(
         is FirebaseAuthWeakPasswordException ->
             "Choose a stronger password with at least 8 characters and a number."
         is FirebaseAuthInvalidUserException ->
-            "We couldn't find an account matching those details."
+            if (error.errorCode == "ERROR_USER_DISABLED") {
+                "This account has been disabled. Contact support for help."
+            } else {
+                "We couldn't find an account matching those details."
+            }
         is FirebaseAuthInvalidCredentialsException ->
             "Invalid email or password. Please check your credentials and try again."
         is FirebaseAuthException -> when (error.errorCode) {
@@ -195,8 +212,8 @@ class FirebaseAuthRepository @Inject constructor(
             "ERROR_OPERATION_NOT_ALLOWED" -> "This sign-in method is currently unavailable."
             "ERROR_REQUIRES_RECENT_LOGIN" -> "Please sign in again to verify your identity."
             "ERROR_INVALID_EMAIL" -> "Enter a valid email address."
-            else -> "Authentication failed. Please try again."
+            else -> "Something went wrong on our side. Please try again."
         }
-        else -> "Authentication failed. Please try again."
+        else -> "Something went wrong on our side. Please try again."
     }
 }

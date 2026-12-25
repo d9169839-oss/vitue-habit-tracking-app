@@ -1,14 +1,7 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
 import androidx.compose.ui.res.stringResource
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -26,22 +19,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,23 +41,12 @@ import androidx.compose.runtime.setValue
 import java.time.LocalDate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,11 +62,11 @@ import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlockPrefe
 import com.kryphralabs.virtue.habittracker.presentation.home.HomeViewModel
 import com.kryphralabs.virtue.habittracker.presentation.navigation.KeepAliveTabs
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingPreferences
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSuggestions
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.VirtueOnboardingScreen
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramsTab
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramsViewModel
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueGlassTokens
-import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 import com.kryphralabs.virtue.habittracker.presentation.theme.virtueCanvasBackground
 import com.kryphralabs.virtue.habittracker.reminders.HabitReminderScheduler
@@ -133,49 +107,58 @@ fun App(
     var recommendedProgramId by remember(userId) {
         mutableStateOf(OnboardingPreferences.getRecommendedProgramForUser(context, userId))
     }
-    var showNotificationRationaleDialog by remember(userId) { mutableStateOf(false) }
+    val pendingAnswers by remember { OnboardingPreferences.answers(context) }.collectAsStateWithLifecycle()
+    var isFirstVisit by remember(userId) {
+        mutableStateOf(userId != null && OnboardingPreferences.isFirstVisit(context, userId))
+    }
+    val hasLoadedEverything = userId != null && hasLoadedInitialHomeData && !programsState.isInitialLoading
+    var isAddingAnswers by remember { mutableStateOf(false) }
 
-    // Apply any pre-auth interactive onboarding choices once on first sign-in so Home opens
-    // pre-populated and personalized — zero duplicate onboarding tour.
-    LaunchedEffect(userId, hasLoadedInitialHomeData) {
-        if (userId == null || !hasLoadedInitialHomeData) return@LaunchedEffect
-        val pendingDraft = OnboardingPreferences.getPendingDraft(context)
-        val alreadyCompleted = OnboardingPreferences.hasCompletedOnboarding(context, userId)
-
-        if (pendingDraft != null) {
-            pendingDraft.recommendedProgramId?.let { templateId ->
-                OnboardingPreferences.saveRecommendedProgramForUser(context, userId, templateId)
-                recommendedProgramId = templateId
-            }
-
-            if (!alreadyCompleted && habits.isEmpty()) {
-                val cadence = pendingDraft.reminderCadence
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        val scheduler = HabitReminderScheduler(context.applicationContext)
-                        scheduler.setDailyMotivationEnabled(cadence.dailyMotivationEnabled)
-                        scheduler.setReminderTime(cadence.primaryHour, cadence.primaryMinute)
-                        scheduler.setRemindersEnabled(cadence.remindersEnabled)
-                    }
-                }
-                pendingDraft.starterHabits.forEach { (title, description) ->
-                    val alreadyExists = habits.any { it.habit.title.equals(title, ignoreCase = true) }
-                    if (!alreadyExists) {
-                        val inferredBlock = HabitTimeBlock.inferFromText(title, description)
-                        HabitTimeBlockPreferences.setForTitle(context, title, inferredBlock)
-                        homeViewModel.addHabit(
-                            title = title,
-                            description = description,
-                            onError = {}
-                        )
-                    }
+    // Puts the first day into the account. Whatever cannot be saved stays on the phone for next time.
+    LaunchedEffect(userId, hasLoadedEverything, isAddingAnswers, pendingAnswers?.isNewAccount) {
+        val answers = pendingAnswers ?: return@LaunchedEffect
+        if (userId == null || !hasLoadedEverything || !(answers.isNewAccount || isAddingAnswers)) return@LaunchedEffect
+        if (answers.isNewAccount) {
+            isFirstVisit = true
+            OnboardingPreferences.setFirstVisit(context, userId, true)
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val scheduler = HabitReminderScheduler(context.applicationContext)
+                    answers.reminder?.let { scheduler.setReminderTime(it.hour, it.minute) }
+                    // One message a day, as promised, and none for people who were never asked.
+                    scheduler.setDailyMotivationEnabled(false)
+                    scheduler.setRemindersEnabled(answers.wantsReminder)
                 }
             }
+        }
+        val existing = habits.map { it.habit.title.lowercase() }.toSet()
+        val isSaved = !answers.hasContent || answers.chosenHabits
+            .filterNot { it.title.lowercase() in existing }
+            .map { habit ->
+                HabitTimeBlockPreferences.setForTitle(context, habit.title, habit.block)
+                homeViewModel.addHabitAndWait(habit.title)
+            }
+            .all { it }
+        if (!isSaved) return@LaunchedEffect
+        answers.plan?.takeIf { answers.hasContent }?.let { plan ->
+            OnboardingPreferences.saveRecommendedProgramForUser(context, userId, plan.id)
+            if (activePlans.none { it.enrollment.templateId == plan.id }) {
+                programsViewModel.startProgram(
+                    plan.id,
+                    LocalDate.now().toEpochDay(),
+                    OnboardingSuggestions.preferencesFor(plan, answers.minutes)
+                )
+            }
+        }
+        isAddingAnswers = false
+        OnboardingPreferences.clearAnswers(context)
+    }
 
-            OnboardingPreferences.markOnboardingCompleted(context, userId)
-            OnboardingPreferences.clearPendingDraft(context)
-        } else if (!alreadyCompleted) {
-            OnboardingPreferences.markOnboardingCompleted(context, userId)
+    // Answers that were never finished say nothing about an account that already exists.
+    LaunchedEffect(userId, pendingAnswers) {
+        val answers = pendingAnswers
+        if (userId != null && answers != null && !answers.isNewAccount && !answers.hasContent) {
+            OnboardingPreferences.clearAnswers(context)
         }
     }
 
@@ -207,31 +190,6 @@ fun App(
             selectTab(AppTab.HOME)
             homeViewModel.selectDate(LocalDate.now())
         }
-    }
-
-    // Request POST_NOTIFICATIONS calmly via a warm Virtue rationale dialog (never cold-firing a
-    // raw system prompt on arrival, and respecting users who chose Quiet Mode during onboarding).
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { /* User choice is respected; reminders can always be managed in Profile. */ }
-
-    LaunchedEffect(userId, showOnboarding, hasLoadedInitialHomeData) {
-        if (userId == null || showOnboarding || !hasLoadedInitialHomeData) return@LaunchedEffect
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        ) return@LaunchedEffect
-
-        // Wait briefly so pre-auth cadence preferences apply and Home settles calmly.
-        delay(700L)
-        val shouldShowRationale = withContext(Dispatchers.IO) {
-            val prefs = context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
-            if (prefs.getBoolean("requested", false)) return@withContext false
-            runCatching { HabitReminderScheduler(context.applicationContext).isRemindersEnabled() }
-                .getOrDefault(true)
-        }
-        if (!shouldShowRationale) return@LaunchedEffect
-        showNotificationRationaleDialog = true
     }
 
     LaunchedEffect(isOnline) {
@@ -300,6 +258,11 @@ fun App(
                             vm = homeViewModel,
                             userDisplayName = displayName,
                             activePlans = activePlans,
+                            isFirstVisit = isFirstVisit,
+                            onFirstVisitDone = {
+                                isFirstVisit = false
+                                userId?.let { OnboardingPreferences.setFirstVisit(context, it, false) }
+                            },
                             onOpenActiveProgram = { enrollmentId ->
                                 targetActiveEnrollmentId = enrollmentId
                                 programsFullScreen = true
@@ -381,7 +344,6 @@ fun App(
                     }
                 },
                 onFinishOnboarding = { openProgramsTab ->
-                    OnboardingPreferences.markOnboardingCompleted(context, userId)
                     showOnboarding = false
                     if (openProgramsTab) {
                         selectTab(AppTab.PROGRAMS)
@@ -390,57 +352,23 @@ fun App(
             )
         }
 
-        if (showNotificationRationaleDialog) {
+        val answers = pendingAnswers
+        if (hasLoadedEverything && answers != null && answers.hasContent && !answers.isNewAccount && !isAddingAnswers) {
             AlertDialog(
-                onDismissRequest = {
-                    showNotificationRationaleDialog = false
-                    context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
-                        .edit().putBoolean("requested", true).apply()
-                },
-                containerColor = VirtueLuxury.SmokedCard,
-                titleContentColor = VirtueLuxury.AlabasterText,
-                textContentColor = VirtueLuxury.StoneMuted,
-                shape = RoundedCornerShape(24.dp),
-                title = {
-                    Text(
-                        text = stringResource(R.string.app_gentle_check_ins_never_spam),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                },
+                onDismissRequest = { OnboardingPreferences.clearAnswers(context) },
+                title = { Text(stringResource(R.string.add_answers_title), style = MaterialTheme.typography.headlineSmall) },
                 text = {
-                    Text(
-                        text = stringResource(R.string.app_virtue_can_send_calm_reminder),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    val names = answers.chosenHabits.map { it.title } + listOfNotNull(answers.plan?.title)
+                    Text(names.joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
                 },
                 confirmButton = {
-                    Button(
-                        onClick = {
-                            showNotificationRationaleDialog = false
-                            context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
-                                .edit().putBoolean("requested", true).apply()
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = VirtueLuxury.Hearth,
-                            contentColor = VirtueLuxury.OnHearth
-                        )
-                    ) {
-                        Text(stringResource(R.string.app_allow_gentle_reminders), fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { isAddingAnswers = true }) {
+                        Text(stringResource(R.string.add_answers_yes), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showNotificationRationaleDialog = false
-                            context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
-                                .edit().putBoolean("requested", true).apply()
-                        }
-                    ) {
-                        Text(stringResource(R.string.app_not_right_now), color = VirtueLuxury.StoneMuted)
+                    TextButton(onClick = { OnboardingPreferences.clearAnswers(context) }) {
+                        Text(stringResource(R.string.add_answers_no))
                     }
                 }
             )

@@ -1,5 +1,17 @@
 package com.kryphralabs.virtue.habittracker.preview
 
+import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlock
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingStep
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSlot
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingNeed
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingFlow
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingAnswers
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.DraftHabit
+import com.kryphralabs.virtue.habittracker.presentation.auth.SignUpScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.SignInScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.ResetPasswordScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.CreateAccountScreen
+import com.kryphralabs.virtue.habittracker.domain.model.AuthFailure
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,10 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kryphralabs.virtue.habittracker.presentation.auth.AuthGatewayContent
 import com.kryphralabs.virtue.habittracker.presentation.auth.AuthUiState
-import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingReminderCadence
-import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSanctuaryDraft
 import com.kryphralabs.virtue.habittracker.domain.model.Habit
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayEntry
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayStatus
@@ -221,33 +230,78 @@ private fun Guide(dark: Boolean) = VirtueHabitTheme(darkTheme = dark) {
 @ScreenPreview @Composable fun GuideDark() = Guide(true)
 
 @Composable
-private fun SignUp(dark: Boolean, draft: OnboardingSanctuaryDraft?) = VirtueHabitTheme(darkTheme = dark) {
-    AuthGatewayContent(
-        state = AuthUiState(), pendingDraft = draft, onContinueWithEmail = {}, onGoogle = {}, onError = {}
+private fun Onboarding(dark: Boolean, step: OnboardingStep, edit: OnboardingAnswers.() -> OnboardingAnswers = { this }) =
+    VirtueHabitTheme(darkTheme = dark) {
+        OnboardingFlow(answers.copy(step = step).edit(), onAnswers = {}, onFinish = {}, onSignIn = {})
+    }
+
+private val answers = OnboardingAnswers(
+    step = OnboardingStep.READY,
+    need = OnboardingNeed.SLEEP,
+    slot = OnboardingSlot.EVENING,
+    minutes = 10,
+    habits = listOf(
+        DraftHabit("5-Min Morning Daylight", HabitTimeBlock.MORNING, 5, isChosen = true),
+        DraftHabit("Dim Lights 30 Min Before Bed", HabitTimeBlock.EVENING, 2, isChosen = true),
+        DraftHabit("Charge Phone Away From Bed", HabitTimeBlock.EVENING, 1),
+        DraftHabit("Write Tomorrow's First Task", HabitTimeBlock.EVENING, 3)
+    ),
+    planId = "cbt-sleep-30",
+    wantsPlan = true,
+    reminder = LocalTime.of(20, 0),
+    wantsReminder = true
+)
+
+@ScreenPreview @Composable fun WelcomeLight() = Onboarding(false, OnboardingStep.WELCOME)
+@ScreenPreview @Composable fun WelcomeDark() = Onboarding(true, OnboardingStep.WELCOME)
+@ScreenPreview @Composable fun NeedLight() = Onboarding(false, OnboardingStep.NEED)
+@ScreenPreview @Composable fun NeedDark() = Onboarding(true, OnboardingStep.NEED)
+@ScreenPreview @Composable fun TimeLight() = Onboarding(false, OnboardingStep.TIME)
+@ScreenPreview @Composable fun TimeDark() = Onboarding(true, OnboardingStep.TIME)
+@ScreenPreview @Composable fun PickHabitsLight() = Onboarding(false, OnboardingStep.HABITS)
+@ScreenPreview @Composable fun PickHabitsDark() = Onboarding(true, OnboardingStep.HABITS)
+@ScreenPreview @Composable fun PlanMatchLight() = Onboarding(false, OnboardingStep.PLAN)
+@ScreenPreview @Composable fun PlanMatchDark() = Onboarding(true, OnboardingStep.PLAN)
+@ScreenPreview @Composable fun ReminderLight() = Onboarding(false, OnboardingStep.REMINDER)
+@ScreenPreview @Composable fun ReminderDark() = Onboarding(true, OnboardingStep.REMINDER)
+
+@Composable
+private fun SignUp(dark: Boolean, answers: OnboardingAnswers?) = VirtueHabitTheme(darkTheme = dark) {
+    SignUpScreen(AuthUiState(), answers, onGoogleToken = {}, onError = {}, onEmail = {}, onSignIn = {})
+}
+
+@ScreenPreview @Composable fun SignUpLight() = SignUp(false, answers)
+@ScreenPreview @Composable fun SignUpDark() = SignUp(true, answers)
+@ScreenPreview @Composable fun SignUpSkippedLight() = SignUp(false, null)
+@ScreenPreview @Composable fun SignUpSkippedDark() = SignUp(true, null)
+
+private val filledIn = AuthUiState(name = "Sam", email = "sam@example.com", password = "longenough1")
+
+@Composable
+private fun CreateAccount(dark: Boolean, state: AuthUiState) = VirtueHabitTheme(darkTheme = dark) {
+    CreateAccountScreen(state, answers, onName = {}, onEmail = {}, onPassword = {}, onCreate = {}, onSignIn = {}, onBack = {})
+}
+
+@ScreenPreview @Composable fun CreateAccountLight() = CreateAccount(false, filledIn)
+@ScreenPreview @Composable fun CreateAccountDark() = CreateAccount(true, filledIn.copy(failure = AuthFailure.EMAIL_TAKEN))
+
+@Composable
+private fun SignIn(dark: Boolean, state: AuthUiState) = VirtueHabitTheme(darkTheme = dark) {
+    SignInScreen(
+        state, onEmail = {}, onPassword = {}, onSignIn = {}, onForgot = {}, onGoogleToken = {}, onError = {},
+        onBuildFirstDay = {}, onBack = null
     )
 }
 
-private val twoHabitDraft = OnboardingSanctuaryDraft(
-    focusAreaIds = listOf("better_sleep"),
-    starterHabits = listOf("Dim Lights 30 Min Before Bed" to "", "5-Min Morning Daylight" to ""),
-    recommendedProgramId = "cbt-sleep-30",
-    reminderCadence = OnboardingReminderCadence.EVENING_ONLY
-)
+@ScreenPreview @Composable fun SignInLight() = SignIn(false, filledIn)
+@ScreenPreview @Composable fun SignInDark() = SignIn(true, filledIn)
+@ScreenPreview @Composable fun SignInWrongLight() = SignIn(false, filledIn.copy(failure = AuthFailure.WRONG_CREDENTIALS))
+@ScreenPreview @Composable fun SignInWrongDark() = SignIn(true, filledIn.copy(failure = AuthFailure.WRONG_CREDENTIALS))
 
-@ScreenPreview @Composable fun SignUpLight() = SignUp(false, twoHabitDraft)
-@ScreenPreview @Composable fun SignUpDark() = SignUp(true, twoHabitDraft)
-@ScreenPreview @Composable fun SignUpSkippedLight() = SignUp(false, null)
-@ScreenPreview @Composable fun SignUpSkippedDark() = SignUp(true, null)
-@ScreenPreview @Composable fun SignUpManyDark() = SignUp(
-    true,
-    twoHabitDraft.copy(
-        focusAreaIds = listOf("strength_energy"),
-        starterHabits = twoHabitDraft.starterHabits + listOf("10-Min Daily Movement" to "", "Tidy desk" to ""),
-        recommendedProgramId = "home-strength-60",
-        reminderCadence = OnboardingReminderCadence.MORNING_AND_EVENING
-    )
-)
-@ScreenPreview @Composable fun SignUpNoHabitsLight() = SignUp(
-    false,
-    twoHabitDraft.copy(starterHabits = emptyList(), reminderCadence = OnboardingReminderCadence.QUIET_MODE)
-)
+@Composable
+private fun Reset(dark: Boolean, state: AuthUiState) = VirtueHabitTheme(darkTheme = dark) {
+    ResetPasswordScreen(state, onEmail = {}, onSend = {}, onBack = {})
+}
+
+@ScreenPreview @Composable fun ResetLight() = Reset(false, filledIn)
+@ScreenPreview @Composable fun ResetSentDark() = Reset(true, filledIn.copy(infoMessage = "sent"))

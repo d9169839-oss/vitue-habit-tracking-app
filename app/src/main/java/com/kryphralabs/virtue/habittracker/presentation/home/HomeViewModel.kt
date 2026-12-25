@@ -126,6 +126,10 @@ class HomeViewModel internal constructor(
         }
     }
 
+    /** Adds a habit starting today. False when it could not be saved. */
+    suspend fun addHabitAndWait(title: String): Boolean =
+        createHabit(title, "", LocalDate.now().toEpochDay()).onSuccess { onScheduleNextReminder() }.isSuccess
+
     fun updateHabit(
         habitId: String,
         title: String,

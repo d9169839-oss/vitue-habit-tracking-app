@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,6 +118,8 @@ fun HomeTab(
     vm: HomeViewModel,
     userDisplayName: String,
     activePlans: List<ProgramProgress>,
+    isFirstVisit: Boolean = false,
+    onFirstVisitDone: () -> Unit = {},
     onOpenActiveProgram: (enrollmentId: String) -> Unit
 ) {
     val context = LocalContext.current
@@ -180,6 +183,7 @@ fun HomeTab(
         } else {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             vm.toggleCompletion(entry)
+            if (isFirstVisit) onFirstVisitDone()
             show(markedDone) { restore(entry) }
         }
     }
@@ -205,6 +209,8 @@ fun HomeTab(
         userDisplayName = userDisplayName,
         timeBlocks = timeBlocks,
         plans = activePlans,
+        isFirstVisit = isFirstVisit,
+        onFirstVisitDone = onFirstVisitDone,
         undoMessage = notice?.message,
         onUndo = { notice?.undo?.invoke() },
         onSelectDate = vm::selectDate,
@@ -273,7 +279,9 @@ internal fun HomeContent(
     onAddHabit: () -> Unit,
     onOpenPlan: (String) -> Unit,
     modifier: Modifier = Modifier,
-    initiallyExpandedHabitId: String? = null
+    initiallyExpandedHabitId: String? = null,
+    isFirstVisit: Boolean = false,
+    onFirstVisitDone: () -> Unit = {}
 ) {
     val habits = state.habits
     val done = habits.count { it.status == HabitDayStatus.COMPLETED }
@@ -313,7 +321,7 @@ internal fun HomeContent(
         ) {
             item(key = "header") {
                 HomeHeader(
-                    greeting = greeting(now, userDisplayName, allDone = habits.isNotEmpty() && done == habits.size),
+                    greeting = greeting(now, userDisplayName, allDone = habits.isNotEmpty() && done == habits.size, isFirstVisit),
                     selectedDate = selectedDate,
                     today = today,
                     onSelectDate = onSelectDate
@@ -359,6 +367,9 @@ internal fun HomeContent(
                             actions = habitActions(entry),
                             modifier = Modifier.animateItem()
                         )
+                        if (isFirstVisit && entry == shownGroups.first().second.first()) {
+                            FirstHabitTip(onFirstVisitDone, Modifier.padding(top = 8.dp))
+                        }
                     }
                 }
             }
@@ -385,11 +396,39 @@ internal fun HomeContent(
 }
 
 @Composable
-private fun greeting(now: LocalTime, name: String, allDone: Boolean): String = when {
-    allDone -> stringResource(R.string.home_all_done)
-    now.hour in 5..11 -> stringResource(R.string.home_greeting_morning, name)
-    now.hour in 12..16 -> stringResource(R.string.home_greeting_afternoon, name)
-    else -> stringResource(R.string.home_greeting_evening, name)
+private fun greeting(now: LocalTime, fullName: String, allDone: Boolean, isFirstVisit: Boolean): String {
+    val name = fullName.trim().substringBefore(' ')
+    return when {
+        allDone -> stringResource(R.string.home_all_done)
+        isFirstVisit -> stringResource(R.string.home_greeting_first, name)
+        now.hour in 5..11 -> stringResource(R.string.home_greeting_morning, name)
+        now.hour in 12..16 -> stringResource(R.string.home_greeting_afternoon, name)
+        else -> stringResource(R.string.home_greeting_evening, name)
+    }
+}
+
+/** Shown once, under the first habit of a new account. */
+@Composable
+private fun FirstHabitTip(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalVirtueColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.primaryButton)
+            .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.home_tip),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onPrimaryButton,
+            modifier = Modifier.weight(1f).padding(vertical = 6.dp)
+        )
+        TextButton(onClick = onClose, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+            Text(stringResource(R.string.home_tip_close), fontWeight = FontWeight.Bold, color = colors.onPrimaryButton)
+        }
+    }
 }
 
 @Composable
@@ -596,7 +635,11 @@ private fun DockedPlanCard(plans: List<ProgramProgress>, onOpenPlan: (String) ->
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = stringResource(R.string.home_plan_meta, plan.currentDay(), plan.progressPercent),
+                        text = when {
+                            plan.currentDay() > 1 || plan.completedCount > 0 ->
+                                stringResource(R.string.home_plan_meta, plan.currentDay(), plan.progressPercent)
+                            else -> stringResource(R.string.home_plan_today)
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textMuted
                     )

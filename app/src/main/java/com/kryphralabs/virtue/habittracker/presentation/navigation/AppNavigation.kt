@@ -1,12 +1,11 @@
 package com.kryphralabs.virtue.habittracker.presentation.navigation
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -22,16 +21,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kryphralabs.virtue.habittracker.presentation.App
 import com.kryphralabs.virtue.habittracker.presentation.VitueSplashScreen
-import com.kryphralabs.virtue.habittracker.presentation.auth.AuthEvent
-import com.kryphralabs.virtue.habittracker.presentation.auth.AuthGatewayScreen
 import com.kryphralabs.virtue.habittracker.presentation.auth.AuthStateViewModel
+import com.kryphralabs.virtue.habittracker.presentation.auth.AuthUiState
 import com.kryphralabs.virtue.habittracker.presentation.auth.AuthViewModel
-import com.kryphralabs.virtue.habittracker.presentation.auth.ForgotPasswordScreen
-import com.kryphralabs.virtue.habittracker.presentation.auth.LoginScreen
-import com.kryphralabs.virtue.habittracker.presentation.auth.RegisterScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.CreateAccountScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.ResetPasswordScreen
 import com.kryphralabs.virtue.habittracker.presentation.auth.SessionState
+import com.kryphralabs.virtue.habittracker.presentation.auth.SignInScreen
+import com.kryphralabs.virtue.habittracker.presentation.auth.SignUpScreen
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingAnswers
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingFlow
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingPreferences
-import com.kryphralabs.virtue.habittracker.presentation.onboarding.WelcomeOnboardingScreen
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingStep
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 
 internal object AppRoutes {
@@ -45,33 +46,34 @@ internal object AppRoutes {
 }
 
 /**
- * Resolves the enterprise first-launch and returning-user startup destination after splash.
+ * Where to go once it is known whether somebody is signed in. People part-way through onboarding
+ * return to where they were; people who signed in here before get "Welcome back".
  */
 internal fun resolvePostSplashDestination(
     session: SessionState,
-    hasSeenWelcomeOnboarding: Boolean
+    hasSeenWelcomeOnboarding: Boolean,
+    savedStep: OnboardingStep? = null
 ): String? = when (session) {
     SessionState.Loading -> null
     is SessionState.SignedIn -> AppRoutes.HOME
-    SessionState.SignedOut -> if (hasSeenWelcomeOnboarding) AppRoutes.AUTH_GATEWAY else AppRoutes.ONBOARDING
+    SessionState.SignedOut -> when {
+        savedStep == OnboardingStep.READY || savedStep == OnboardingStep.SKIPPED -> AppRoutes.AUTH_GATEWAY
+        savedStep != null && savedStep != OnboardingStep.WELCOME -> AppRoutes.ONBOARDING
+        hasSeenWelcomeOnboarding -> AppRoutes.LOGIN
+        else -> AppRoutes.ONBOARDING
+    }
 }
 
-/**
- * Resolves the initial NavHost start destination synchronously on frame 1 so returning signed-in
- * users (including notification & widget launches) land directly on Home with zero splash hop.
- */
+/** Known on the first frame, so signed-in people never see the splash hop. */
 internal fun resolveInitialStartDestination(
     initialSession: SessionState,
-    hasSeenWelcomeOnboarding: Boolean
-): String = resolvePostSplashDestination(initialSession, hasSeenWelcomeOnboarding) ?: AppRoutes.SPLASH
+    hasSeenWelcomeOnboarding: Boolean,
+    savedStep: OnboardingStep? = null
+): String = resolvePostSplashDestination(initialSession, hasSeenWelcomeOnboarding, savedStep) ?: AppRoutes.SPLASH
 
-/**
- * Cold start & authentication navigation flow:
- * 1. Returning Signed-In User (including Notification/Widget taps) -> Direct Frame-1 Home Sanctuary.
- * 2. Unknown Session -> Clean static Splash Screen while session state resolves (zero artificial delay).
- * 3. First-Install Welcome Onboarding (swipeable 3-slide brand story) -> Atmospheric Auth Gateway.
- * 4. Returning Signed-Out User -> Atmospheric Auth Gateway (looping video + Google / Email card).
- */
+private val AuthRoutes = setOf(AppRoutes.AUTH_GATEWAY, AppRoutes.LOGIN, AppRoutes.REGISTER, AppRoutes.FORGOT)
+
+/** Splash, onboarding, sign-up and sign-in, then the app itself. */
 @Composable
 fun AppNavigation(
     homeFocusSignal: Long = 0L
@@ -80,154 +82,140 @@ fun AppNavigation(
     val navController = rememberNavController()
     val sessionViewModel: AuthStateViewModel = hiltViewModel()
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
+    val answers by remember { OnboardingPreferences.answers(context) }.collectAsStateWithLifecycle()
     val startDestination = remember {
         resolveInitialStartDestination(
             initialSession = sessionViewModel.state.value,
-            hasSeenWelcomeOnboarding = OnboardingPreferences.hasSeenWelcomeOnboarding(context)
+            hasSeenWelcomeOnboarding = OnboardingPreferences.hasSeenWelcomeOnboarding(context),
+            savedStep = answers?.step
         )
     }
 
-    LaunchedEffect(session) {
-        if (session is SessionState.SignedIn) {
-            // Existing signed-in accounts should not be shown first-install welcome slides after future sign-out.
+    fun replaceAll(route: String) = navController.navigate(route) {
+        popUpTo(navController.graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+
+    fun open(route: String) = navController.navigate(route) { launchSingleTop = true }
+
+    fun openOnboarding(step: OnboardingStep) {
+        OnboardingPreferences.saveAnswers(context, (answers ?: OnboardingAnswers()).copy(step = step))
+        replaceAll(AppRoutes.ONBOARDING)
+    }
+
+    /** Leaves a sign-in screen once its own work is finished, not merely when Firebase reports a user. */
+    @Composable
+    fun OpenHomeWhenSignedIn(state: AuthUiState) {
+        LaunchedEffect(session, state.isLoading) {
+            if (session !is SessionState.SignedIn || state.isLoading) return@LaunchedEffect
             OnboardingPreferences.markWelcomeOnboardingSeen(context)
+            if (state.isNewAccount) {
+                // Kept even without answers: a new account still gets its first-visit tip and quiet reminders.
+                OnboardingPreferences.saveAnswers(context, (answers ?: OnboardingAnswers()).copy(isNewAccount = true))
+            }
+            replaceAll(AppRoutes.HOME)
         }
+    }
+
+    LaunchedEffect(session) {
+        if (session is SessionState.SignedIn) OnboardingPreferences.markWelcomeOnboardingSeen(context)
 
         val currentRoute = navController.currentDestination?.route
         val targetDestination = when {
             currentRoute == AppRoutes.SPLASH -> resolvePostSplashDestination(
                 session = session,
-                hasSeenWelcomeOnboarding = OnboardingPreferences.hasSeenWelcomeOnboarding(context)
+                hasSeenWelcomeOnboarding = OnboardingPreferences.hasSeenWelcomeOnboarding(context),
+                savedStep = answers?.step
             )
-            session is SessionState.SignedIn && currentRoute != AppRoutes.HOME -> AppRoutes.HOME
-            session == SessionState.SignedOut && currentRoute == AppRoutes.HOME -> AppRoutes.AUTH_GATEWAY
+            session is SessionState.SignedIn && currentRoute != AppRoutes.HOME && currentRoute !in AuthRoutes -> AppRoutes.HOME
+            session == SessionState.SignedOut && currentRoute == AppRoutes.HOME -> AppRoutes.LOGIN
             else -> null
         }
-
-        if (targetDestination != null && currentRoute != targetDestination) {
-            navController.navigate(targetDestination) {
-                popUpTo(navController.graph.id) { inclusive = true }
-                launchSingleTop = true
-            }
-        }
+        if (targetDestination != null && currentRoute != targetDestination) replaceAll(targetDestination)
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VirtueLuxury.ForestNight),
-        color = VirtueLuxury.ForestNight
-    ) {
+    Surface(modifier = Modifier.fillMaxSize(), color = VirtueLuxury.ForestNight) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            enterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
-            exitTransition = { fadeOut(tween(140, easing = FastOutSlowInEasing)) },
-            popEnterTransition = { fadeIn(tween(180, easing = FastOutSlowInEasing)) },
-            popExitTransition = { fadeOut(tween(140, easing = FastOutSlowInEasing)) }
+            enterTransition = { slideInHorizontally(tween(200)) { it / 6 } + fadeIn(tween(200)) },
+            exitTransition = { fadeOut(tween(150)) },
+            popEnterTransition = { fadeIn(tween(200)) },
+            popExitTransition = { slideOutHorizontally(tween(200)) { it / 6 } + fadeOut(tween(200)) }
         ) {
             composable(AppRoutes.SPLASH) {
                 VitueSplashScreen()
             }
 
             composable(AppRoutes.ONBOARDING) {
-                val enterAuthGateway: () -> Unit = {
-                    OnboardingPreferences.markWelcomeOnboardingSeen(context)
-                    navController.navigate(AppRoutes.AUTH_GATEWAY) {
-                        popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-                WelcomeOnboardingScreen(
-                    onCompleteSetup = { draft ->
-                        OnboardingPreferences.savePendingDraft(context, draft)
-                        enterAuthGateway()
+                OnboardingFlow(
+                    answers = answers ?: OnboardingAnswers(),
+                    onAnswers = { OnboardingPreferences.saveAnswers(context, it) },
+                    onFinish = {
+                        OnboardingPreferences.saveAnswers(context, it)
+                        replaceAll(AppRoutes.AUTH_GATEWAY)
                     },
-                    onSignIn = {
-                        OnboardingPreferences.clearPendingDraft(context)
-                        enterAuthGateway()
-                    },
-                    onSkip = {
-                        OnboardingPreferences.clearPendingDraft(context)
-                        enterAuthGateway()
-                    }
+                    onSignIn = { open(AppRoutes.LOGIN) }
                 )
             }
 
-            composable(
-                route = AppRoutes.AUTH_GATEWAY,
-                enterTransition = { fadeIn(tween(320, easing = FastOutSlowInEasing)) },
-                exitTransition = { fadeOut(tween(220)) },
-                popEnterTransition = { fadeIn(tween(260, easing = FastOutSlowInEasing)) }
-            ) {
+            composable(AppRoutes.AUTH_GATEWAY) {
                 val vm: AuthViewModel = hiltViewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
-                val pendingDraft = remember { OnboardingPreferences.getPendingDraft(context) }
-                LaunchedEffect(vm) {
-                    vm.events.collect { event ->
-                        if (event == AuthEvent.Authenticated) {
-                            OnboardingPreferences.markWelcomeOnboardingSeen(context)
-                            navController.navigate(AppRoutes.HOME) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    }
+                OpenHomeWhenSignedIn(state)
+                BackHandler(enabled = !state.isLoading) {
+                    val isSkipped = answers?.step == OnboardingStep.SKIPPED
+                    openOnboarding(if (isSkipped) OnboardingStep.NEED else OnboardingStep.REMINDER)
                 }
-                AuthGatewayScreen(
+                SignUpScreen(
                     state = state,
-                    vm = vm,
-                    pendingDraft = pendingDraft,
-                    onContinueWithEmail = {
+                    answers = answers,
+                    onGoogleToken = vm::signInWithGoogle,
+                    onError = vm::showError,
+                    onEmail = { open(AppRoutes.REGISTER) },
+                    onSignIn = { open(AppRoutes.LOGIN) }
+                )
+            }
+
+            composable(AppRoutes.REGISTER) {
+                val vm: AuthViewModel = hiltViewModel()
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                OpenHomeWhenSignedIn(state)
+                CreateAccountScreen(
+                    state = state,
+                    answers = answers,
+                    onName = vm::onNameChanged,
+                    onEmail = vm::onEmailChanged,
+                    // One password field with a show button takes the place of typing it twice.
+                    onPassword = { vm.onPasswordChanged(it); vm.onConfirmPasswordChanged(it) },
+                    onCreate = vm::register,
+                    onSignIn = {
                         navController.navigate(AppRoutes.LOGIN) {
+                            popUpTo(AppRoutes.REGISTER) { inclusive = true }
                             launchSingleTop = true
                         }
                     },
-                    onGoogle = vm::signInWithGoogle
+                    onBack = { navController.popBackStack() }
                 )
             }
 
-            composable(
-                route = AppRoutes.LOGIN,
-                enterTransition = {
-                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(tween(260))
-                },
-                exitTransition = { fadeOut(tween(200)) },
-                popExitTransition = {
-                    slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(200))
-                }
-            ) {
+            composable(AppRoutes.LOGIN) {
                 val vm: AuthViewModel = hiltViewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
-                val hasPreviousBackStack = navController.previousBackStackEntry != null
-
-                LaunchedEffect(vm) {
-                    vm.events.collect { event ->
-                        if (event == AuthEvent.Authenticated) {
-                            OnboardingPreferences.markWelcomeOnboardingSeen(context)
-                            navController.navigate(AppRoutes.HOME) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    }
-                }
-                LoginScreen(
+                OpenHomeWhenSignedIn(state)
+                SignInScreen(
                     state = state,
-                    vm = vm,
-                    onRegister = {
-                        navController.navigate(AppRoutes.REGISTER) {
-                            popUpTo(AppRoutes.LOGIN) { inclusive = true }
-                            launchSingleTop = true
-                        }
+                    onEmail = vm::onEmailChanged,
+                    onPassword = vm::onPasswordChanged,
+                    onSignIn = vm::signIn,
+                    onForgot = { vm.clearMessages(); open(AppRoutes.FORGOT) },
+                    onGoogleToken = vm::signInWithGoogle,
+                    onError = vm::showError,
+                    onBuildFirstDay = {
+                        // Someone who already built one goes back to it instead of starting over.
+                        if (answers?.hasContent == true) replaceAll(AppRoutes.AUTH_GATEWAY) else openOnboarding(OnboardingStep.NEED)
                     },
-                    onForgot = {
-                        navController.navigate(AppRoutes.FORGOT) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onGoogle = vm::signInWithGoogle,
-                    onBack = if (hasPreviousBackStack) {
+                    onBack = if (navController.previousBackStackEntry != null) {
                         { navController.popBackStack() }
                     } else {
                         null
@@ -235,82 +223,22 @@ fun AppNavigation(
                 )
             }
 
-            composable(
-                route = AppRoutes.REGISTER,
-                enterTransition = {
-                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(tween(260))
-                },
-                exitTransition = { fadeOut(tween(200)) },
-                popExitTransition = {
-                    slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(200))
-                }
-            ) {
-                val vm: AuthViewModel = hiltViewModel()
+            composable(AppRoutes.FORGOT) { entry ->
+                // Shares the sign-in form, so the email typed there is already filled in.
+                val vm: AuthViewModel = hiltViewModel(remember(entry) { navController.previousBackStackEntry ?: entry })
                 val state by vm.uiState.collectAsStateWithLifecycle()
-                val hasPreviousBackStack = navController.previousBackStackEntry != null
-
-                LaunchedEffect(vm) {
-                    vm.events.collect { event ->
-                        if (event == AuthEvent.Authenticated) {
-                            OnboardingPreferences.markWelcomeOnboardingSeen(context)
-                            navController.navigate(AppRoutes.HOME) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    }
-                }
-
-                RegisterScreen(
+                ResetPasswordScreen(
                     state = state,
-                    vm = vm,
-                    onSignIn = {
-                        if (hasPreviousBackStack && navController.previousBackStackEntry?.destination?.route == AppRoutes.LOGIN) {
-                            navController.popBackStack()
-                        } else {
-                            navController.navigate(AppRoutes.LOGIN) {
-                                popUpTo(AppRoutes.REGISTER) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    },
-                    onGoogle = vm::signInWithGoogle,
-                    onBack = if (hasPreviousBackStack) {
-                        { navController.popBackStack() }
-                    } else {
-                        null
-                    },
-                    onForgot = {
-                        navController.navigate(AppRoutes.FORGOT) {
-                            launchSingleTop = true
-                        }
-                    }
+                    onEmail = vm::onEmailChanged,
+                    onSend = vm::sendPasswordReset,
+                    onBack = { vm.clearMessages(); navController.popBackStack() }
                 )
-            }
-
-            composable(
-                route = AppRoutes.FORGOT,
-                enterTransition = {
-                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(tween(260))
-                },
-                popExitTransition = {
-                    slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(200))
-                }
-            ) {
-                val vm: AuthViewModel = hiltViewModel()
-                val state by vm.uiState.collectAsStateWithLifecycle()
-                ForgotPasswordScreen(state, vm) { navController.popBackStack() }
             }
 
             composable(AppRoutes.HOME) {
                 App(
                     homeFocusSignal = homeFocusSignal,
-                    onSignOut = {
-                        navController.navigate(AppRoutes.AUTH_GATEWAY) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    onSignOut = { replaceAll(AppRoutes.LOGIN) }
                 )
             }
         }

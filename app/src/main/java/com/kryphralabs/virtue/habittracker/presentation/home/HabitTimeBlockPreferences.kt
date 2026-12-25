@@ -56,7 +56,7 @@ enum class HabitTimeBlock(
                 ).any { it in haystack } -> MORNING
 
                 listOf(
-                    "evening", "pm ", "night", "sleep", "sunset", "bedtime",
+                    "evening", "pm ", "night", "sleep", "sunset", "bedtime", "before bed", "dim lights",
                     "wind down", "wind-down", "dinner", "reflect", "journal", "no screens"
                 ).any { it in haystack } -> EVENING
 
