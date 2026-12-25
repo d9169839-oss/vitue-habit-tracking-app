@@ -76,7 +76,9 @@ private val AuthRoutes = setOf(AppRoutes.AUTH_GATEWAY, AppRoutes.LOGIN, AppRoute
 /** Splash, onboarding, sign-up and sign-in, then the app itself. */
 @Composable
 fun AppNavigation(
-    homeFocusSignal: Long = 0L
+    homeFocusSignal: Long = 0L,
+    /** The first screen has everything it needs to be shown. */
+    onReady: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
@@ -148,6 +150,7 @@ fun AppNavigation(
             }
 
             composable(AppRoutes.ONBOARDING) {
+                LaunchedEffect(Unit) { onReady() }
                 OnboardingFlow(
                     answers = answers ?: OnboardingAnswers(),
                     onAnswers = { OnboardingPreferences.saveAnswers(context, it) },
@@ -160,6 +163,7 @@ fun AppNavigation(
             }
 
             composable(AppRoutes.AUTH_GATEWAY) {
+                LaunchedEffect(Unit) { onReady() }
                 val vm: AuthViewModel = hiltViewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 OpenHomeWhenSignedIn(state)
@@ -200,6 +204,7 @@ fun AppNavigation(
             }
 
             composable(AppRoutes.LOGIN) {
+                LaunchedEffect(Unit) { onReady() }
                 val vm: AuthViewModel = hiltViewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 OpenHomeWhenSignedIn(state)
@@ -238,6 +243,7 @@ fun AppNavigation(
             composable(AppRoutes.HOME) {
                 App(
                     homeFocusSignal = homeFocusSignal,
+                    onReady = onReady,
                     onSignOut = { replaceAll(AppRoutes.LOGIN) }
                 )
             }

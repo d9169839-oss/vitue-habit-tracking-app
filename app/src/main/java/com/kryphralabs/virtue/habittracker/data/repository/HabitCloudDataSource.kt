@@ -579,7 +579,7 @@ class HabitCloudDataSource @Inject constructor(
                 )
             }
         }
-        if (habitsToUpsert.isNotEmpty()) dao.upsertHabitsFromCloud(habitsToUpsert)
+        if (habitsToUpsert.isNotEmpty()) dao.mergeHabitsFromCloud(habitsToUpsert)
 
         val checkInsToUpsert = mutableListOf<HabitCheckInEntity>()
         val checkInsToDelete = mutableListOf<Pair<String, Long>>()
@@ -638,7 +638,7 @@ class HabitCloudDataSource @Inject constructor(
                 createdAtMillis = document.getLong("createdAtMillis") ?: 0L,
                 updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
             )
-            programDao.upsertEnrollment(entity)
+            programDao.mergeEnrollmentFromCloud(entity)
             ensureLocalProgramScheduleAndProgress(
                 enrollment = entity,
                 completedDayIndices = extractDayIndexSet(document.get("completedDayIndices")),
@@ -647,6 +647,7 @@ class HabitCloudDataSource @Inject constructor(
             )
         }
 
+        val activities = mutableListOf<ProgramActivityEntity>()
         for (document in activitiesSnapshot.documents) {
             val id = document.getString("id") ?: document.id
             if (dao.hasPendingSyncOperation("program-activity:$id")) continue
@@ -668,8 +669,9 @@ class HabitCloudDataSource @Inject constructor(
                 status = document.getString("status") ?: "PENDING",
                 updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
             )
-            programDao.upsertActivity(entity)
+            activities += entity
         }
+        programDao.mergeActivitiesFromCloud(activities)
 
         // Persist only after both reads and all Room merges have succeeded.
         preferences.edit().putLong("lastSuccessfulPullMillis", System.currentTimeMillis()).apply()
@@ -738,7 +740,7 @@ class HabitCloudDataSource @Inject constructor(
                 updatedAtMillis = existing?.updatedAtMillis ?: item.updatedAtMillis
             )
         }
-        programDao.upsertActivities(merged)
+        programDao.mergeActivitiesFromCloud(merged)
     }
 
     /**
@@ -802,10 +804,20 @@ class HabitCloudDataSource @Inject constructor(
         auth.addAuthStateListener(listener)
     }
 
+    /** Ends live updates while nobody is looking. Queued edits still upload through WorkManager. */
+    @Synchronized
+    fun stopRealtimeSync() {
+        realtimeAuthListener?.let(auth::removeAuthStateListener)
+        realtimeAuthListener = null
+        removeRealtimeRegistrations()
+        realtimeUid = null
+    }
+
     @Synchronized
     private fun attachRealtimeListeners(uid: String) {
         removeRealtimeRegistrations()
-        if (auth.currentUser?.uid != uid) return
+        // Live updates may have been stopped while the local data was being checked.
+        if (auth.currentUser?.uid != uid || realtimeAuthListener == null) return
 
         val userRef = userDocument(uid)
         realtimeRegistrations += userRef.collection("habits")
@@ -842,7 +854,7 @@ class HabitCloudDataSource @Inject constructor(
                                 }
                             }
                             if (batch.isNotEmpty() && auth.currentUser?.uid == uid) {
-                                dao.upsertHabitsFromCloud(batch)
+                                dao.mergeHabitsFromCloud(batch)
                             }
                         }
                         // Online startup waits for the server snapshot, not an empty cache snapshot.
@@ -946,7 +958,7 @@ class HabitCloudDataSource @Inject constructor(
                                         createdAtMillis = document.getLong("createdAtMillis") ?: 0L,
                                         updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
                                     )
-                                    programDao.upsertEnrollment(entity)
+                                    programDao.mergeEnrollmentFromCloud(entity)
                                     ensureLocalProgramScheduleAndProgress(
                                         enrollment = entity,
                                         completedDayIndices = extractDayIndexSet(document.get("completedDayIndices")),
@@ -974,6 +986,7 @@ class HabitCloudDataSource @Inject constructor(
                 realtimeScope.launch {
                     programActivitiesSnapshotMutex.withLock {
                         if (auth.currentUser?.uid != uid) return@withLock
+                        val received = mutableListOf<ProgramActivityEntity>()
                         snapshot.documentChanges.forEach { change ->
                             val document = change.document
                             val activityId = document.getString("id") ?: document.id
@@ -988,23 +1001,22 @@ class HabitCloudDataSource @Inject constructor(
                                 } else {
                                     val enrollmentId = document.getString("enrollmentId") ?: return@runCatching
                                     val dayIndex = (document.getLong("dayIndex") ?: return@runCatching).toInt()
-                                    programDao.upsertActivity(
-                                        ProgramActivityEntity(
-                                            id = activityId,
-                                            enrollmentId = enrollmentId,
-                                            dayIndex = dayIndex,
-                                            epochDay = document.getLong("epochDay") ?: return@runCatching,
-                                            phaseTitle = document.getString("phaseTitle") ?: "",
-                                            title = document.getString("title") ?: return@runCatching,
-                                            instructions = document.getString("instructions") ?: "",
-                                            estimatedMinutes = (document.getLong("estimatedMinutes") ?: 0L).toInt(),
-                                            status = document.getString("status") ?: "PENDING",
-                                            updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
-                                        )
+                                    received += ProgramActivityEntity(
+                                        id = activityId,
+                                        enrollmentId = enrollmentId,
+                                        dayIndex = dayIndex,
+                                        epochDay = document.getLong("epochDay") ?: return@runCatching,
+                                        phaseTitle = document.getString("phaseTitle") ?: "",
+                                        title = document.getString("title") ?: return@runCatching,
+                                        instructions = document.getString("instructions") ?: "",
+                                        estimatedMinutes = (document.getLong("estimatedMinutes") ?: 0L).toInt(),
+                                        status = document.getString("status") ?: "PENDING",
+                                        updatedAtMillis = document.getLong("updatedAtMillis") ?: 0L
                                     )
                                 }
                             }
                         }
+                        if (auth.currentUser?.uid == uid) runCatching { programDao.mergeActivitiesFromCloud(received) }
                         if (!snapshot.metadata.isFromCache || !hasValidatedInternet()) {
                             markInitialProgramSnapshotReady(uid, PROGRAM_ACTIVITIES_COLLECTION)
                         }

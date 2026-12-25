@@ -33,6 +33,21 @@ interface ProgramDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertActivity(entity: ProgramActivityEntity)
 
+    /** One write for a whole plan, and none at all when nothing is different. */
+    @Transaction
+    suspend fun mergeActivitiesFromCloud(entities: List<ProgramActivityEntity>) {
+        val local = entities.map { it.enrollmentId }.distinct()
+            .flatMap { getActivitiesForEnrollment(it) }
+            .associateBy { it.id }
+        val changed = entities.filter { local[it.id] != it }
+        if (changed.isNotEmpty()) upsertActivities(changed)
+    }
+
+    @Transaction
+    suspend fun mergeEnrollmentFromCloud(entity: ProgramEnrollmentEntity) {
+        if (getEnrollment(entity.id) != entity) upsertEnrollment(entity)
+    }
+
     @Query("DELETE FROM program_activities WHERE id = :activityId")
     suspend fun deleteActivityRow(activityId: String)
 

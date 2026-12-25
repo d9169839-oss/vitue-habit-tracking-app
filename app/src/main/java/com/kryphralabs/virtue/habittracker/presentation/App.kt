@@ -84,6 +84,7 @@ private enum class AppTab { HOME, PROGRAMS, HISTORY, PROFILE }
 fun App(
     onSignOut: () -> Unit,
     homeFocusSignal: Long = 0L,
+    onReady: () -> Unit = {},
     homeViewModel: HomeViewModel = hiltViewModel(),
     programsViewModel: ProgramsViewModel = hiltViewModel(),
     sessionViewModel: AuthStateViewModel = hiltViewModel()
@@ -112,6 +113,9 @@ fun App(
         mutableStateOf(userId != null && OnboardingPreferences.isFirstVisit(context, userId))
     }
     val hasLoadedEverything = userId != null && hasLoadedInitialHomeData && !programsState.isInitialLoading
+    LaunchedEffect(hasLoadedInitialHomeData, programsState.isInitialLoading) {
+        if (hasLoadedInitialHomeData && !programsState.isInitialLoading) onReady()
+    }
     var isAddingAnswers by remember { mutableStateOf(false) }
 
     // Puts the first day into the account. Whatever cannot be saved stays on the phone for next time.

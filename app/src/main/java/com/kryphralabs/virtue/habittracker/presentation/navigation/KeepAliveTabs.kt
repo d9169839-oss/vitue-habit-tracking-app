@@ -1,5 +1,10 @@
 package com.kryphralabs.virtue.habittracker.presentation.navigation
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Configuration
+import android.content.Context
+import android.content.ComponentCallbacks2
+import android.app.ActivityManager
 import android.os.Looper
 import android.os.MessageQueue
 import androidx.compose.animation.core.animateFloatAsState
@@ -72,8 +77,23 @@ fun <T : Any> KeepAliveTabs(
         withFrameNanos { }
         composed.removeAll { it != currentSelected }
     }
+    // When the phone runs short of memory in the background, only the tab on screen is kept. The
+    // others are built again when they are opened.
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        val callbacks = object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) composed.removeAll { it != currentSelected }
+            }
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+            @Deprecated("Replaced by onTrimMemory")
+            override fun onLowMemory() { composed.removeAll { it != currentSelected } }
+        }
+        context.registerComponentCallbacks(callbacks)
+        onDispose { context.unregisterComponentCallbacks(callbacks) }
+    }
     LaunchedEffect(canPreload, resetKey) {
-        if (!canPreload) return@LaunchedEffect
+        if (!canPreload || context.isLowOnMemory()) return@LaunchedEffect
         delay(PRELOAD_START_MILLIS)
         tabs.forEach { tab ->
             if (tab !in composed) {
@@ -136,6 +156,10 @@ private class TabLifecycleOwner : LifecycleOwner {
     val registry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registry
 }
+
+/** Phones sold with little memory open each tab when it is needed instead of ahead of time. */
+private fun Context.isLowOnMemory(): Boolean =
+    getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
 
 private suspend fun awaitMainThreadIdle() = suspendCancellableCoroutine { continuation ->
     val queue = Looper.myQueue()

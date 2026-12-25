@@ -1,0 +1,10 @@
+# Compiled when the app is installed, so the first start does not wait for it.
+# The app is small enough to include all of its own code.
+HSPLcom/kryphralabs/virtue/habittracker/**->**(**)**
+Lcom/kryphralabs/virtue/habittracker/**;
+HSPLcom/google/firebase/FirebaseApp;->**(**)**
+HSPLcom/google/firebase/provider/**->**(**)**
+HSPLcom/google/firebase/components/**->**(**)**
+HSPLcom/google/firebase/auth/**->**(**)**
+HSPLdagger/**->**(**)**
+HSPLandroidx/room/**->**(**)**

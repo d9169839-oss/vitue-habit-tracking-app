@@ -1,5 +1,10 @@
 package com.kryphralabs.virtue.habittracker
 
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import android.os.SystemClock
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Build
@@ -36,6 +41,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private var homeFocusSignal by mutableLongStateOf(0L)
+    private var isFirstScreenReady by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -45,6 +51,12 @@ class MainActivity : ComponentActivity() {
             splashViewProvider.remove()
         }
         super.onCreate(savedInstanceState)
+        // Keep the logo until the first screen has its data, so nobody watches it fill in. The limit
+        // is for a slow phone or a first sync: after that the screen shows its own loading state.
+        val splashDeadline = SystemClock.uptimeMillis() + SPLASH_LIMIT_MILLIS
+        val isFromNotification = savedInstanceState == null &&
+            intent?.getStringExtra(EXTRA_LAUNCH_SOURCE) == LAUNCH_SOURCE_NOTIFICATION
+        splashScreen.setKeepOnScreenCondition { !isFromNotification && !isFirstScreenReady && SystemClock.uptimeMillis() < splashDeadline }
         handleIncomingLaunchIntent(intent)
         // Covers a theme chosen before this was stored with the system.
         ThemePreferences.applyToSystem(applicationContext)
@@ -63,16 +75,17 @@ class MainActivity : ComponentActivity() {
         }
         // Mitigate tapjacking / malicious overlay attacks on authentication and account actions.
         window.decorView.filterTouchesWhenObscured = true
-        setContent {
+        val content: @Composable () -> Unit = {
             val themeMode by ThemePreferences.observeThemeMode(applicationContext)
                 .collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
             var isSwitchingTheme by remember { mutableStateOf(false) }
             var pendingThemeMode by remember { mutableStateOf<AppThemeMode?>(null) }
 
-            // Release deferred Application background sync/reminder setup only AFTER frame 1 renders,
-            // preventing Hilt/Room/WorkManager contention from stalling cold or notification launches.
+            // Sync and reminder setup wait until the first screen has its data, so they never compete
+            // with it for the processor and the database.
             LaunchedEffect(Unit) {
+                withTimeoutOrNull(SPLASH_LIMIT_MILLIS) { snapshotFlow { isFirstScreenReady }.first { it } }
                 withFrameNanos { }
                 (application as? HabitTrackerApplication)?.notifyFirstFrameDrawn()
                 runCatching { reportFullyDrawn() }
@@ -109,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    AppNavigation(homeFocusSignal = homeFocusSignal)
+                    AppNavigation(homeFocusSignal = homeFocusSignal, onReady = { isFirstScreenReady = true })
                     ThemeTransitionOverlay(
                         visible = isSwitchingTheme,
                         targetMode = pendingThemeMode
@@ -117,6 +130,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (isFromNotification) {
+            setContentBehindLogo(snapshotFlow { isFirstScreenReady }, SPLASH_LIMIT_MILLIS, content)
+        } else {
+            setContent(content = content)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as? HabitTrackerApplication)?.onAppVisible(true)
+    }
+
+    override fun onStop() {
+        (application as? HabitTrackerApplication)?.onAppVisible(false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -138,6 +166,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val SPLASH_LIMIT_MILLIS = 1_500L
         const val ACTION_OPEN_FROM_NOTIFICATION = "com.kryphralabs.virtue.habittracker.ACTION_OPEN_FROM_NOTIFICATION"
         const val ACTION_OPEN_FROM_WIDGET = "com.kryphralabs.virtue.habittracker.ACTION_OPEN_FROM_WIDGET"
         const val EXTRA_LAUNCH_SOURCE = "extra_launch_source"

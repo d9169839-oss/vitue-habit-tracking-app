@@ -16,6 +16,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -54,6 +56,26 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
         firstUiFrameGate.complete(Unit)
     }
 
+    /**
+     * Live cloud updates run only while the app is open. A reminder that wakes the app in the
+     * background no longer connects to the cloud, and leaving the app frees its connection.
+     */
+    fun onAppVisible(isVisible: Boolean) {
+        liveUpdatesJob?.cancel()
+        liveUpdatesJob = startupScope.launch {
+            if (isVisible) {
+                firstUiFrameGate.await()
+                runCatching { habitCloudDataSource.get().startRealtimeSync() }
+            } else {
+                // Long enough to answer a message and come back without reconnecting.
+                delay(STOP_LIVE_UPDATES_AFTER_MILLIS)
+                runCatching { habitCloudDataSource.get().stopRealtimeSync() }
+            }
+        }
+    }
+
+    private var liveUpdatesJob: Job? = null
+
     override fun onCreate() {
         super.onCreate()
         startupScope.launch {
@@ -68,8 +90,7 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
                 firstUiFrameGate.await()
             }
 
-            // Start realtime Firestore sync, reminders, and durable periodic sync off the critical path.
-            runCatching { habitCloudDataSource.get().startRealtimeSync() }
+            // Reminders and durable periodic sync, off the critical path.
             runCatching {
                 val scheduler = reminderScheduler.get()
                 scheduler.warmCache()
@@ -92,5 +113,6 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
 
     private companion object {
         const val DEFERRED_INIT_FALLBACK_MILLIS = 650L
+        const val STOP_LIVE_UPDATES_AFTER_MILLIS = 60_000L
     }
 }

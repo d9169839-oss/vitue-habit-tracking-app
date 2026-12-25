@@ -74,6 +74,20 @@ interface HabitDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHabitsFromCloud(habits: List<HabitEntity>)
 
+    @Query("SELECT * FROM habits")
+    suspend fun getAllHabits(): List<HabitEntity>
+
+    @Query("SELECT * FROM habit_check_ins WHERE epochDay BETWEEN :fromDay AND :toDay")
+    suspend fun getCheckInsBetween(fromDay: Long, toDay: Long): List<HabitCheckInEntity>
+
+    /** Writes only habits that differ, so screens are not reloaded for data they already show. */
+    @Transaction
+    suspend fun mergeHabitsFromCloud(habits: List<HabitEntity>) {
+        val local = getAllHabits().associateBy { it.id }
+        val changed = habits.filter { local[it.id] != it }
+        if (changed.isNotEmpty()) upsertHabitsFromCloud(changed)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCheckInFromCloud(checkIn: HabitCheckInEntity)
 
@@ -85,8 +99,13 @@ interface HabitDao {
         toUpsert: List<HabitCheckInEntity>,
         toDelete: List<Pair<String, Long>>
     ) {
-        if (toUpsert.isNotEmpty()) upsertCheckInsFromCloud(toUpsert)
-        toDelete.forEach { (habitId, epochDay) -> deleteCheckIn(habitId, epochDay) }
+        val days = toUpsert.map { it.epochDay } + toDelete.map { it.second }
+        if (days.isEmpty()) return
+        // The cloud repeats everything it knows after each start; almost all of it is here already.
+        val local = getCheckInsBetween(days.min(), days.max()).associateBy { it.habitId to it.epochDay }
+        val changed = toUpsert.filter { local[it.habitId to it.epochDay] != it }
+        if (changed.isNotEmpty()) upsertCheckInsFromCloud(changed)
+        toDelete.filter { it in local }.forEach { (habitId, epochDay) -> deleteCheckIn(habitId, epochDay) }
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
