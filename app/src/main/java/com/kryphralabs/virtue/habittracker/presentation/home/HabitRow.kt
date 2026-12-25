@@ -1,5 +1,6 @@
 package com.kryphralabs.virtue.habittracker.presentation.home
 
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -65,7 +66,7 @@ import com.kryphralabs.virtue.habittracker.R
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayEntry
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayStatus
 import com.kryphralabs.virtue.habittracker.presentation.components.IconTile
-import com.kryphralabs.virtue.habittracker.presentation.components.StreakBadge
+import com.kryphralabs.virtue.habittracker.presentation.components.STREAK_BADGE_MIN
 import com.kryphralabs.virtue.habittracker.presentation.habitVisualForTitle
 import com.kryphralabs.virtue.habittracker.presentation.theme.LocalVirtueColors
 import com.kryphralabs.virtue.habittracker.presentation.theme.glass
@@ -207,15 +208,12 @@ private fun HabitSummary(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alpha(if (isDone) 0.55f else 1f)
             )
-            if (isDone || isRest) {
-                Text(
-                    text = state,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isDone) colors.success else colors.textMuted
-                )
-            }
+            HabitMeta(
+                state = state.takeIf { isDone || isRest },
+                streak = entry.currentStreak,
+                color = if (isDone) colors.success else colors.textMuted
+            )
         }
-        StreakBadge(entry.currentStreak, compact = true)
         Icon(
             imageVector = Icons.Outlined.KeyboardArrowDown,
             contentDescription = null,
@@ -232,6 +230,23 @@ private fun HabitSummary(
                 .toggleable(value = isDone, role = Role.Checkbox) { actions.onToggleDone() }
                 .semantics { contentDescription = circleLabel }
         )
+    }
+}
+
+/** "Done · 5-day streak" under the name, so the name keeps the full width of the card. */
+@Composable
+private fun HabitMeta(state: String?, streak: Int, color: Color) {
+    val hasStreak = streak >= STREAK_BADGE_MIN
+    if (state == null && !hasStreak) return
+    val accent = LocalVirtueColors.current.accent
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state != null) Text(state, style = MaterialTheme.typography.labelMedium, color = color)
+        if (hasStreak) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                Text(stringResource(R.string.streak_days, streak), style = MaterialTheme.typography.labelMedium, color = accent)
+            }
+        }
     }
 }
 

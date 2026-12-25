@@ -1,5 +1,9 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CenterFocusStrong
@@ -10,7 +14,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.FaceRetouchingNatural
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -27,7 +30,7 @@ import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 fun habitVisualForTitle(title: String): Pair<ImageVector, Color> = when {
     title.contains("daylight", true) || title.contains("sunlight", true) || title.contains("outside", true) ->
         Icons.Outlined.WbSunny to VirtueLuxury.SandAccent
-    title.contains("lights", true) || title.contains("phone", true) || title.contains("bed", true) ->
+    title.contains("lights", true) || title.contains("phone", true) || title.contains("screen", true) || title.contains("bed", true) ->
         Icons.Outlined.Bedtime to VirtueLuxury.SlateAccent
     title.contains("squat", true) || title.contains("push-up", true) || title.contains("push up", true) ->
         Icons.Filled.FitnessCenter to VirtueLuxury.Hearth
@@ -49,6 +52,12 @@ fun habitVisualForTitle(title: String): Pair<ImageVector, Color> = when {
         Icons.Outlined.CenterFocusStrong to VirtueLuxury.SandAccent
     title.contains("walk", true) || title.contains("run", true) || title.contains("step", true) ->
         Icons.AutoMirrored.Filled.DirectionsRun to VirtueLuxury.SageRunAccent
+    title.contains("tidy", true) || title.contains("clean", true) || title.contains("desk", true) || title.contains("clothes", true) ->
+        Icons.Outlined.CleaningServices to VirtueLuxury.SandAccent
+    title.contains("call", true) || title.contains("friend", true) || title.contains("family", true) ->
+        Icons.Outlined.Call to VirtueLuxury.SlateAccent
+    title.contains("eat", true) || title.contains("meal", true) || title.contains("protein", true) || title.contains("fruit", true) ->
+        Icons.Outlined.Restaurant to VirtueLuxury.SandAccent
     else ->
-        Icons.Filled.Star to VirtueLuxury.Hearth
+        Icons.Outlined.Spa to VirtueLuxury.Hearth
 }

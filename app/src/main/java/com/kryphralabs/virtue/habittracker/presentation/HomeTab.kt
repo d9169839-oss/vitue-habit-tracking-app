@@ -1,5 +1,10 @@
 package com.kryphralabs.virtue.habittracker.presentation
 
+import com.kryphralabs.virtue.habittracker.presentation.programs.todaySessions
+import com.kryphralabs.virtue.habittracker.presentation.programs.session
+import com.kryphralabs.virtue.habittracker.presentation.programs.isDoneToday
+import com.kryphralabs.virtue.habittracker.presentation.components.GlassIconButton
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -309,6 +314,10 @@ internal fun HomeContent(
         if (hidden > 0) listState.animateScrollBy(hidden.toFloat())
     }
 
+    // On a long list the floating button would sit on top of the circles, so it moves to the header.
+    val isLongList by remember {
+        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+    }
     val clearance = floatingNavBarClearance()
     val dockHeight = 88.dp + if (plans.isEmpty()) 0.dp else 72.dp
 
@@ -324,7 +333,8 @@ internal fun HomeContent(
                     greeting = greeting(now, userDisplayName, allDone = habits.isNotEmpty() && done == habits.size, isFirstVisit),
                     selectedDate = selectedDate,
                     today = today,
-                    onSelectDate = onSelectDate
+                    onSelectDate = onSelectDate,
+                    onAddHabit = onAddHabit.takeIf { isLongList && habits.isNotEmpty() }
                 )
             }
             if (habits.isNotEmpty()) {
@@ -389,7 +399,9 @@ internal fun HomeContent(
                 if (undoMessage != null) lastMessage = undoMessage
                 UndoSnackbar(message = lastMessage, onUndo = onUndo)
             }
-            if (habits.isNotEmpty()) NewHabitButton(onAddHabit)
+            AnimatedVisibility(habits.isNotEmpty() && !isLongList, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
+                NewHabitButton(onAddHabit)
+            }
             if (plans.isNotEmpty()) DockedPlanCard(plans, onOpenPlan)
         }
     }
@@ -436,7 +448,8 @@ private fun HomeHeader(
     greeting: String,
     selectedDate: LocalDate,
     today: LocalDate,
-    onSelectDate: (LocalDate) -> Unit
+    onSelectDate: (LocalDate) -> Unit,
+    onAddHabit: (() -> Unit)?
 ) {
     val colors = LocalVirtueColors.current
     val locale = Locale.getDefault()
@@ -495,6 +508,12 @@ private fun HomeHeader(
                     )
                 }
             }
+            if (selectedDate != today) {
+                FilterChip(stringResource(R.string.home_back_to_today), selected = false, onClick = { onSelectDate(today) })
+            }
+            if (onAddHabit != null) {
+                GlassIconButton(Icons.Outlined.Add, stringResource(R.string.home_new_habit), onAddHabit)
+            }
             if (PREMIUM_UI_ENABLED) {
                 PrimaryButton(
                     text = stringResource(R.string.go_premium),
@@ -537,10 +556,10 @@ private fun DayProgress(done: Int, total: Int) {
                 text = stringResource(R.string.percent, percent),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = colors.accent
+                color = if (done == total) colors.success else colors.accent
             )
         }
-        ProgressBarThin(progress = percent / 100f)
+        ProgressBarThin(progress = percent / 100f, fillColor = if (done == total) colors.success else colors.accent)
     }
 }
 
@@ -597,6 +616,18 @@ private fun NewHabitButton(onClick: () -> Unit) {
     )
 }
 
+/** What the plan asks for today. The ring already shows how far along it is. */
+@Composable
+private fun ProgramProgress.todayLine(): String {
+    val session = todaySessions.firstOrNull()
+    return when {
+        isDoneToday -> stringResource(R.string.home_plan_done, currentDay())
+        session == null -> stringResource(R.string.home_plan_rest, currentDay())
+        currentDay() == 1 -> stringResource(R.string.home_plan_today)
+        else -> stringResource(R.string.home_plan_session, session.session(enrollment.templateId).title, session.estimatedMinutes)
+    }
+}
+
 /** Active plans, one at a time. Swipe or tap the dots for the next one. */
 @Composable
 private fun DockedPlanCard(plans: List<ProgramProgress>, onOpenPlan: (String) -> Unit) {
@@ -635,11 +666,9 @@ private fun DockedPlanCard(plans: List<ProgramProgress>, onOpenPlan: (String) ->
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = when {
-                            plan.currentDay() > 1 || plan.completedCount > 0 ->
-                                stringResource(R.string.home_plan_meta, plan.currentDay(), plan.progressPercent)
-                            else -> stringResource(R.string.home_plan_today)
-                        },
+                        text = plan.todayLine(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textMuted
                     )

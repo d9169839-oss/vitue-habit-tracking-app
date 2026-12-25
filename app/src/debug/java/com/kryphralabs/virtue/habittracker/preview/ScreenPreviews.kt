@@ -185,8 +185,8 @@ private fun History(dark: Boolean) = Screen(NavTab.HISTORY, dark) {
     HistoryContent(
         selectedRange = HistoryRange.SEVEN_DAYS, customDate = null,
         summary = RangeSummaryData(
-            completedCount = 18, missedCount = 3, unrecordedCount = 4, overallPercentage = 85, totalRecordedDays = 21,
-            habitPerformanceList = fewHabits.mapIndexed { i, e -> HabitPerformanceItem(e, 7 - i, 7, (7 - i) * 100 / 7) } +
+            completedCount = 18, missedCount = 3, unrecordedCount = 4, overallPercentage = 81, previousPercentage = 69, totalRecordedDays = 21,
+            habitPerformanceList = fewHabits.mapIndexed { i, e -> HabitPerformanceItem(e, 7 - i, 7, (7 - i) * 100 / 7, restDays = i % 2) } +
                 HabitPerformanceItem(entry("a", "Old habit", HabitDayStatus.UNRECORDED, 0, archived = true), 2, 5, 40)
         ),
         week = (0L..6L).map {
@@ -198,7 +198,7 @@ private fun History(dark: Boolean) = Screen(NavTab.HISTORY, dark) {
             val level = if (date.isAfter(today)) 0 else ((it * 7) % 5).toInt()
             HeatmapDayCell(date, level, 4, level * 25, level, date.isAfter(today))
         },
-        selectedDay = today, isLoading = false,
+        selectedDay = today, dayEntries = fewHabits, isLoading = false,
         onSelectRange = {}, onPickDate = {}, onSelectDay = {}, onRestore = {}, onRestart = {}, onNavigateToHome = {}
     )
 }

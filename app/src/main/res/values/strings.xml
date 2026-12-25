@@ -8,8 +8,6 @@
     <string name="action_undo">Undo</string>
     <string name="action_cancel">Cancel</string>
     <string name="percent">%1$d%%</string>
-    <string name="streak_short">%1$dd</string>
-    <string name="streak_full">%1$dd streak</string>
     <string name="go_premium">Go Premium</string>
 
     <!-- Home -->
@@ -43,7 +41,6 @@
     <string name="home_action_details">Show details and edit</string>
     <string name="home_action_edit">Edit habit</string>
     <string name="home_action_archive">Archive habit</string>
-    <string name="home_plan_meta">Day %1$d · %2$d%% complete</string>
     <string name="home_open_plan">Open %1$s</string>
     <string name="home_next_plan">Show next plan</string>
 
@@ -152,7 +149,7 @@
     <string name="history_range_7">7D</string>
     <string name="history_range_30">30D</string>
     <string name="history_range_90">90D</string>
-    <string name="history_range_all">All</string>
+    <string name="history_range_all">6M</string>
     <string name="history_label_7">LAST 7 DAYS</string>
     <string name="history_label_30">LAST 30 DAYS</string>
     <string name="history_label_90">LAST 90 DAYS</string>
@@ -163,11 +160,10 @@
     <string name="history_insight_low">Every fresh day counts. One small win is enough.</string>
     <string name="history_done">Done</string>
     <string name="history_rested">Rested</string>
-    <string name="history_open">Open</string>
+    <string name="history_open">Not marked</string>
     <string name="history_habit_progress">Habit progress</string>
     <string name="history_active">Active (%1$d)</string>
     <string name="history_archived">Archived (%1$d)</string>
-    <string name="history_recorded_days">%1$d/%2$d recorded days</string>
     <string name="history_restore_prompt">Bring this habit back?</string>
     <string name="history_keep_history">Keep history</string>
     <string name="history_fresh_start">Fresh start</string>
@@ -179,9 +175,9 @@
     <string name="history_this_week">This week</string>
     <string name="history_week_view">Week</string>
     <string name="history_12_weeks">12 weeks</string>
-    <string name="history_week_caption">%1$s – %2$s · %3$s: %4$d of %5$d done</string>
+    <string name="history_week_caption">%1$s – %2$s</string>
     <string name="history_day_summary">%1$s: %2$d of %3$d done</string>
-    <string name="history_heat_caption">%1$d perfect days · %2$d active</string>
+    <string name="history_heat_caption">Perfect days: %1$d · Active days: %2$d</string>
     <string name="history_select_date">Select date</string>
 
     <!-- Profile -->
@@ -571,4 +567,20 @@
         <item quantity="one">%1$s, and %2$d more whenever you\'re ready.</item>
         <item quantity="other">%1$s, and %2$d more whenever you\'re ready.</item>
     </plurals>
+
+    <!-- Home and History details -->
+    <string name="streak_days">%1$d-day streak</string>
+    <string name="home_back_to_today">Today</string>
+    <string name="home_plan_session">Today: %1$s · %2$d min</string>
+    <string name="home_plan_done">Day %1$d · Done for today</string>
+    <string name="home_plan_rest">Day %1$d · Rest day</string>
+    <string name="history_days_done">%1$d of %2$d days</string>
+    <plurals name="history_rest_days">
+        <item quantity="one">%1$d rest day</item>
+        <item quantity="other">%1$d rest days</item>
+    </plurals>
+    <string name="history_trend_up">Up %1$d points on the period before</string>
+    <string name="history_trend_down">Down %1$d points on the period before</string>
+    <string name="history_trend_same">Same as the period before</string>
+    <string name="history_strongest">You are strongest on %1$s</string>
 </resources>

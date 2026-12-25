@@ -169,7 +169,8 @@ class HistoryViewModelTest {
         assertTrue(rangeCalls.any { (start, end) -> end - start == 179L })
         assertEquals(90, viewModel.rangeSummary.value.completedCount)
         assertEquals(90, viewModel.rangeSummary.value.missedCount)
-        assertEquals(50, viewModel.rangeSummary.value.overallPercentage)
+        // Every other day was planned rest, which does not count against anyone.
+        assertEquals(100, viewModel.rangeSummary.value.overallPercentage)
 
         job.cancel()
     }
@@ -242,5 +243,29 @@ class HistoryViewModelTest {
         org.junit.Assert.assertFalse(viewModel.isLoading.value)
         org.junit.Assert.assertFalse(viewModel.isWeeklyProgressLoading.value)
         assertTrue(viewModel.rangeSummary.value.habitPerformanceList.isEmpty())
+    }
+
+    @Test
+    fun plannedRestAndAnOpenTodayDoNotLowerThePercentage() {
+        val today = 20_000L
+        val habit = Habit("h", "Walk", "", today - 5, null)
+        fun day(status: HabitDayStatus) = listOf(HabitDayEntry(habit, status))
+        val summary = summarizeHistory(
+            mapOf(
+                today - 3 to day(HabitDayStatus.COMPLETED),
+                today - 2 to day(HabitDayStatus.NOT_COMPLETED),
+                today - 1 to day(HabitDayStatus.UNRECORDED),
+                today to day(HabitDayStatus.UNRECORDED)
+            ),
+            today
+        )
+
+        assertEquals(50, summary.overallPercentage)
+        assertEquals(1, summary.missedCount)
+        assertEquals(1, summary.unrecordedCount)
+        val item = summary.habitPerformanceList.single()
+        assertEquals(summary.overallPercentage, item.completionPercentage)
+        assertEquals(1 to 2, item.completedDays to item.totalDays)
+        assertEquals(1, item.restDays)
     }
 }

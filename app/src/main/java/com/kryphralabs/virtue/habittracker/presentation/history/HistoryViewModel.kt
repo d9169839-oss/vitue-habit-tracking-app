@@ -161,66 +161,16 @@ class HistoryViewModel @Inject constructor(
             }
         }
     }.distinctUntilChanged().flatMapLatest { (startDate, endDate) ->
-        val startEpochDay = startDate.toEpochDay()
-        val endEpochDay = endDate.toEpochDay()
-        habitRepository.observeHistoryForRange(startEpochDay, endEpochDay).map { entriesByDay ->
-            var totalCompleted = 0
-            var totalMissed = 0
-            var totalUnrecorded = 0
-
-            val habitStats = mutableMapOf<String, Pair<Int, Int>>()
-            val habitDetails = mutableMapOf<String, HabitDayEntry>()
-
-            for (epochDay in startEpochDay..endEpochDay) {
-                val dayEntries = entriesByDay[epochDay].orEmpty()
-                dayEntries.forEach { entry ->
-                    val habitId = entry.habit.id
-                    habitDetails[habitId] = entry
-
-                    if (entry.isActiveOnDate) {
-                        val current = habitStats.getOrDefault(habitId, Pair(0, 0))
-                        val isCompleted = entry.status == HabitDayStatus.COMPLETED
-                        habitStats[habitId] = Pair(
-                            current.first + (if (isCompleted) 1 else 0),
-                            current.second + 1
-                        )
-                        when (entry.status) {
-                            HabitDayStatus.COMPLETED -> totalCompleted++
-                            HabitDayStatus.NOT_COMPLETED -> totalMissed++
-                            HabitDayStatus.UNRECORDED -> totalUnrecorded++
-                        }
-                    } else if (entry.status == HabitDayStatus.COMPLETED || entry.status == HabitDayStatus.NOT_COMPLETED) {
-                        val current = habitStats.getOrDefault(habitId, Pair(0, 0))
-                        val isCompleted = entry.status == HabitDayStatus.COMPLETED
-                        habitStats[habitId] = Pair(
-                            current.first + (if (isCompleted) 1 else 0),
-                            current.second + 1
-                        )
-                        if (isCompleted) totalCompleted++ else totalMissed++
-                    }
-                }
-            }
-
-            val recordedTotal = totalCompleted + totalMissed
-            val overallPercentage = if (recordedTotal == 0) 0 else (totalCompleted * 100) / recordedTotal
-
-            RangeSummaryData(
-                completedCount = totalCompleted,
-                missedCount = totalMissed,
-                unrecordedCount = totalUnrecorded,
-                overallPercentage = overallPercentage,
-                totalRecordedDays = recordedTotal,
-                habitPerformanceList = habitDetails.values.map { entry ->
-                    val (completed, total) = habitStats[entry.habit.id] ?: Pair(0, 0)
-                    val percent = if (total == 0) 0 else (completed * 100) / total
-                    HabitPerformanceItem(
-                        entry = entry,
-                        completedDays = completed,
-                        totalDays = total,
-                        completionPercentage = percent
-                    )
-                }.sortedByDescending { it.completionPercentage }
-            )
+        val length = endDate.toEpochDay() - startDate.toEpochDay() + 1
+        // The period before is only compared for ranges short enough to load twice.
+        val hasComparison = length in 2..MAX_COMPARED_DAYS
+        val firstDay = startDate.toEpochDay() - if (hasComparison) length else 0L
+        habitRepository.observeHistoryForRange(firstDay, endDate.toEpochDay()).map { entriesByDay ->
+            // On its own, a day counts everything that was planned for it, also when that day is today.
+            val today = if (length == 1L) endDate.toEpochDay() + 1 else LocalDate.now().toEpochDay()
+            val before = entriesByDay.filterKeys { it < startDate.toEpochDay() }
+            summarizeHistory(entriesByDay.filterKeys { it >= startDate.toEpochDay() }, today)
+                .copy(previousPercentage = summarizeHistory(before, today).takeIf { it.totalRecordedDays > 0 }?.overallPercentage)
         }
     }
     .onEach { _isLoading.value = false }
@@ -358,6 +308,8 @@ data class RangeSummaryData(
     val missedCount: Int = 0,
     val unrecordedCount: Int = 0,
     val overallPercentage: Int = 0,
+    /** The same number for the period just before, or null when there is nothing to compare with. */
+    val previousPercentage: Int? = null,
     val totalRecordedDays: Int = 0,
     val habitPerformanceList: List<HabitPerformanceItem> = emptyList()
 )
@@ -366,7 +318,8 @@ data class HabitPerformanceItem(
     val entry: HabitDayEntry,
     val completedDays: Int,
     val totalDays: Int,
-    val completionPercentage: Int
+    val completionPercentage: Int,
+    val restDays: Int = 0
 )
 
 data class HeatmapDayCell(
@@ -377,3 +330,50 @@ data class HeatmapDayCell(
     val intensityLevel: Int,
     val isFuture: Boolean = false
 )
+
+private const val MAX_COMPARED_DAYS = 90L
+
+/**
+ * Totals for some days. The percentage is done out of the days that asked for something: planned
+ * rest and today's still open habits do not count against anyone, days that went by unmarked do.
+ */
+internal fun summarizeHistory(entriesByDay: Map<Long, List<HabitDayEntry>>, today: Long): RangeSummaryData {
+    class Tally(var latest: HabitDayEntry) {
+        var done = 0
+        var rested = 0
+        var open = 0
+        val percent get() = if (done + open == 0) 0 else done * 100 / (done + open)
+    }
+
+    val byHabit = linkedMapOf<String, Tally>()
+    entriesByDay.toSortedMap().forEach { (day, entries) ->
+        entries.forEach { entry ->
+            val tally = byHabit.getOrPut(entry.habit.id) { Tally(entry) }
+            tally.latest = entry
+            when (entry.status) {
+                HabitDayStatus.COMPLETED -> tally.done++
+                HabitDayStatus.NOT_COMPLETED -> tally.rested++
+                HabitDayStatus.UNRECORDED -> if (entry.isActiveOnDate && day < today) tally.open++
+            }
+        }
+    }
+    val done = byHabit.values.sumOf { it.done }
+    val rested = byHabit.values.sumOf { it.rested }
+    val open = byHabit.values.sumOf { it.open }
+    return RangeSummaryData(
+        completedCount = done,
+        missedCount = rested,
+        unrecordedCount = open,
+        overallPercentage = if (done + open == 0) 0 else done * 100 / (done + open),
+        totalRecordedDays = done + rested,
+        habitPerformanceList = byHabit.values.map {
+            HabitPerformanceItem(
+                entry = it.latest,
+                completedDays = it.done,
+                totalDays = it.done + it.open,
+                completionPercentage = it.percent,
+                restDays = it.rested
+            )
+        }.sortedByDescending { it.completionPercentage }
+    )
+}
