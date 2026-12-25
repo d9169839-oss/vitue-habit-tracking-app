@@ -1,5 +1,8 @@
 package com.kryphralabs.virtue.habittracker.presentation.programs
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -13,25 +16,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kryphralabs.virtue.habittracker.R
-import com.kryphralabs.virtue.habittracker.domain.model.program.ProgramCatalog
 import com.kryphralabs.virtue.habittracker.domain.model.program.ProgramTemplate
+import com.kryphralabs.virtue.habittracker.domain.model.program.catalog.ProgramSession
+import com.kryphralabs.virtue.habittracker.domain.model.program.catalog.ProgramSessions
 import com.kryphralabs.virtue.habittracker.presentation.components.CoverCard
 import com.kryphralabs.virtue.habittracker.presentation.components.PrimaryButton
 import com.kryphralabs.virtue.habittracker.presentation.theme.GlassCard
@@ -64,7 +77,7 @@ internal fun ProgramDetailContent(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalVirtueColors.current
-    val modules = remember(template.id) { ProgramCatalog.findDefinition(template.id)?.dailyModules.orEmpty() }
+    val sessions = remember(template.id) { ProgramSessions.forTemplate(template.id) }
 
     Column(modifier.fillMaxWidth()) {
         Column(
@@ -97,7 +110,7 @@ internal fun ProgramDetailContent(
                 }
             }
             Text(
-                text = template.description,
+                text = ProgramSessions.summary(template.id) ?: template.description,
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.textMuted,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -121,27 +134,23 @@ internal fun ProgramDetailContent(
                     )
                 }
             }
-            if (modules.isNotEmpty()) {
+            if (sessions.isNotEmpty()) {
                 Section(stringResource(R.string.detail_syllabus)) {
-                    modules.forEachIndexed { index, module ->
+                    sessions.forEachIndexed { index, session ->
                         if (index > 0) HorizontalDivider(color = colors.track)
-                        Entry(
-                            title = stringResource(R.string.detail_session, index + 1, module.titleSuffix),
-                            meta = null,
-                            body = module.focusNote
-                        )
+                        SessionEntry(session)
                     }
                 }
             }
             Section(stringResource(R.string.detail_phases)) {
-                template.phases.forEachIndexed { index, phase ->
-                    if (index > 0) HorizontalDivider(color = colors.track)
-                    Entry(
-                        title = phase.title,
-                        meta = stringResource(R.string.detail_phase_days, phase.startDay, phase.endDay),
-                        body = phase.instructions
-                    )
-                }
+                Text(
+                    text = template.phases
+                        .map { stringResource(R.string.detail_phase_line, it.startDay, it.endDay, it.minutes) }
+                        .joinToString("\n"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
             }
             Section(stringResource(R.string.detail_safety)) {
                 Text(
@@ -196,12 +205,33 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
+/** A day's name. Tap it to see its steps. */
 @Composable
-private fun Entry(title: String, meta: String?, body: String) {
+private fun SessionEntry(session: ProgramSession) {
     val colors = LocalVirtueColors.current
-    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-        if (meta != null) Text(meta, style = MaterialTheme.typography.labelMedium, color = colors.accent)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+    var expanded by rememberSaveable(session.title) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { expanded = !expanded }
+            .heightIn(min = 48.dp)
+            .animateContentSize(tween(200))
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = session.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.textMuted
+            )
+        }
+        if (expanded) StepList(session.steps)
     }
 }

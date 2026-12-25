@@ -246,7 +246,7 @@ fun ProgramsTab(
                 }
             }
             ProgramRoute.PERSONALIZE, ProgramRoute.ADJUST_PERSONALIZE -> selectedTemplate?.let { template ->
-                ProgramPersonalizationScreen(
+                PlanSetupScreen(
                     template = template,
                     initialPreferences = draftPreferences,
                     initialStartEpochDay = draftStartEpochDay,
@@ -255,7 +255,7 @@ fun ProgramsTab(
                     onBack = {
                         route = if (effectiveRoute == ProgramRoute.ADJUST_PERSONALIZE) ProgramRoute.ACTIVE else ProgramRoute.CATALOG
                     },
-                    onContinue = { preferences, startEpochDay, _ ->
+                    onContinue = { preferences, startEpochDay ->
                         draftPreferences = preferences
                         draftStartEpochDay = startEpochDay
                         if (effectiveRoute == ProgramRoute.ADJUST_PERSONALIZE && selectedEnrollmentId != null) {

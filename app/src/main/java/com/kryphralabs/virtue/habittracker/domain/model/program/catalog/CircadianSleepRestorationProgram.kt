@@ -20,9 +20,9 @@ object CircadianSleepRestorationProgram : ProgramDefinition {
     override val template: ProgramTemplate = ProgramTemplate(
         id = "cbt-sleep-30",
         version = 1,
-        title = "CBT-I Deep Sleep & Circadian Reset",
+        title = "Deep Sleep & Circadian Reset",
         category = ProgramCategory.MINDFULNESS,
-        description = "Stanford/VA-inspired CBT for Insomnia (CBT-I) protocol to eliminate bedtime racing thoughts, anchor your wake window, and restore deep REM/slow-wave sleep.",
+        description = "Small evening habits for better sleep, a steady wake-up time and a quieter mind at night.",
         durationDays = 30,
         difficulty = ProgramDifficulty.BEGINNER,
         defaultMinutesPerDay = 10,

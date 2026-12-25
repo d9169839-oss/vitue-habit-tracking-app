@@ -402,7 +402,7 @@ private fun HeroCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = session?.let { stringResource(R.string.programs_today, it.title) }
+                    text = session?.let { stringResource(R.string.programs_today, it.session(plan.enrollment.templateId).title) }
                         ?: stringResource(R.string.programs_rest_today),
                     style = MaterialTheme.typography.labelLarge,
                     fontSize = 13.sp,

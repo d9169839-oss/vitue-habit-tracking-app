@@ -20,9 +20,9 @@ object DopamineDetoxImpulseProgram : ProgramDefinition {
     override val template: ProgramTemplate = ProgramTemplate(
         id = "dopamine-detox-30",
         version = 1,
-        title = "Dopamine Reset & Impulse Mastery",
+        title = "Dopamine Reset & Focus",
         category = ProgramCategory.PERSONAL_DEVELOPMENT,
-        description = "Neuroscience-backed curriculum inspired by Dr. Anna Lembke & MBRP to break compulsive scrolling, cheap dopamine cravings, and attention fragmentation.",
+        description = "Small changes that help you scroll less and choose where your attention goes.",
         durationDays = 30,
         difficulty = ProgramDifficulty.BEGINNER,
         defaultMinutesPerDay = 15,

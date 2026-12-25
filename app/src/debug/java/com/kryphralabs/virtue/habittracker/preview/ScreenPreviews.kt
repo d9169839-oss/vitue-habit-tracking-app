@@ -39,7 +39,7 @@ import com.kryphralabs.virtue.habittracker.presentation.onboarding.VirtueOnboard
 import com.kryphralabs.virtue.habittracker.presentation.programs.ActiveProgramScreen
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramCatalogScreen
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramDetailContent
-import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramPersonalizationScreen
+import com.kryphralabs.virtue.habittracker.presentation.programs.PlanSetupScreen
 import com.kryphralabs.virtue.habittracker.presentation.programs.ProgramsUiState
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueHabitTheme
 import com.kryphralabs.virtue.habittracker.presentation.theme.virtueCanvasBackground
@@ -159,10 +159,10 @@ private fun Active(dark: Boolean) = Screen(null, dark) {
 
 @Composable
 private fun Personalize(dark: Boolean) = Screen(null, dark) {
-    ProgramPersonalizationScreen(
+    PlanSetupScreen(
         template = ProgramCatalog.all.first(), initialPreferences = ProgramPreferences(),
         initialStartEpochDay = today.toEpochDay(), isAdjusting = false, isSaving = false,
-        onBack = {}, onContinue = { _, _, _ -> }
+        onBack = {}, onContinue = { _, _ -> }
     )
 }
 

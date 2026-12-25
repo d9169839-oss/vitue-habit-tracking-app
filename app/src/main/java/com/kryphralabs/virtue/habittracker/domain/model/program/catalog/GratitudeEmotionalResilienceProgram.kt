@@ -22,7 +22,7 @@ object GratitudeEmotionalResilienceProgram : ProgramDefinition {
         version = 1,
         title = "Gratitude & Emotional Resilience",
         category = ProgramCategory.MINDFULNESS,
-        description = "Positive-psychology & Behavioral Activation curriculum to rewire threat-focused negativity bias, restore mood, and build self-compassion.",
+        description = "Short daily exercises to notice what is going well and be kinder to yourself.",
         durationDays = 30,
         difficulty = ProgramDifficulty.BEGINNER,
         defaultMinutesPerDay = 8,

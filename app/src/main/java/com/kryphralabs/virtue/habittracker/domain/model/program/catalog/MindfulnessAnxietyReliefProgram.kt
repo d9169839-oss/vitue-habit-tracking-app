@@ -20,9 +20,9 @@ object MindfulnessAnxietyReliefProgram : ProgramDefinition {
     override val template: ProgramTemplate = ProgramTemplate(
         id = "mindful-30",
         version = 1,
-        title = "CBT Calm & Nervous System Reset",
+        title = "Calm & Nervous System Reset",
         category = ProgramCategory.MINDFULNESS,
-        description = "Psychiatrist-designed CBT & ACT protocol for anxiety regulation, deep reset breathing, cognitive reframing, and somatic grounding.",
+        description = "Breathing, grounding and writing exercises to settle a busy mind.",
         durationDays = 30,
         difficulty = ProgramDifficulty.BEGINNER,
         defaultMinutesPerDay = 10,
