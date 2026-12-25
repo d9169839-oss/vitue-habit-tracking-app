@@ -1,7 +1,6 @@
 package com.kryphralabs.virtue.habittracker.presentation.auth
 
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -18,6 +17,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -106,12 +107,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -127,8 +126,6 @@ import com.kryphralabs.virtue.habittracker.presentation.theme.virtueCanvasBackgr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val AuthBg: Color
-    @Composable @ReadOnlyComposable get() = VirtueLuxury.ForestNight
 private val AuthGold: Color
     @Composable @ReadOnlyComposable get() = VirtueLuxury.Hearth
 private val AuthGoldBright: Color
@@ -243,13 +240,8 @@ internal fun AuthGatewayContent(
             maxWidth < 360.dp -> 18.dp
             else -> 24.dp
         }
-        val screenHeight = maxHeight
-        val isCompactHeight = screenHeight < 680.dp
+        val isCompactHeight = maxHeight < 720.dp
 
-        // Vertical sanctuary layout:
-        // 1. Hero looping video covering from top system bar to the app logo text, with 1.dp side padding
-        // 2. Brand logo text directly below the video and above the action buttons
-        // 3. Direct bottom action dock with Google primary CTA, Email secondary CTA, and legal links
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -257,111 +249,18 @@ internal fun AuthGatewayContent(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Hero video stage: covers full area from system bar to app logo with 1.dp side padding
-            val videoTheaterShape = RoundedCornerShape(20.dp)
-            Box(
+            // Scrolls only when a small phone or large text leaves too little room above the buttons.
+            FirstDayPreview(
+                draft = pendingDraft,
+                isCompact = isCompactHeight,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 1.dp)
-                    .padding(top = 2.dp, bottom = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(videoTheaterShape)
-                        .background(AuthBg)
-                        .border(1.dp, VirtueLuxury.GlassBorderSubtle, videoTheaterShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoopingBackgroundVideo(
-                        rawResId = R.raw.login_loop,
-                        modifier = Modifier.fillMaxSize(),
-                        scaleMode = VideoScaleMode.CENTER_CROP,
-                        defaultAspectRatio = 1080f / 1350f,
-                        edgeFadeColor = AuthBg
-                    )
-                }
-            }
-
-            // Brand logo text positioned directly below the video and on top of the buttons
-            Column(
-                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .widthIn(max = 480.dp)
                     .fillMaxWidth()
-                    .widthIn(max = 440.dp)
                     .padding(horizontal = horizontalPadding)
-                    .padding(bottom = if (isCompactHeight) 10.dp else 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 3.dp else 4.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.auth_virtue),
-                    color = AuthText,
-                    fontFamily = VirtueLuxury.EditorialSerif,
-                    fontSize = if (isCompactHeight) 24.sp else 27.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 7.sp
-                )
-                Text(
-                    text = stringResource(R.string.auth_heal_grow_become),
-                    color = AuthGoldBright,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 2.6.sp
-                )
-                Text(
-                    text = if (pendingDraft?.completedPreAuthSetup == true) {
-                        stringResource(R.string.auth_calm_space_ready_sign_save)
-                    } else {
-                        stringResource(R.string.auth_calm_daily_rituals_built_last)
-                    },
-                    color = AuthText.copy(alpha = 0.86f),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    textAlign = TextAlign.Center
-                )
-                if (pendingDraft?.completedPreAuthSetup == true) {
-                    val habitCount = pendingDraft.starterHabits.size
-                    val focusLabel = pendingDraft.primaryFocus?.title?.let { stringResource(it) }
-                    val summaryLabel = when {
-                        habitCount > 0 && focusLabel != null ->
-                            pluralStringResource(R.plurals.auth_rituals_and_plan_ready, habitCount, habitCount, focusLabel)
-                        habitCount > 0 ->
-                            pluralStringResource(R.plurals.auth_rituals_ready, habitCount, habitCount)
-                        focusLabel != null ->
-                            stringResource(R.string.auth_plan_matched_waiting, focusLabel)
-                        else ->
-                            stringResource(R.string.auth_personal_sanctuary_ready_save)
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VirtueLuxury.SageContainer.copy(alpha = 0.80f),
-                        border = BorderStroke(1.dp, VirtueLuxury.BotanicalSage.copy(alpha = 0.50f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = SageReadyText,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = summaryLabel,
-                                color = SageReadyText,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
+                    .padding(top = if (isCompactHeight) 8.dp else 20.dp, bottom = 16.dp)
+            )
 
             // Bottom action dock (no redundant card wrapper — clean hierarchy & generous tap targets)
             Column(

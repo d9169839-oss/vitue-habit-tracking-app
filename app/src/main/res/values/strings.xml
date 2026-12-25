@@ -165,10 +165,6 @@
     <!-- Sign-in -->
     <string name="auth_virtue">VIRTUE</string>
     <string name="auth_heal_grow_become">HEAL · GROW · BECOME</string>
-    <string name="auth_calm_space_ready_sign_save">Your calm space is ready. Sign in to save it.</string>
-    <string name="auth_calm_daily_rituals_built_last">Calm daily rituals, built to last.</string>
-    <string name="auth_plan_matched_waiting">%1$s plan matched &amp; waiting</string>
-    <string name="auth_personal_sanctuary_ready_save">Personal sanctuary ready to save</string>
     <string name="auth_begin_practice">Begin your practice</string>
     <string name="auth_welcome_back">Welcome back</string>
     <string name="auth_create_private_virtue_account">Create your private Virtue account.</string>
@@ -205,6 +201,25 @@
     <string name="auth_hide_password">Hide password</string>
     <string name="auth_show_password">Show password</string>
     <string name="auth_or">OR</string>
+
+    <!-- First day preview on the sign-up screen -->
+    <string name="first_day_title">Your first day\nis ready.</string>
+    <string name="first_day_space_title">Your calm space\nis ready.</string>
+    <string name="first_day_body">Sign in to save it and keep it in sync.</string>
+    <string name="first_day_label">Day 1 preview</string>
+    <string name="first_day_count">%1$d of %2$d</string>
+    <string name="first_day_plan">SUGGESTED PLAN</string>
+    <string name="first_day_one_reminder">One gentle check-in at %1$s</string>
+    <string name="first_day_two_reminders">Gentle check-ins at %1$s and %2$s</string>
+    <string name="first_day_no_reminders">No reminders, just as you asked</string>
+    <string name="first_day_sample_title">Small promises,\nkept gently.</string>
+    <string name="first_day_sample_body">Calm daily habits, with room for rest days.</string>
+    <string name="first_day_sample_label">A day in Virtue</string>
+    <string name="first_day_sample_plans">%1$d guided plans, all free</string>
+    <plurals name="first_day_more_habits">
+        <item quantity="one">and %1$d more habit</item>
+        <item quantity="other">and %1$d more habits</item>
+    </plurals>
 
     <!-- Quick guide -->
     <string name="guide_close">Close</string>
@@ -634,14 +649,6 @@
     <string name="equipment_gym">Gym</string>
 
     <!-- Counts -->
-    <plurals name="auth_rituals_and_plan_ready">
-        <item quantity="one">%1$d gentle ritual · %2$s plan ready</item>
-        <item quantity="other">%1$d gentle rituals · %2$s plan ready</item>
-    </plurals>
-    <plurals name="auth_rituals_ready">
-        <item quantity="one">%1$d gentle starter ritual ready</item>
-        <item quantity="other">%1$d gentle starter rituals ready</item>
-    </plurals>
     <plurals name="guide_add_habits">
         <item quantity="one">Add %1$d Habit &amp; Return</item>
         <item quantity="other">Add %1$d Habits &amp; Return</item>

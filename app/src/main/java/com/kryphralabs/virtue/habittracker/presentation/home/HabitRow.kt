@@ -222,11 +222,15 @@ private fun HabitSummary(
             tint = colors.textMuted,
             modifier = Modifier.size(20.dp).rotate(chevron)
         )
-        CheckCircle(
+        val circleLabel = stringResource(R.string.home_circle_label, toggleLabel, entry.habit.title)
+        CheckMark(
             isDone = isDone,
             isRest = isRest,
-            label = stringResource(R.string.home_circle_label, toggleLabel, entry.habit.title),
-            onClick = actions.onToggleDone
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .toggleable(value = isDone, role = Role.Checkbox) { actions.onToggleDone() }
+                .semantics { contentDescription = circleLabel }
         )
     }
 }
@@ -285,8 +289,9 @@ private fun OptionRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     }
 }
 
+/** The circle at the end of a habit. The caller sets its size and what a tap does. */
 @Composable
-private fun CheckCircle(isDone: Boolean, isRest: Boolean, label: String, onClick: () -> Unit) {
+internal fun CheckMark(isDone: Boolean, isRest: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalVirtueColors.current
     val fill by animateColorAsState(
         if (isDone) colors.success else colors.success.copy(alpha = 0f),
@@ -294,13 +299,10 @@ private fun CheckCircle(isDone: Boolean, isRest: Boolean, label: String, onClick
         label = "checkFill"
     )
     Box(
-        modifier = Modifier
-            .size(48.dp)
+        modifier = modifier
             .clip(CircleShape)
             .background(fill)
-            .border(2.dp, if (isDone) colors.success else if (isRest) colors.textMuted else colors.accent, CircleShape)
-            .toggleable(value = isDone, role = Role.Checkbox) { onClick() }
-            .semantics { contentDescription = label },
+            .border(2.dp, if (isDone) colors.success else if (isRest) colors.textMuted else colors.accent, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (isRest) {

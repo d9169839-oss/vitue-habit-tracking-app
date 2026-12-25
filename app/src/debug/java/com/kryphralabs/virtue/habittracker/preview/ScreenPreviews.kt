@@ -8,6 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.kryphralabs.virtue.habittracker.presentation.auth.AuthGatewayContent
+import com.kryphralabs.virtue.habittracker.presentation.auth.AuthUiState
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingReminderCadence
+import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSanctuaryDraft
 import com.kryphralabs.virtue.habittracker.domain.model.Habit
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayEntry
 import com.kryphralabs.virtue.habittracker.domain.model.HabitDayStatus
@@ -215,3 +219,35 @@ private fun Guide(dark: Boolean) = VirtueHabitTheme(darkTheme = dark) {
 
 @ScreenPreview @Composable fun GuideLight() = Guide(false)
 @ScreenPreview @Composable fun GuideDark() = Guide(true)
+
+@Composable
+private fun SignUp(dark: Boolean, draft: OnboardingSanctuaryDraft?) = VirtueHabitTheme(darkTheme = dark) {
+    AuthGatewayContent(
+        state = AuthUiState(), pendingDraft = draft, onContinueWithEmail = {}, onGoogle = {}, onError = {}
+    )
+}
+
+private val twoHabitDraft = OnboardingSanctuaryDraft(
+    focusAreaIds = listOf("better_sleep"),
+    starterHabits = listOf("Dim Lights 30 Min Before Bed" to "", "5-Min Morning Daylight" to ""),
+    recommendedProgramId = "cbt-sleep-30",
+    reminderCadence = OnboardingReminderCadence.EVENING_ONLY
+)
+
+@ScreenPreview @Composable fun SignUpLight() = SignUp(false, twoHabitDraft)
+@ScreenPreview @Composable fun SignUpDark() = SignUp(true, twoHabitDraft)
+@ScreenPreview @Composable fun SignUpSkippedLight() = SignUp(false, null)
+@ScreenPreview @Composable fun SignUpSkippedDark() = SignUp(true, null)
+@ScreenPreview @Composable fun SignUpManyDark() = SignUp(
+    true,
+    twoHabitDraft.copy(
+        focusAreaIds = listOf("strength_energy"),
+        starterHabits = twoHabitDraft.starterHabits + listOf("10-Min Daily Movement" to "", "Tidy desk" to ""),
+        recommendedProgramId = "home-strength-60",
+        reminderCadence = OnboardingReminderCadence.MORNING_AND_EVENING
+    )
+)
+@ScreenPreview @Composable fun SignUpNoHabitsLight() = SignUp(
+    false,
+    twoHabitDraft.copy(starterHabits = emptyList(), reminderCadence = OnboardingReminderCadence.QUIET_MODE)
+)
