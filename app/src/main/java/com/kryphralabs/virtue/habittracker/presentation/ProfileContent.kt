@@ -6,14 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -92,86 +92,81 @@ internal fun ProfileContent(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalVirtueColors.current
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
+    // A short, fixed screen: building it once keeps scrolling smooth.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header") {
-            AppBar(
-                overline = stringResource(R.string.profile_overline),
-                title = stringResource(R.string.profile_title)
-            )
-        }
-        item(key = "identity") { IdentityCard(displayName, initials, email, isOnline) }
-        if (PREMIUM_UI_ENABLED) item(key = "premium") { PremiumCard(onUpgrade = {}) }
-        item(key = "settings") {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Column {
-                    AppearanceRow()
-                    HorizontalDivider(color = colors.track)
-                    val switchLabel = stringResource(R.string.profile_reminders)
-                    SettingsRow(
-                        icon = Icons.Outlined.NotificationsNone,
-                        title = switchLabel,
-                        subtitle = if (remindersEnabled) reminderTimes else stringResource(R.string.profile_reminders_off),
-                        onClick = onOpenReminders
-                    ) {
-                        Switch(
-                            checked = remindersEnabled,
-                            onCheckedChange = onRemindersChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onSuccess,
-                                checkedTrackColor = colors.success,
-                                uncheckedThumbColor = colors.textMuted,
-                                uncheckedTrackColor = colors.track,
-                                uncheckedBorderColor = colors.textMuted
-                            ),
-                            modifier = Modifier.semantics { contentDescription = switchLabel }
-                        )
-                    }
-                    HorizontalDivider(color = colors.track)
-                    SettingsRow(
-                        icon = Icons.Outlined.AutoAwesome,
-                        title = stringResource(R.string.profile_guide),
-                        subtitle = stringResource(R.string.profile_guide_body),
-                        onClick = onOpenGuide
-                    )
-                    HorizontalDivider(color = colors.track)
-                    SettingsRow(
-                        icon = Icons.Outlined.Shield,
-                        title = stringResource(R.string.profile_privacy),
-                        subtitle = stringResource(R.string.profile_version, BuildConfig.VERSION_NAME),
-                        onClick = onOpenPrivacy
+        AppBar(
+            overline = stringResource(R.string.profile_overline),
+            title = stringResource(R.string.profile_title)
+        )
+        IdentityCard(displayName, initials, email, isOnline)
+        if (PREMIUM_UI_ENABLED) PremiumCard(onUpgrade = {})
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                AppearanceRow()
+                HorizontalDivider(color = colors.track)
+                val switchLabel = stringResource(R.string.profile_reminders)
+                SettingsRow(
+                    icon = Icons.Outlined.NotificationsNone,
+                    title = switchLabel,
+                    subtitle = if (remindersEnabled) reminderTimes else stringResource(R.string.profile_reminders_off),
+                    onClick = onOpenReminders
+                ) {
+                    Switch(
+                        checked = remindersEnabled,
+                        onCheckedChange = onRemindersChange,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colors.onSuccess,
+                            checkedTrackColor = colors.success,
+                            uncheckedThumbColor = colors.textMuted,
+                            uncheckedTrackColor = colors.track,
+                            uncheckedBorderColor = colors.textMuted
+                        ),
+                        modifier = Modifier.semantics { contentDescription = switchLabel }
                     )
                 }
+                HorizontalDivider(color = colors.track)
+                SettingsRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = stringResource(R.string.profile_guide),
+                    subtitle = stringResource(R.string.profile_guide_body),
+                    onClick = onOpenGuide
+                )
+                HorizontalDivider(color = colors.track)
+                SettingsRow(
+                    icon = Icons.Outlined.Shield,
+                    title = stringResource(R.string.profile_privacy),
+                    subtitle = stringResource(R.string.profile_version, BuildConfig.VERSION_NAME),
+                    onClick = onOpenPrivacy
+                )
             }
         }
-        item(key = "sign_out") {
-            SecondaryGlassButton(
-                text = stringResource(R.string.profile_sign_out),
-                icon = Icons.AutoMirrored.Outlined.Logout,
-                onClick = onSignOut,
-                minHeight = 52.dp,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        item(key = "delete") {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onDeleteAccount)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_delete),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.danger
-                    )
-                }
+        SecondaryGlassButton(
+            text = stringResource(R.string.profile_sign_out),
+            icon = Icons.AutoMirrored.Outlined.Logout,
+            onClick = onSignOut,
+            minHeight = 52.dp,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onDeleteAccount)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_delete),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.danger
+                )
             }
         }
     }

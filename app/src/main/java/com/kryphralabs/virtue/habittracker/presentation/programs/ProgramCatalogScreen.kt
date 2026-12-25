@@ -10,21 +10,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -42,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,88 +116,94 @@ internal fun ProgramCatalogScreen(
         }
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(if (isGrid) 2 else 1),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // There are only a dozen plans. Building them all up front keeps scrolling to pure movement;
+    // a lazy grid would build each heavy cover in the middle of a scroll.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppBar(
-                    overline = stringResource(R.string.programs_overline),
-                    title = stringResource(R.string.programs_title),
-                    trailingAction = {
-                        GlassIconButton(
-                            icon = if (isSearching) Icons.Outlined.Close else Icons.Outlined.Search,
-                            contentDescription = stringResource(
-                                if (isSearching) R.string.programs_search_close else R.string.programs_search
-                            ),
-                            onClick = {
-                                isSearching = !isSearching
-                                query = ""
-                            }
-                        )
-                    }
-                )
-                if (isSearching) SearchField(query) { query = it }
-            }
-        }
-        if (mine.isNotEmpty() && !isSearching) {
-            item(key = "mine", span = { GridItemSpan(maxLineSpan) }) { YourPlans(mine, onOpenProgram) }
-        }
-        item(key = "explore", span = { GridItemSpan(maxLineSpan) }) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                SectionTitle(stringResource(R.string.programs_explore))
-                ViewSwitch(isGrid) {
-                    isGrid = it
-                    viewPrefs.edit { putBoolean(KEY_GRID, it) }
-                }
-            }
-        }
-        item(key = "categories", span = { GridItemSpan(maxLineSpan) }) {
-            val categories = remember(available) { available.map { it.category }.distinct().sorted() }
-            Row(
-                modifier = Modifier
-                    .bleedHorizontally(16.dp)
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    text = stringResource(R.string.programs_category_all),
-                    selected = state.selectedCategory == null,
-                    onClick = { onSelectCategory(null) }
-                )
-                categories.forEach { category ->
-                    FilterChip(
-                        text = stringResource(category.label),
-                        selected = state.selectedCategory == category,
-                        onClick = { onSelectCategory(category) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppBar(
+                overline = stringResource(R.string.programs_overline),
+                title = stringResource(R.string.programs_title),
+                trailingAction = {
+                    GlassIconButton(
+                        icon = if (isSearching) Icons.Outlined.Close else Icons.Outlined.Search,
+                        contentDescription = stringResource(
+                            if (isSearching) R.string.programs_search_close else R.string.programs_search
+                        ),
+                        onClick = {
+                            isSearching = !isSearching
+                            query = ""
+                        }
                     )
                 }
+            )
+            if (isSearching) SearchField(query) { query = it }
+        }
+        if (mine.isNotEmpty() && !isSearching) {
+            YourPlans(mine, onOpenProgram)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            SectionTitle(stringResource(R.string.programs_explore))
+            ViewSwitch(isGrid) {
+                isGrid = it
+                viewPrefs.edit { putBoolean(KEY_GRID, it) }
+            }
+        }
+        val categories = remember(available) { available.map { it.category }.distinct().sorted() }
+        Row(
+            modifier = Modifier
+                .bleedHorizontally(16.dp)
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                text = stringResource(R.string.programs_category_all),
+                selected = state.selectedCategory == null,
+                onClick = { onSelectCategory(null) }
+            )
+            categories.forEach { category ->
+                FilterChip(
+                    text = stringResource(category.label),
+                    selected = state.selectedCategory == category,
+                    onClick = { onSelectCategory(category) }
+                )
             }
         }
         if (shown.isEmpty()) {
-            item(key = "none", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(
-                        if (query.isBlank()) R.string.programs_all_started else R.string.programs_no_match
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalVirtueColors.current.textMuted,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 24.dp)
-                )
-            }
+            Text(
+                text = stringResource(
+                    if (query.isBlank()) R.string.programs_all_started else R.string.programs_no_match
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalVirtueColors.current.textMuted,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 24.dp)
+            )
         }
-        items(shown, key = { it.id }) { template ->
-            PlanTile(template, isGrid, onClick = { onPreviewTemplate(template.id) })
+        shown.chunked(if (isGrid) 2 else 1).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { template ->
+                    key(template.id) {
+                        PlanTile(
+                            template = template,
+                            isGrid = isGrid,
+                            onClick = { onPreviewTemplate(template.id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                if (isGrid && row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }
@@ -452,7 +457,12 @@ private fun HeroCard(
 }
 
 @Composable
-private fun PlanTile(template: ProgramTemplate, isGrid: Boolean, onClick: () -> Unit) {
+private fun PlanTile(
+    template: ProgramTemplate,
+    isGrid: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = LocalVirtueColors.current
     val height = if (isGrid) 176.dp else 112.dp
     CoverCard(
@@ -460,7 +470,7 @@ private fun PlanTile(template: ProgramTemplate, isGrid: Boolean, onClick: () -> 
         faintIcon = programIcon(template.id),
         faintIconSize = 120.dp,
         shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = height)
+        modifier = modifier.heightIn(min = height)
     ) {
         Column(
             modifier = Modifier

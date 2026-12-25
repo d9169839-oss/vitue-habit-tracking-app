@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -173,50 +173,47 @@ internal fun HistoryContent(
     onNavigateToHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
+    // A short, fixed screen: building it once keeps scrolling smooth.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = floatingNavBarClearance() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "header") {
-            AppBar(
-                overline = stringResource(R.string.history_overline),
-                title = stringResource(R.string.history_title),
-                trailingAction = {
-                    GlassIconButton(
-                        icon = Icons.Outlined.CalendarMonth,
-                        contentDescription = stringResource(R.string.history_pick_date),
-                        onClick = onPickDate
-                    )
-                }
-            )
-        }
-        item(key = "range") {
-            SegmentedControl(
-                items = PresetRanges,
-                selectedItem = selectedRange,
-                onItemSelected = onSelectRange,
-                labelProvider = { range ->
-                    stringResource(
-                        when (range) {
-                            HistoryRange.SEVEN_DAYS -> R.string.history_range_7
-                            HistoryRange.THIRTY_DAYS -> R.string.history_range_30
-                            HistoryRange.NINETY_DAYS -> R.string.history_range_90
-                            else -> R.string.history_range_all
-                        }
-                    )
-                }
-            )
-        }
-        item(key = "summary") { SummaryCard(rangeLabel(selectedRange, customDate), summary) }
-        item(key = "habits") {
-            if (isLoading && summary.habitPerformanceList.isEmpty()) {
-                SectionLoading(message = stringResource(R.string.history_loading))
-            } else {
-                HabitProgress(summary.habitPerformanceList, onRestore, onRestart, onNavigateToHome)
+        AppBar(
+            overline = stringResource(R.string.history_overline),
+            title = stringResource(R.string.history_title),
+            trailingAction = {
+                GlassIconButton(
+                    icon = Icons.Outlined.CalendarMonth,
+                    contentDescription = stringResource(R.string.history_pick_date),
+                    onClick = onPickDate
+                )
             }
+        )
+        SegmentedControl(
+            items = PresetRanges,
+            selectedItem = selectedRange,
+            onItemSelected = onSelectRange,
+            labelProvider = { range ->
+                stringResource(
+                    when (range) {
+                        HistoryRange.SEVEN_DAYS -> R.string.history_range_7
+                        HistoryRange.THIRTY_DAYS -> R.string.history_range_30
+                        HistoryRange.NINETY_DAYS -> R.string.history_range_90
+                        else -> R.string.history_range_all
+                    }
+                )
+            }
+        )
+        SummaryCard(rangeLabel(selectedRange, customDate), summary)
+        if (isLoading && summary.habitPerformanceList.isEmpty()) {
+            SectionLoading(message = stringResource(R.string.history_loading))
+        } else {
+            HabitProgress(summary.habitPerformanceList, onRestore, onRestart, onNavigateToHome)
         }
-        item(key = "rhythm") { RhythmCard(week, heatmap, selectedDay, onSelectDay) }
+        RhythmCard(week, heatmap, selectedDay, onSelectDay)
     }
 }
 

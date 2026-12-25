@@ -61,7 +61,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -245,10 +247,16 @@ fun App(
     }
 
     Box(Modifier.fillMaxSize()) {
+        // Kept as a finished picture, so scrolling does not paint the full-screen glows on every frame.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .virtueCanvasBackground()
+        )
         Column(
             Modifier
                 .fillMaxSize()
-                .virtueCanvasBackground()
                 .statusBarsPadding()
                 .padding(top = 2.dp)
         ) {

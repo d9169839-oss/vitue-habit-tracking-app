@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,8 @@ fun CoverCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalVirtueColors.current
-    Box(modifier = modifier.softShadow(shape).clip(shape).background(gradient)) {
+    // The layer keeps the drawn cover, so scrolling moves it instead of drawing it again.
+    Box(modifier = modifier.graphicsLayer().softShadow(shape).clip(shape).background(gradient)) {
         if (faintIcon != null) {
             Icon(
                 imageVector = faintIcon,
