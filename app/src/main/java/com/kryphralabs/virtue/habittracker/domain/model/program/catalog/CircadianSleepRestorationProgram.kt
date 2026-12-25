@@ -28,7 +28,7 @@ object CircadianSleepRestorationProgram : ProgramDefinition {
         defaultMinutesPerDay = 10,
         isPremium = false,
         equipment = ProgramEquipment.NONE,
-        safetyNote = "Educational sleep hygiene and CBT-I behavioral conditioning only. Do not drive or operate machinery when drowsy; consult a physician for sleep apnea or severe chronic insomnia.",
+        safetyNote = "General sleep habits only, not a treatment. Do not drive when drowsy, and see a doctor about lasting sleep problems.",
         phases = buildPhases(
             duration = 30,
             names = listOf(

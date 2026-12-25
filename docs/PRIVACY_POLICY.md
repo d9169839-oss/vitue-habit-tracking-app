@@ -1,7 +1,7 @@
 # Privacy Policy & Health Apps Disclosure — Virtue Habit Tracker
 
-**Effective Date:** November 20, 2026  
-**Last Updated:** November 20, 2026  
+**Effective Date:** December 26, 2026  
+**Last Updated:** December 26, 2026  
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Developer / Data Controller:** Virtue Habit Tracker Team (`d9169839@gmail.com`)  
@@ -15,9 +15,9 @@ Virtue Habit Tracker ("Virtue", "we", "our", or "the App") is a habit-building, 
 ## 1. Summary of Our Privacy Commitments
 
 - **100% Ad-Free & Zero Data Selling:** We do **not** embed third-party advertising SDKs, behavioral ad trackers, or data broker pixels. We never sell, rent, or trade your personal or health data.
-- **On-Device Biometric Processing:** Biological sex, age, height, and weight entered during fitness or program personalization are stored strictly locally on your device (`SharedPreferences`) to calculate estimated Basal Metabolic Rate (BMR) and Total Daily Energy Expenditure (TDEE) using the Mifflin-St Jeor equation. These biometric attributes are **never** uploaded to Cloud Firestore or external servers.
+- **No body measurements:** The App does not ask for your sex, age, height, or weight.
 - **Minimal Cloud Sync:** Only your habit definitions, daily check-in dates, and lightweight program progress checkpoints (`completedDays` and `skippedDays` indices) are synchronized over encrypted HTTPS/TLS to your private Google Cloud Firestore workspace so you can switch devices without losing progress.
-- **Instant Self-Service Deletion:** You can permanently erase your entire account, cloud database records, and local device cache at any time via **Profile → Delete Account Permanently** inside the App, or via our [HTTPS Account Deletion Portal](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html).
+- **Instant Self-Service Deletion:** You can permanently erase your entire account, cloud database records, and local device cache at any time via **Profile → Delete account** inside the App, or via our [HTTPS Account Deletion Portal](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html).
 
 ---
 
@@ -29,7 +29,6 @@ In full compliance with Google Play's **Data Safety** requirements, the table be
 | :--- | :--- | :--- | :--- | :--- |
 | **Personal Info (Account Identity)** | Email address, Display Name, optional Google profile photo URL, Firebase User ID (`UID`) | Device & Google Firebase Authentication / Cloud Firestore (`users/{uid}`) | Account creation, session authentication, and cross-device cloud backup isolation | **No** (Processed solely by Google Firebase as infrastructure sub-processor) |
 | **Health & Fitness / Behavioral Wellness Progress** | Custom habit titles & notes, daily check-in completion status, enrolled program metadata, schedule preferences, and completed/skipped program activity records | Local Room SQLite Database & Google Cloud Firestore (`users/{uid}/habits`, `habitCheckIns`, `programEnrollments`, `programActivities`) | Core app functionality: tracking daily habit streaks, rendering consistency charts, and restoring program progress across logins | **No** |
-| **On-Device Biometric & Intake Calibration** | Biological sex, age, height (cm), weight (kg), domain intake focus, and daily time budget | **Local Device Only** (`SharedPreferences` in private app sandbox) | Computing on-device BMR/TDEE calorie estimates, training volume, and personalized 4-step program blueprints | **Never leaves your device** |
 | **Device Permissions** | `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Local Android OS | Detecting connectivity for encrypted Firebase sync and scheduling optional local daily habit reminder notifications | **No** |
 
 ### Data We Do NOT Collect
@@ -44,13 +43,13 @@ Virtue Habit Tracker does **not** collect, access, or request:
 
 ## 3. Google Play Health Policy & Medical / Clinical Disclaimer
 
-Virtue Habit Tracker provides structured self-improvement curricula across **Fitness & Metabolic Conditioning**, **CBT-Inspired Mindfulness & Emotional Regulation**, **Circadian Sleep Hygiene (CBT-I principles)**, and **Cognitive Focus & Dopamine Reset**.
+Virtue Habit Tracker provides structured self-improvement curricula across **Fitness**, **Calm**, **Sleep**, **Focus**, and **Self-care**.
 
 ### a. Not a Medical Device or Healthcare Provider
-Virtue Habit Tracker is a general wellness, fitness, and behavioral habit-tracking application. **It is NOT a medical device, clinical diagnostic tool, psychotherapy service, or healthcare provider**, and has not been evaluated by the U.S. Food and Drug Administration (FDA) or any international medical regulatory authority.
+Virtue Habit Tracker is a general wellness, fitness, and behavioral habit-tracking application. **It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It is not a clinical diagnostic tool, psychotherapy service, or healthcare provider**, and has not been evaluated by the U.S. Food and Drug Administration (FDA) or any international medical regulatory authority.
 
 ### b. No Medical, Nutritional, or Psychiatric Advice
-All content in the App—including metabolic calculators (Mifflin-St Jeor BMR/TDEE equations, caloric deficit/surplus projections, macronutrient guidelines), physical training workloads, and psychology/CBT-informed behavioral exercises (such as box breathing, cognitive reframing, stimulus control, and somatic grounding)—is provided strictly for **general educational, informational, and self-help wellness purposes**. Nothing in the App constitutes:
+All content in the App, including exercise suggestions and calm, sleep and focus exercises, is provided strictly for **general educational, informational, and self-help wellness purposes**. Nothing in the App constitutes:
 1. Medical diagnosis, physical therapy, or clinical treatment of any disease or physical condition; or
 2. Licensed psychotherapy, psychiatric care, or crisis intervention for clinical depression, anxiety disorders, ADHD, insomnia, or other mental health conditions.
 
@@ -102,7 +101,7 @@ In compliance with Google Play's **User Data & Account Deletion Policy**, you ca
 ### Method A: Instant In-App Deletion (Immediate Execution)
 1. Open **Virtue Habit Tracker** and sign in to your account.
 2. Tap the **Profile** tab in the bottom navigation bar.
-3. Scroll down and tap **Delete Account Permanently**.
+3. Scroll down and tap **Delete account**.
 4. Confirm the prompt. The App will immediately:
    - Delete all of your subcollections (`habits`, `habitCheckIns`, `programEnrollments`, `programActivities`) and user profile document (`users/{uid}`) from Google Cloud Firestore;
    - Delete your account credentials from Firebase Authentication; and

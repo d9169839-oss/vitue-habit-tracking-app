@@ -16,7 +16,7 @@ You can permanently erase your account and all cloud/local data directly inside 
 
 1. Open **Virtue Habit Tracker** on your Android device and ensure you are signed in.
 2. Tap the **Profile** tab (bottom-right navigation bar icon).
-3. Scroll to the bottom of the screen and tap **Delete Account Permanently**.
+3. Scroll to the bottom of the screen and tap **Delete account**.
 4. Tap **Delete Permanently** in the confirmation dialog.
 
 > **Security Note:** If your current sign-in session is old, Firebase Authentication may require you to sign out and sign back in once to verify account ownership before executing permanent deletion.
@@ -46,7 +46,7 @@ When your account is deleted (whether in-app or via web/email request), **100% o
 | **Cloud Firestore (`users/{uid}/habits`)** | All custom and starter habits, descriptions, and archive states | **0 days** (Immediate permanent erasure) |
 | **Cloud Firestore (`users/{uid}/habitCheckIns`)** | All historical daily habit check-in timestamps and streak history | **0 days** (Immediate permanent erasure) |
 | **Cloud Firestore (`users/{uid}/programEnrollments`)** | All active/completed program enrollments and progress checkpoints (`completedDays`, `skippedDays`) | **0 days** (Immediate permanent erasure) |
-| **Local Device Storage (Room & SharedPreferences)** | All cached SQLite tables, on-device biometric calibration inputs, and notification settings | **0 days** (Wiped immediately on in-app deletion or app uninstall) |
+| **Local Device Storage (Room & SharedPreferences)** | All cached SQLite tables, and settings | **0 days** (Wiped immediately on in-app deletion or app uninstall) |
 
 ---
 

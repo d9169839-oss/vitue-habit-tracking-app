@@ -28,7 +28,7 @@ object GratitudeEmotionalResilienceProgram : ProgramDefinition {
         defaultMinutesPerDay = 8,
         isPremium = false,
         equipment = ProgramEquipment.NONE,
-        safetyNote = "Skip any prompt that feels forced or uncomfortable; genuine reflection should never enforce toxic positivity.",
+        safetyNote = "Skip any prompt that feels forced or uncomfortable.",
         phases = buildPhases(
             duration = 30,
             names = listOf(

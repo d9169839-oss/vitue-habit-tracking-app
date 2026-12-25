@@ -1,3 +1,5 @@
+> **Do not paste this into Play Console.** It describes an older version of the app and makes health and science claims the app cannot back up. Use [PLAY_CLOSED_TESTING.md](PLAY_CLOSED_TESTING.md) instead.
+
 # Google Play Store Listing & Google Stitch Luxury Infographic & Screenshot Prompts — Virtue Habit Tracker
 
 **Application Name:** Virtue Habit Tracker  

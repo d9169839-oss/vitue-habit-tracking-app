@@ -28,7 +28,7 @@ object DopamineDetoxImpulseProgram : ProgramDefinition {
         defaultMinutesPerDay = 15,
         isPremium = false,
         equipment = ProgramEquipment.NONE,
-        safetyNote = "Educational behavioral design for digital habits and impulse awareness. This is not clinical addiction treatment.",
+        safetyNote = "General habit-building only. This is not a treatment for addiction.",
         phases = buildPhases(
             duration = 30,
             names = listOf(

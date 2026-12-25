@@ -28,7 +28,7 @@ object MindfulnessAnxietyReliefProgram : ProgramDefinition {
         defaultMinutesPerDay = 10,
         isPremium = false,
         equipment = ProgramEquipment.NONE,
-        safetyNote = "You can pause or switch to an eyes-open grounding exercise at any time. This educational self-regulation curriculum is not a substitute for clinical psychiatric or emergency care.",
+        safetyNote = "Pause any exercise that feels uncomfortable. This is general self-help and does not replace care from a doctor or therapist.",
         phases = buildPhases(
             duration = 30,
             names = listOf(
