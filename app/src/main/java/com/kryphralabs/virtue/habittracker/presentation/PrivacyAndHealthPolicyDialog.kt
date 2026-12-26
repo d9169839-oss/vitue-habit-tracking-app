@@ -65,7 +65,7 @@ object VirtuePolicyLinks {
         "https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html"
     const val GITHUB_POLICY_MD_HTTPS_URL =
         "https://github.com/d9169839-oss/vitue-habit-tracking-app/blob/main/docs/PRIVACY_POLICY.md"
-    const val SUPPORT_EMAIL = "d9169839@gmail.com"
+    const val SUPPORT_EMAIL = "ysajjad810@gmail.com"
 }
 
 @Composable

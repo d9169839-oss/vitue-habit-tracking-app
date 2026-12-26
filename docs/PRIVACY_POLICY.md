@@ -3,7 +3,7 @@
 **Last Updated:** December 26, 2026  
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
-**Developer / Data Controller:** Virtue Habit Tracker Team (`d9169839@gmail.com`)  
+**Developer / Data Controller:** Virtue Habit Tracker Team (`ysajjad810@gmail.com`)  
 **Official HTTPS Privacy Policy URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html)  
 **Official HTTPS Account Deletion URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html)
 
@@ -54,12 +54,12 @@ Open Profile, scroll down, tap **Delete account** and confirm.
 
 ### Without the app
 1. Visit our HTTPS Account Deletion page at: [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html) (or view [ACCOUNT_DELETION.md](https://github.com/d9169839-oss/vitue-habit-tracking-app/blob/main/docs/ACCOUNT_DELETION.md)).
-2. Send an email to **`d9169839@gmail.com`** with the subject line `"Account Deletion Request — Virtue Habit Tracker"` from the email address registered with your account.
+2. Send an email to **`ysajjad810@gmail.com`** with the subject line `"Account Deletion Request — Virtue Habit Tracker"` from the email address registered with your account.
 3. We finish these requests within **7 business days** and confirm by email.
 
 ## 5. Children
 
-Virtue Habit Tracker is intended for general audiences aged **13 and older** (or **16 and older** in the European Economic Area / UK where applicable). We do not knowingly collect personal information from children under the age of 13. If a parent or guardian believes that a child under 13 has created an account, please contact us at **`d9169839@gmail.com`** and we will immediately purge the account and all associated data.
+Virtue Habit Tracker is intended for general audiences aged **13 and older** (or **16 and older** in the European Economic Area / UK where applicable). We do not knowingly collect personal information from children under the age of 13. If a parent or guardian believes that a child under 13 has created an account, please contact us at **`ysajjad810@gmail.com`** and we will immediately purge the account and all associated data.
 
 ## 6. Your rights
 
@@ -70,6 +70,6 @@ Depending on where you live, you can ask to see, correct, receive a copy of or d
 When this policy changes, we publish the new version with a new date.
 
 If you have any questions, privacy inquiries, or data requests, please contact us at:
-- **Email:** [d9169839@gmail.com](mailto:d9169839@gmail.com)
+- **Email:** [ysajjad810@gmail.com](mailto:ysajjad810@gmail.com)
 - **GitHub Repository:** [https://github.com/d9169839-oss/vitue-habit-tracking-app](https://github.com/d9169839-oss/vitue-habit-tracking-app)
 - **Web Policy Portal:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html)

@@ -3,7 +3,7 @@
 **Effective Date:** December 26, 2026  
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
-**Support & Data Protection Contact:** [d9169839@gmail.com](mailto:d9169839@gmail.com)  
+**Support & Data Protection Contact:** [ysajjad810@gmail.com](mailto:ysajjad810@gmail.com)  
 **Official HTTPS Deletion Page:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html)
 
 In compliance with Google Play's **User Data and Account Deletion Policy**, users of **Virtue Habit Tracker** (`com.kryphralabs.virtue.habittracker`) can permanently delete their account and all associated personal, habit, and program data at any time using either of the two options below.
@@ -27,7 +27,7 @@ You can permanently erase your account and all cloud/local data directly inside 
 
 If you no longer have the app installed on your device, you can request full account and cloud data deletion via email:
 
-1. Send an email to **[d9169839@gmail.com](mailto:d9169839@gmail.com?subject=Account%20Deletion%20Request%20%E2%80%94%20Virtue%20Habit%20Tracker)** from the email address associated with your Virtue Habit Tracker account.
+1. Send an email to **[ysajjad810@gmail.com](mailto:ysajjad810@gmail.com?subject=Account%20Deletion%20Request%20%E2%80%94%20Virtue%20Habit%20Tracker)** from the email address associated with your Virtue Habit Tracker account.
 2. Include the subject line: `Account Deletion Request — Virtue Habit Tracker`
 3. State your registered account email address in the message body.
 

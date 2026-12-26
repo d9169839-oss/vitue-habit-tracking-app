@@ -5,7 +5,7 @@
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Google Play Category:** Health & Fitness (or Productivity)  
-**Target Account / Contact Email:** `d9169839@gmail.com`  
+**Target Account / Contact Email:** `ysajjad810@gmail.com`  
 **Google Stitch Workspace URL:** [https://stitch.withgoogle.com/](https://stitch.withgoogle.com/)
 
 ---
