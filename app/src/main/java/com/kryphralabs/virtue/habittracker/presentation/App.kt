@@ -74,6 +74,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+private const val DATA_WAIT_MILLIS = 1_200L
+
 private enum class AppTab { HOME, PROGRAMS, HISTORY, PROFILE }
 
 /**
@@ -208,6 +210,15 @@ fun App(
         }
     }
 
+    // Building Home costs far more than reading its data, so it is built once, with the data in it. The
+    // logo covers this moment. If the data takes long, as on a first sync, Home shows its loading state.
+    var hasWaitedForData by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(DATA_WAIT_MILLIS)
+        hasWaitedForData = true
+    }
+    val canShowContent = hasWaitedForData || (hasLoadedInitialHomeData && !programsState.isInitialLoading)
+
     Box(Modifier.fillMaxSize()) {
         // Kept as a finished picture, so scrolling does not paint the full-screen glows on every frame.
         Box(
@@ -216,6 +227,7 @@ fun App(
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .virtueCanvasBackground()
         )
+        if (!canShowContent) return@Box
         Column(
             Modifier
                 .fillMaxSize()

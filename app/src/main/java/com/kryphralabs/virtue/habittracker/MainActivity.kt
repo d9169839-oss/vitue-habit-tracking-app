@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private var isFirstScreenReady by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        (application as? HabitTrackerApplication)?.prepareHome()
         val splashScreen = installSplashScreen()
         // Instant zero-fade handoff so native launch window dismisses the moment frame 1 is ready
         // (critical on Android 12+ notification launches where the OS shows a solid-color window).

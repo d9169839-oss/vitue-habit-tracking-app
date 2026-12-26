@@ -1,5 +1,8 @@
 package com.kryphralabs.virtue.habittracker.presentation.navigation
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayoutState
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Configuration
 import android.content.Context
@@ -16,11 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -36,17 +36,22 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-private const val PRELOAD_START_MILLIS = 900L
-private const val PRELOAD_GAP_MILLIS = 250L
+private const val PRELOAD_START_MILLIS = 300L
 private const val FADE_MILLIS = 160
+
+/** How much of a frame may go into building a tab: little while it is a guess, more once it is wanted. */
+private const val PRELOAD_SLICE_NANOS = 5_000_000L
+private const val WANTED_SLICE_NANOS = 40_000_000L
 
 /**
  * Shows one tab at a time and keeps the others composed, so going back to a tab only has to draw it
  * instead of building the whole screen again. Hidden tabs are paused: their lifecycle stays below
  * STARTED, which stops their data collection and their back handlers.
  *
- * @param canPreload once true, the remaining tabs are built one by one while the app is idle, so
- * the first visit is quick too.
+ * Tabs that are not built yet are built in small slices between frames, so the app keeps answering
+ * taps. A tap on a tab leaves the old one at once and moves the new one to the front of the queue.
+ *
+ * @param canPreload once true, the remaining tabs are built ahead of time.
  * @param resetKey when this changes, hidden tabs are dropped together with whatever they had open.
  */
 @Composable
@@ -59,19 +64,18 @@ fun <T : Any> KeepAliveTabs(
     content: @Composable (tab: T, isShown: Boolean) -> Unit
 ) {
     val currentSelected by rememberUpdatedState(selected)
+    val currentContent by rememberUpdatedState(content)
     val composed = remember { mutableStateListOf(selected) }
-    var lastShown by remember { mutableStateOf(selected) }
-    // A tab that is already built shows in the same frame as the tap.
-    val shown = if (selected in composed) selected else lastShown
-    SideEffect { lastShown = shown }
-
-    LaunchedEffect(selected) {
-        if (selected !in composed) {
-            // Let the navigation bar highlight the new tab before the work of building it starts.
-            withFrameNanos { }
-            composed += selected
+    val layoutState = remember { SubcomposeLayoutState() }
+    // The same lambda every time, so a tab built ahead of time is used as it is.
+    val slots = remember(tabs) {
+        tabs.associateWith<T, @Composable () -> Unit> { tab ->
+            { TabSlot(isShown = tab == currentSelected) { currentContent(tab, tab == currentSelected) } }
         }
     }
+    val builder = remember { TabBuilder<T>(layoutState) }
+    DisposableEffect(builder) { onDispose { builder.cancel() } }
+
     LaunchedEffect(resetKey) {
         // The caller may switch tabs for the same reason, so look at the selection one frame later.
         withFrameNanos { }
@@ -92,24 +96,56 @@ fun <T : Any> KeepAliveTabs(
         context.registerComponentCallbacks(callbacks)
         onDispose { context.unregisterComponentCallbacks(callbacks) }
     }
-    LaunchedEffect(canPreload, resetKey) {
+    LaunchedEffect(selected, canPreload, resetKey) {
+        suspend fun build(tab: T) {
+            if (tab in composed) return
+            builder.build(tab, slots.getValue(tab)) { tab == currentSelected }
+            composed += tab
+        }
+        withFrameNanos { }
+        build(selected)
         if (!canPreload || context.isLowOnMemory()) return@LaunchedEffect
         delay(PRELOAD_START_MILLIS)
-        tabs.forEach { tab ->
-            if (tab !in composed) {
-                awaitMainThreadIdle()
-                if (tab !in composed) composed += tab
-                delay(PRELOAD_GAP_MILLIS)
-            }
-        }
+        tabs.forEach { build(it) }
     }
 
-    Box(modifier) {
-        tabs.forEach { tab ->
-            if (tab in composed) {
-                key(tab) { TabSlot(isShown = tab == shown) { content(tab, tab == shown) } }
-            }
+    SubcomposeLayout(layoutState, modifier) { constraints ->
+        builder.constraints = constraints
+        // A tab that is still being built is left alone: composing it here would do all of it at once.
+        val placeables = composed.flatMap { tab -> subcompose(tab, slots.getValue(tab)).map { it.measure(constraints) } }
+        layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
+    }
+}
+
+/** Builds one tab at a time. Work on a tab continues where it stopped if that tab is asked for again. */
+private class TabBuilder<T : Any>(private val layoutState: SubcomposeLayoutState) {
+    var constraints: Constraints? = null
+    private var tab: T? = null
+    private var pending: SubcomposeLayoutState.PausedPrecomposition? = null
+
+    suspend fun build(tab: T, content: @Composable () -> Unit, isWanted: () -> Boolean) {
+        if (this.tab != tab) cancel()
+        val work = pending ?: layoutState.createPausedPrecomposition(tab, content).also {
+            pending = it
+            this.tab = tab
         }
+        while (!work.isComplete) {
+            if (!isWanted()) awaitMainThreadIdle()
+            val deadline = System.nanoTime() + if (isWanted()) WANTED_SLICE_NANOS else PRELOAD_SLICE_NANOS
+            work.resume { System.nanoTime() > deadline }
+            withFrameNanos { }
+        }
+        val handle = work.apply()
+        pending = null
+        this.tab = null
+        if (!isWanted()) awaitMainThreadIdle()
+        constraints?.let { size -> repeat(handle.placeablesCount) { handle.premeasure(it, size) } }
+    }
+
+    fun cancel() {
+        pending?.cancel()
+        pending = null
+        tab = null
     }
 }
 

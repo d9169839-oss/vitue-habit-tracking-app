@@ -1,5 +1,9 @@
 package com.kryphralabs.virtue.habittracker
 
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import com.kryphralabs.virtue.habittracker.domain.repository.ProgramRepository
+import com.kryphralabs.virtue.habittracker.domain.repository.HabitRepository
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -42,6 +46,29 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var habitCloudDataSource: Lazy<HabitCloudDataSource>
 
+    @Inject
+    lateinit var habitRepository: Lazy<HabitRepository>
+
+    @Inject
+    lateinit var programRepository: Lazy<ProgramRepository>
+
+    @Volatile
+    private var isScreenOpening = false
+
+    /**
+     * Opens the database and reads what Home shows, on another thread, while Android is still
+     * setting up the window. Home then finds everything warm instead of waiting for it.
+     */
+    fun prepareHome() {
+        if (isScreenOpening) return
+        isScreenOpening = true
+        startupScope.launch {
+            val today = LocalDate.now().toEpochDay()
+            launch { runCatching { habitRepository.get().observeHabitsForDay(today).first() } }
+            launch { runCatching { programRepository.get().observePrograms().first() } }
+        }
+    }
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory.get())
@@ -65,6 +92,8 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
         liveUpdatesJob = startupScope.launch {
             if (isVisible) {
                 firstUiFrameGate.await()
+                // Home is on screen and complete. Give the first taps the processor for a moment.
+                delay(LIVE_UPDATES_DELAY_MILLIS)
                 runCatching { habitCloudDataSource.get().startRealtimeSync() }
             } else {
                 // Long enough to answer a message and come back without reconnecting.
@@ -88,6 +117,11 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
             // (bounded fallback ensures headless worker/boot launches still proceed cleanly).
             withTimeoutOrNull(DEFERRED_INIT_FALLBACK_MILLIS) {
                 firstUiFrameGate.await()
+            }
+            // A slow phone needs longer than that for its first screen, and this must not get in its way.
+            if (isScreenOpening) {
+                withTimeoutOrNull(SCREEN_OPENING_LIMIT_MILLIS) { firstUiFrameGate.await() }
+                delay(LIVE_UPDATES_DELAY_MILLIS)
             }
 
             // Reminders and durable periodic sync, off the critical path.
@@ -113,6 +147,8 @@ class HabitTrackerApplication : Application(), Configuration.Provider {
 
     private companion object {
         const val DEFERRED_INIT_FALLBACK_MILLIS = 650L
+        const val SCREEN_OPENING_LIMIT_MILLIS = 10_000L
+        const val LIVE_UPDATES_DELAY_MILLIS = 1_500L
         const val STOP_LIVE_UPDATES_AFTER_MILLIS = 60_000L
     }
 }

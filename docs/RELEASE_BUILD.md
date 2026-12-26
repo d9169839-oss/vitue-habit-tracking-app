@@ -28,6 +28,10 @@ VITUE_UPLOAD_KEY_PASSWORD=your-key-password
 
 The build reads these values only when creating the release signing configuration. If they are absent, CI can still compile an unsigned release bundle, but that artifact is not ready to upload to Play Console.
 
+## Testing on your own phone
+
+`bash tools/phone_build.sh` (Git Bash, with `JAVA_HOME` set) makes `build/phone-test/virtue-fast-test.apk`. Do not judge speed with a debug build or an ordinary release APK: neither is compiled during installation the way an app from Google Play is.
+
 ## 3. Build the release bundle
 
 From the repository root:
