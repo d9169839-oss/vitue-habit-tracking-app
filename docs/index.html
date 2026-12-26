@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy &amp; Health Apps Disclosure — Virtue Habit Tracker</title>
-  <meta name="description" content="Official Google Play compliant Privacy Policy, Data Safety Disclosure, Health &amp; Medical Disclaimer, and Account Deletion policy for Virtue Habit Tracker (com.kryphralabs.virtue.habittracker)." />
+  <title>Privacy and data | Virtue Habit Tracker</title>
+  <meta name="description" content="What data Virtue Habit Tracker uses, why, and how to delete it." />
   <link rel="canonical" href="https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html" />
   <style>
     :root {
@@ -142,94 +142,65 @@
     <header>
       <div class="badge-row">
         <span class="badge">VIRTUE HABIT TRACKER</span>
-        <span class="badge green">GOOGLE PLAY COMPLIANT • HTTPS</span>
       </div>
-      <h1>Privacy Policy &amp; Health Apps Disclosure</h1>
+      <h1>Virtue Habit Tracker: privacy and data</h1>
       <p class="meta">
-        <strong>Effective Date:</strong> December 26, 2026 &nbsp;|&nbsp;
+        <strong>Last updated:</strong> December 26, 2026 &nbsp;|&nbsp;
         <strong>Package ID:</strong> <code>com.kryphralabs.virtue.habittracker</code> &nbsp;|&nbsp;
         <strong>Contact:</strong> <a href="mailto:d9169839@gmail.com">d9169839@gmail.com</a>
       </p>
       <div class="nav-bar">
-        <a class="nav-btn" href="privacy-policy.html">Full Privacy &amp; Health Policy</a>
-        <a class="nav-btn" href="#data-safety">Data Safety Table</a>
-        <a class="nav-btn" href="#health-policy">Health &amp; Medical Disclaimer</a>
-        <a class="nav-btn danger" href="account-deletion.html">Delete Account &amp; Data →</a>
+        <a class="nav-btn" href="privacy-policy.html">Full privacy policy</a>
+        <a class="nav-btn" href="#data-safety">What we collect</a>
+        <a class="nav-btn" href="#health-policy">Health notice</a>
+        <a class="nav-btn danger" href="account-deletion.html">Delete your account →</a>
       </div>
     </header>
 
     <section>
-      <h2>Overview &amp; Privacy Commitments</h2>
-      <p>
-        <strong>Virtue Habit Tracker</strong> ("Virtue", "we", "our", or "the App") is a daily habit-building, physical fitness, and behavioral wellness application for Android. We believe your personal growth and health journey belong exclusively to you.
-      </p>
-      <div class="callout emerald">
-        <strong>Zero Ads • Zero Data Selling:</strong> Virtue Habit Tracker contains <strong>no third-party advertising SDKs</strong> and never sells, rents, or shares your personal or health data with advertisers or data brokers. The App does <strong>not</strong> ask for your sex, age, height, or weight.
-      </div>
+      <h2>In short</h2>
+      <p>Virtue helps you keep a few daily habits and follow simple guided plans. This page explains what data the app uses, why, and how to delete it.</p>
+      <div class="callout emerald">There are no ads, no tracking and no selling of data. You can delete your account and your data at any time.</div>
     </section>
 
     <section id="data-safety">
-      <h2>1. Information We Collect (Google Play Data Safety Disclosure)</h2>
+      <h2>1. What we collect</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Data Category</th>
-              <th>Specific Data Elements</th>
-              <th>Storage Location</th>
-              <th>Purpose &amp; Sharing</th>
-            </tr>
+            <tr><th>What</th><th>Details</th><th>Where it is kept</th><th>Why</th></tr>
           </thead>
           <tbody>
-            <tr>
-              <td><strong>Account &amp; Profile Info</strong></td>
-              <td>Email address, Display Name, and Firebase User ID (<code>UID</code>)</td>
-              <td>Google Firebase Authentication &amp; Cloud Firestore (<code>users/{uid}</code>)</td>
-              <td>Required for account login, password recovery, and per-user data isolation. <strong>Never shared or sold.</strong></td>
-            </tr>
-            <tr>
-              <td><strong>Habits &amp; Program Progress (Health &amp; Wellness)</strong></td>
-              <td>Habit titles, descriptions, daily check-in dates, enrolled program IDs, schedule preferences, and completed/skipped day indices (<code>completedDays</code>, <code>skippedDays</code>)</td>
-              <td>Local Room SQLite database &amp; encrypted Cloud Firestore subcollections</td>
-              <td>Core app functionality: tracking streaks, rendering consistency charts, and restoring program progress on login. <strong>Never shared or sold.</strong></td>
-            </tr>
-            <tr>
-              <td><strong>Device Permissions</strong></td>
-              <td><code>POST_NOTIFICATIONS</code>, <code>RECEIVE_BOOT_COMPLETED</code>, <code>INTERNET</code></td>
-              <td>Local Android OS</td>
-              <td>Used to schedule optional local daily habit reminder notifications via Android <code>WorkManager</code> and sync with Firebase.</td>
-            </tr>
+            <tr><td><strong>Account</strong></td><td>First name, email address and user ID. If you sign in with Google, also the link to your Google profile photo. Your password goes to Firebase Authentication; we cannot read it.</td><td>Google Firebase</td><td>To sign you in, reset your password and keep your data separate from everyone else's</td></tr>
+            <tr><td><strong>Habits</strong></td><td>Habit names and notes, and the days you marked as done or rest</td><td>Your phone and Google Firebase</td><td>To show your habits, streaks and history, and to restore them on another phone</td></tr>
+            <tr><td><strong>Plans</strong></td><td>The plans you start, the minutes and days you choose, and the sessions you finish or skip</td><td>Your phone and Google Firebase</td><td>To build your schedule and show your progress</td></tr>
+            <tr><td><strong>Security data</strong></td><td>IP address and device type (user agent), recorded by Firebase when you sign in</td><td>Google Firebase</td><td>To prevent abuse. Google keeps logged IP addresses for a few weeks</td></tr>
+            <tr><td><strong>Settings</strong></td><td>Theme, reminder time, time of day for habits, plan steps you ticked, and your answers from the first questions until you create an account</td><td>Your phone only</td><td>To make the app work the way you set it</td></tr>
           </tbody>
         </table>
       </div>
+      <p>We do not ask for your sex, age, height or weight. We do not collect your location, contacts, photos, messages, microphone or camera data, sensor or Health Connect data, advertising ID or payment details. The app has no ads and no analytics or advertising libraries.</p>
     </section>
 
     <section id="health-policy" class="health-highlight">
-      <h2>2. Google Play Health Policy &amp; Medical / Psychological Disclaimer</h2>
-      <div class="callout amber">
-        <strong>Not a Medical Device or Clinical Healthcare Service:</strong> Virtue Habit Tracker is a general self-improvement, fitness, and habit-tracking application. It is <strong>not a medical device and does not diagnose, treat, cure, or prevent any medical condition</strong>. It is not a clinical diagnostic instrument, or licensed psychotherapy provider, and has not been evaluated by the FDA or any medical regulatory agency.
-      </div>
-      <ul>
-        <li><strong>Fitness plans:</strong> General movement and strength exercises for information only, without calorie targets. Always consult a physician before beginning any new exercise or nutrition regimen.</li>
-        <li><strong>Calm, Sleep &amp; Focus Programs:</strong> Our mindfulness, stress reduction, sleep, and focus curricula are for general self-help wellness only and do not diagnose, treat, or replace professional psychiatric or psychological care.</li>
-      </ul>
-      <div class="callout rose">
-        <strong>Emergency Notice:</strong> If you are experiencing a medical emergency or mental health crisis, stop using the App immediately and contact your local emergency services (e.g., <strong>911</strong> or <strong>988</strong> in the US/Canada, <strong>112</strong> in Europe).
-      </div>
+      <h2>2. Health notice</h2>
+      <div class="callout amber"><strong>Virtue is for general wellness. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition.</strong></div>
+      <p>The fitness, calm, sleep, focus and self-care plans suggest simple everyday exercises. They do not replace care from a doctor or therapist and do not promise any health result. Talk to a doctor before starting a new exercise plan or if you have a health concern. Stop if you feel pain, dizziness or chest discomfort.</p>
+      <div class="callout rose">The app cannot help in an emergency. If you are in danger or thinking about harming yourself, call your local emergency number (911 or 988 in the US, 112 in the EU).</div>
     </section>
 
     <section id="security">
-      <h2>3. Encryption, Security &amp; Account Deletion</h2>
+      <h2>3. Protection and deletion</h2>
       <ul>
-        <li><strong>Encryption:</strong> All cloud communication uses <strong>HTTPS / TLS 1.3</strong> and AES-256 encryption at rest in Google Cloud Firestore, enforced by per-user UID security rules.</li>
-        <li><strong>Instant In-App Deletion:</strong> Open Virtue Habit Tracker → <strong>Profile</strong> tab → <strong>Delete account</strong>.</li>
-        <li><strong>Web Account Deletion Request:</strong> Visit our <a href="account-deletion.html"><strong>HTTPS Account Deletion Page</strong></a> or email <a href="mailto:d9169839@gmail.com">d9169839@gmail.com</a>.</li>
+        <li>Data travels between the app and Google over an encrypted connection (HTTPS) and is stored encrypted on Google's servers. Access rules let a signed-in person read and change only their own data.</li>
+        <li><strong>Delete in the app:</strong> open Profile, scroll down and tap <strong>Delete account</strong>.</li>
+        <li><strong>Delete without the app:</strong> use our <a href="account-deletion.html"><strong>account deletion page</strong></a> or email <a href="mailto:d9169839@gmail.com">d9169839@gmail.com</a>.</li>
       </ul>
     </section>
 
     <footer>
       &copy; 2026 Virtue Habit Tracker (<code>com.kryphralabs.virtue.habittracker</code>). All rights reserved. &nbsp;|&nbsp;
-      <a href="privacy-policy.html">Privacy &amp; Health Policy</a> &nbsp;|&nbsp;
+      <a href="privacy-policy.html">Privacy policy</a> &nbsp;|&nbsp;
       <a href="account-deletion.html">Account Deletion</a>
     </footer>
   </div>

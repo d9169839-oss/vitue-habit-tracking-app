@@ -1,6 +1,6 @@
 # Account & Data Deletion Policy — Virtue Habit Tracker
 
-**Effective Date:** November 20, 2026  
+**Effective Date:** December 26, 2026  
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
 **Support & Data Protection Contact:** [d9169839@gmail.com](mailto:d9169839@gmail.com)  
@@ -17,7 +17,7 @@ You can permanently erase your account and all cloud/local data directly inside 
 1. Open **Virtue Habit Tracker** on your Android device and ensure you are signed in.
 2. Tap the **Profile** tab (bottom-right navigation bar icon).
 3. Scroll to the bottom of the screen and tap **Delete account**.
-4. Tap **Delete Permanently** in the confirmation dialog.
+4. Confirm. You may have to enter your password or choose your Google account again.
 
 > **Security Note:** If your current sign-in session is old, Firebase Authentication may require you to sign out and sign back in once to verify account ownership before executing permanent deletion.
 
@@ -35,20 +35,14 @@ If you no longer have the app installed on your device, you can request full acc
 
 ---
 
-## Complete List of Data Deleted & Retention Policy
+## What is deleted
 
-When your account is deleted (whether in-app or via web/email request), **100% of your data is permanently and irreversibly erased with zero post-deletion retention period**:
+- Your account: name, email address, user ID and sign-in details
+- Your habits, notes and every day you marked
+- Your plans and their progress
+- The app's data on the phone you delete it from
 
-| Data Source | Records Permanently Deleted | Retention Period After Deletion |
-| :--- | :--- | :--- |
-| **Firebase Authentication** | Email address, Display Name, User UID, OAuth/password credentials | **0 days** (Immediate permanent erasure) |
-| **Cloud Firestore (`users/{uid}`)** | Root user profile document | **0 days** (Immediate permanent erasure) |
-| **Cloud Firestore (`users/{uid}/habits`)** | All custom and starter habits, descriptions, and archive states | **0 days** (Immediate permanent erasure) |
-| **Cloud Firestore (`users/{uid}/habitCheckIns`)** | All historical daily habit check-in timestamps and streak history | **0 days** (Immediate permanent erasure) |
-| **Cloud Firestore (`users/{uid}/programEnrollments`)** | All active/completed program enrollments and progress checkpoints (`completedDays`, `skippedDays`) | **0 days** (Immediate permanent erasure) |
-| **Local Device Storage (Room & SharedPreferences)** | All cached SQLite tables, and settings | **0 days** (Wiped immediately on in-app deletion or app uninstall) |
-
----
+Your data is removed from our live database straight away when you delete it in the app, and within 7 business days when you ask by email. Google can take up to 180 days to remove sign-in data from its backup systems. We keep no other copy.
 
 ## Related Policy Links
 

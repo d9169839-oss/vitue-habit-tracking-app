@@ -18,8 +18,11 @@ Compose UI -> ViewModel -> Domain use cases -> Repository interfaces
 - **Offline behavior:** Habit actions do not call Firestore and never wait for network access. A stable outbox key coalesces repeated edits to the same habit/day. Check-in deletions are represented as cloud tombstones so another device can observe them.
 - **Account isolation:** The local cache is cleared when a different Firebase UID becomes the cache owner. Never upload one user's local cache under another UID.
 - **Programs:** the bundled versioned catalog and pure Kotlin personalization engine create an enrollment snapshot. Program state remains in Room and flows through use cases/repository interfaces; Compose never accesses Room or Firestore directly.
-- **Premium:** the UI uses Google Play Billing to load subscription products, launch checkout, and restore owned purchases. Product IDs are placeholders. Production access control requires a trusted backend to verify purchase tokens; client-side billing state alone is not a secure authorization boundary.
-- **DI:** Hilt binds habit and program repository interfaces and the premium entitlement interface.
+- **Purchases:** there are none. All plans are free, and the premium screens stay hidden behind `PREMIUM_UI_ENABLED`.
+- **Start-up:** `HabitTrackerApplication.prepareHome` reads habits and plans while the window opens, Home is built once with its data, and sync and reminders wait until it is on screen. `LaunchLogo.kt` covers starts from a notification.
+- **Tabs:** `KeepAliveTabs` builds the hidden tabs in small slices between frames and pauses them while hidden.
+- **Live updates:** Firestore listeners run only while the app is open; data that is already in Room is not written again.
+- **DI:** Hilt binds the habit, program and authentication repository interfaces.
 - MutableStateFlow remains private; UI collects read-only StateFlow.
 - SharedFlow represents one-time effects such as successful authentication.
 - ViewModels orchestrate use cases; they do not call Firebase directly.

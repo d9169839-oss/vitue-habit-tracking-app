@@ -1,48 +1,38 @@
 # Virtue Habit Tracker
 
-Native Android habit tracker built with Kotlin, Jetpack Compose, MVVM, Clean Architecture, Hilt, Firebase Authentication, and Room.
+A calm Android habit tracker with short guided plans and room for rest days. Kotlin, Jetpack Compose, Hilt, Room, Firebase Authentication and Cloud Firestore.
 
-## Implemented in this scaffold
-- Email/password registration and sign-in with domain validation
-- Google ID-token sign-in using Android Credential Manager and Firebase
-- Password reset and sign-out
-- Restored Firebase session routing when the app launches
-- Room-backed habit creation and daily check-ins with local-first Firestore cloud backup
-- User-scoped Firestore profile, habit, and check-in documents (passwords remain in Firebase Authentication)
-- Durable Room outbox for habit/check-in changes, including deletion tombstones
-- Network-constrained WorkManager sync with exponential retry and a six-hour periodic safety sync
-- Initial cloud import followed by incremental pulls, throttled to at most once every 15 minutes
-- Coalesced pending edits so repeated taps update one queued entity instead of creating duplicate cloud writes
-- Deferred profile metadata sync so login and habit actions do not wait for Firestore
-- Derived daily history summaries for active/completed/not-completed/unrecorded counts
-- Dedicated History tab with calendar-based date selection
-- Date-specific history includes habits created by that date, with archived/inactive habits dimmed
-- Summary counts for completed, not completed, unrecorded, active, and inactive habits
-- All/Active/Inactive history filters
-- Three daily states: unrecorded, completed, and not completed
-- Habit active/inactive lifecycle that preserves historical visibility after archiving
-- Consecutive-day streak calculation as of the selected date
-- Android notification permission request and a WorkManager daily habit reminder (8:00 PM local time)
-- Dark purple Compose theme
-- Curated Programs tab with fitness, self-grooming, and mindfulness starter plans
-- Deterministic 30/60/90-day personalization by daily time, available days, experience, and equipment
-- Room-first program enrollments and daily activities with transactional durable outbox writes
-- Background Firestore sync for program enrollments and activity progress
-- Google Play subscription product lookup, purchase flow, and restore-purchases UI (requires Play Console product IDs and backend token verification before production)
-- Registration validation unit tests
+## What it does
 
-## Configure before running
-Follow [docs/SETUP.md](docs/SETUP.md). Add your own `app/google-services.json`, enable Email/Password and Google sign-in in Firebase, and replace the Google Web OAuth client ID placeholder in `app/build.gradle.kts`. These project-specific values are not committed.
+- **First day before sign-up:** a few questions about need, time and minutes suggest habits, a plan and a reminder. They are added to the account after signing up.
+- **Home:** habits by time of day, done in one tap, with undo, rest days, streaks and archiving.
+- **Programs:** 12 free plans for fitness, calm, sleep, focus and self-care. Each day is two to four short steps, with an optional timer.
+- **History:** progress over 7, 30 and 90 days or 6 months, compared with the period before, a 12-week view and every single day.
+- **Profile:** light, dark or system theme, daily reminder, privacy notice, sign out and account deletion.
+- Home Screen widget, offline use and sync between phones.
 
-## Responsive UI
-The Programs catalog adapts between one, two, and three columns based on available window width in dp; personalization choices wrap instead of requiring horizontal scrolling. See [docs/ADAPTIVE_UI.md](docs/ADAPTIVE_UI.md) for breakpoints and the device/font-scale QA matrix. Adaptive layout changes have been committed on the `feature/adaptive-ui-program-catalog` branch and need build/device verification before merge.
+There are no ads, no analytics libraries and no purchases.
 
-## Architecture
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the companion [enterprise architecture learning repository](https://github.com/d9169839-oss/android-enterprise_architecture).
+## Run it
 
-## Programs feature
+You need Android Studio, SDK Platform 36 and your own Firebase project. Follow [docs/SETUP.md](docs/SETUP.md); `app/google-services.json` is never committed.
 
-The product and implementation specification for personalized programs is in [docs/PROGRAMS_FEATURE.md](docs/PROGRAMS_FEATURE.md). Initial source code is now present for the curated catalog, deterministic personalization, Room-first enrollment/activity tracking, durable Firestore sync, and Google Play subscription flow. Production launch still requires real Play Console product IDs, trusted backend purchase-token verification, Firestore rules deployment/review, qualified review of fitness content, and a successful Android build/test run.
+```bash
+./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew connectedDebugAndroidTest   # with one emulator or phone connected
+```
 
-## Remaining work
-The History tab is a date-specific snapshot: it shows habits created by the selected date and their check-in status for that day. Archived habits remain visible but dimmed when inactive on that date. The sync outbox and incremental sync are implemented, but cross-device conflict resolution, pagination for very large histories, and explicit user-facing last-sync/error status remain follow-up milestones. The project has not been built on a local Android SDK in this environment; run Gradle sync and tests locally and share any errors for correction. The project has not been built on a local Android SDK in this environment; run Gradle sync and tests locally and share any errors for correction.
+Do not judge speed with a debug build. See "Testing on your own phone" in [docs/RELEASE_BUILD.md](docs/RELEASE_BUILD.md).
+
+## Documents
+
+| Document | About |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Design rules for every screen |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, sync and start-up |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Room and Firestore data |
+| [docs/RELEASE_BUILD.md](docs/RELEASE_BUILD.md) | Signing and release builds |
+| [docs/PLAY_CLOSED_TESTING.md](docs/PLAY_CLOSED_TESTING.md) | Store text, form answers and testing steps |
+| [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) | Privacy policy |
+
+The public [privacy policy](https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html) and [account deletion](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html) pages come from `docs/` and are published by a GitHub workflow.

@@ -1,6 +1,5 @@
-# Privacy Policy & Health Apps Disclosure — Virtue Habit Tracker
+# Privacy policy: Virtue Habit Tracker
 
-**Effective Date:** December 26, 2026  
 **Last Updated:** December 26, 2026  
 **Application Name:** Virtue Habit Tracker  
 **Package Identifier:** `com.kryphralabs.virtue.habittracker`  
@@ -8,133 +7,67 @@
 **Official HTTPS Privacy Policy URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html)  
 **Official HTTPS Account Deletion URL:** [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html)
 
-Virtue Habit Tracker ("Virtue", "we", "our", or "the App") is a habit-building, physical fitness, and behavioral wellness application for Android. This Privacy Policy and Health Policy Disclosure explains in detail what personal, behavioral, and health/fitness data we collect, how it is processed and stored, how it is protected, your legal rights under GDPR, CCPA/CPRA, and Google Play Developer Policies, and how you can permanently delete your account and all associated data at any time.
+Virtue helps you keep a few daily habits and follow simple guided plans. This page explains what data the app uses, why, and how to delete it.
 
----
+## 1. What we collect
 
-## 1. Summary of Our Privacy Commitments
+| What | Details | Where it is kept | Why |
+|---|---|---|---|
+| **Account** | First name, email address and user ID. If you sign in with Google, also the link to your Google profile photo. Your password goes to Firebase Authentication; we cannot read it. | Google Firebase | To sign you in, reset your password and keep your data separate from everyone else's |
+| **Habits** | Habit names and notes, and the days you marked as done or rest | Your phone and Google Firebase | To show your habits, streaks and history, and to restore them on another phone |
+| **Plans** | The plans you start, the minutes and days you choose, and the sessions you finish or skip | Your phone and Google Firebase | To build your schedule and show your progress |
+| **Security data** | IP address and device type (user agent), recorded by Firebase when you sign in | Google Firebase | To prevent abuse. Google keeps logged IP addresses for a few weeks |
+| **Settings** | Theme, reminder time, time of day for habits, plan steps you ticked, and your answers from the first questions until you create an account | Your phone only | To make the app work the way you set it |
 
-- **100% Ad-Free & Zero Data Selling:** We do **not** embed third-party advertising SDKs, behavioral ad trackers, or data broker pixels. We never sell, rent, or trade your personal or health data.
-- **No body measurements:** The App does not ask for your sex, age, height, or weight.
-- **Minimal Cloud Sync:** Only your habit definitions, daily check-in dates, and lightweight program progress checkpoints (`completedDays` and `skippedDays` indices) are synchronized over encrypted HTTPS/TLS to your private Google Cloud Firestore workspace so you can switch devices without losing progress.
-- **Instant Self-Service Deletion:** You can permanently erase your entire account, cloud database records, and local device cache at any time via **Profile → Delete account** inside the App, or via our [HTTPS Account Deletion Portal](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html).
+We do not ask for your sex, age, height or weight. We do not collect your location, contacts, photos, messages, microphone or camera data, sensor or Health Connect data, advertising ID or payment details. The app has no ads and no analytics or advertising libraries.
 
----
+## 2. Health notice
 
-## 2. Information We Collect & Google Play Data Safety Disclosure
+**Virtue is for general wellness. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition.**
 
-In full compliance with Google Play's **Data Safety** requirements, the table below lists every category of data handled by `com.kryphralabs.virtue.habittracker`:
+The fitness, calm, sleep, focus and self-care plans suggest simple everyday exercises. They do not replace care from a doctor or therapist and do not promise any health result. Talk to a doctor before starting a new exercise plan or if you have a health concern. Stop if you feel pain, dizziness or chest discomfort.
 
-| Data Category | Specific Data Elements | Where Stored | Purpose | Shared with Third Parties? |
-| :--- | :--- | :--- | :--- | :--- |
-| **Personal Info (Account Identity)** | Email address, Display Name, optional Google profile photo URL, Firebase User ID (`UID`) | Device & Google Firebase Authentication / Cloud Firestore (`users/{uid}`) | Account creation, session authentication, and cross-device cloud backup isolation | **No** (Processed solely by Google Firebase as infrastructure sub-processor) |
-| **Health & Fitness / Behavioral Wellness Progress** | Custom habit titles & notes, daily check-in completion status, enrolled program metadata, schedule preferences, and completed/skipped program activity records | Local Room SQLite Database & Google Cloud Firestore (`users/{uid}/habits`, `habitCheckIns`, `programEnrollments`, `programActivities`) | Core app functionality: tracking daily habit streaks, rendering consistency charts, and restoring program progress across logins | **No** |
-| **Device Permissions** | `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | Local Android OS | Detecting connectivity for encrypted Firebase sync and scheduling optional local daily habit reminder notifications | **No** |
+The app cannot help in an emergency. If you are in danger or thinking about harming yourself, call your local emergency number (911 or 988 in the US, 112 in the EU).
 
-### Data We Do NOT Collect
-Virtue Habit Tracker does **not** collect, access, or request:
-- Precise or coarse GPS location (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`)
-- Contacts, call logs, SMS, microphone, or camera/photos
-- Health Connect / Android sensor background telemetry (heart rate, blood pressure, medical records)
-- Advertising ID (`AAID`) or cross-app tracking identifiers
-- Payment card or financial billing details (all 12 guided programs are 100% free)
+## 3. How it is protected, and who can see it
 
----
+- Data travels between the app and Google over an encrypted connection (HTTPS) and is stored encrypted on Google's servers.
+- Access rules let a signed-in person read and change only their own data.
+- On your phone, the data is kept in the app's private storage. It is not included in Android backups.
+- We never sell your data and never use it for advertising. The only company that handles it for us is Google, through Firebase Authentication, Cloud Firestore and Google sign-in.
 
-## 3. Google Play Health Policy & Medical / Clinical Disclaimer
+Read more in [Firebase privacy and security](https://firebase.google.com/support/privacy).
 
-Virtue Habit Tracker provides structured self-improvement curricula across **Fitness**, **Calm**, **Sleep**, **Focus**, and **Self-care**.
+### Permissions
 
-### a. Not a Medical Device or Healthcare Provider
-Virtue Habit Tracker is a general wellness, fitness, and behavioral habit-tracking application. **It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It is not a clinical diagnostic tool, psychotherapy service, or healthcare provider**, and has not been evaluated by the U.S. Food and Drug Administration (FDA) or any international medical regulatory authority.
+- Internet and network state: to sign in and sync.
+- Notifications: only for your daily check-in, and only if you allow it. You can change this at any time in Profile, under Daily reminders.
+- Start after reboot: to set your reminder again when the phone restarts.
 
-### b. No Medical, Nutritional, or Psychiatric Advice
-All content in the App, including exercise suggestions and calm, sleep and focus exercises, is provided strictly for **general educational, informational, and self-help wellness purposes**. Nothing in the App constitutes:
-1. Medical diagnosis, physical therapy, or clinical treatment of any disease or physical condition; or
-2. Licensed psychotherapy, psychiatric care, or crisis intervention for clinical depression, anxiety disorders, ADHD, insomnia, or other mental health conditions.
+## 4. Deleting your account and data
 
-### c. Consult a Qualified Professional & Emergency Notice
-- Always consult a qualified physician or certified healthcare provider before starting any new exercise program, caloric modification, or physical training protocol, especially if you have pre-existing cardiovascular, orthopedic, or metabolic conditions.
-- If you are experiencing severe psychological distress, clinical mental health symptoms, or thoughts of self-harm, stop using the App immediately and contact your local emergency services (e.g., **911** or **988** Suicide & Crisis Lifeline in the US/Canada, **112** in Europe, or your nearest emergency department).
+We keep your data for as long as you have an account. Deleting it removes your account, habits, history and plans from our live database and from your phone. Google can take up to 180 days to remove sign-in data from its backup systems.
 
-### d. Protection of Health & Wellness Data
-We treat your habit and program progress data with the highest level of confidentiality:
-- Health, fitness, and behavioral program progress is **never** used for advertising, marketing profiling, creditworthiness, or insurance underwriting.
-- All cloud-synced habit and program progress records are logically isolated per user via strict cryptographic Firebase Authentication UID rules (`request.auth != null && request.auth.uid == userId`).
+### In the app
 
----
+Open Profile, scroll down, tap **Delete account** and confirm.
 
-## 4. How We Use & Process Your Data
-
-We process your data solely to deliver the features you explicitly initiate:
-1. **Authentication & Security:** Verifying your identity via Email/Password or Google Sign-In (`androidx.credentials.CredentialManager` and Firebase Authentication).
-2. **Offline-First Habit & Program Tracking:** Storing your daily habits, check-ins, and 30–90 day curriculum schedules in a local Room SQLite database so the App works seamlessly offline.
-3. **Lightweight Cloud Backup & Multi-Device Sync:** Syncing your habits, check-in records, and compact program progress checkpoints (`completedDays` and `skippedDays`) to Google Cloud Firestore so your progress is automatically restored when you sign in on a new device.
-4. **Local Smart Reminders:** Running a local Android `WorkManager` task on your device to display a daily reminder notification at your chosen hour (only if you grant notification permission).
-
----
-
-## 5. Third-Party Service Providers (Sub-Processors)
-
-We rely exclusively on Google LLC's enterprise cloud infrastructure to authenticate users and synchronize data:
-- **Google Firebase Authentication:** Manages secure sign-in, password hashing, password reset emails, and OAuth tokens ([Firebase Privacy & Security](https://firebase.google.com/support/privacy)).
-- **Google Cloud Firestore:** Stores your encrypted per-user habit documents and program progress checkpoints ([Google Cloud Privacy Notice](https://cloud.google.com/terms/cloud-privacy-notice)).
-- **Google Play Services (Credential Manager):** Facilitates one-tap "Continue with Google" authentication on Android devices ([Google Privacy Policy](https://policies.google.com/privacy)).
-
-These service providers act strictly as data processors under binding data protection agreements and are prohibited from using your personal data for independent purposes.
-
----
-
-## 6. Data Encryption, Security & Retention
-
-- **Encryption in Transit:** 100% of network traffic between the App and Google Firebase endpoints is encrypted using industry-standard **HTTPS / TLS 1.3**.
-- **Encryption at Rest:** All data stored in Google Cloud Firestore is automatically encrypted at rest using **AES-256** server-side encryption. Local data on modern Android devices is stored within the app's private internal storage directory (`/data/data/com.kryphralabs.virtue.habittracker/`) protected by Android File-Based Encryption (FBE).
-- **Strict Access Controls:** Cloud Firestore Security Rules enforce that a user can only read, write, or delete documents located under their own authenticated path (`/users/{userId}/**`).
-- **Data Retention:** We retain your account and synced habit/program data only for as long as your account remains active. When you delete your account, all cloud and local records are permanently erased immediately.
-
----
-
-## 7. Account & Data Deletion (In-App and Web HTTPS)
-
-In compliance with Google Play's **User Data & Account Deletion Policy**, you can permanently delete your account and all associated data at any time through two convenient methods:
-
-### Method A: Instant In-App Deletion (Immediate Execution)
-1. Open **Virtue Habit Tracker** and sign in to your account.
-2. Tap the **Profile** tab in the bottom navigation bar.
-3. Scroll down and tap **Delete account**.
-4. Confirm the prompt. The App will immediately:
-   - Delete all of your subcollections (`habits`, `habitCheckIns`, `programEnrollments`, `programActivities`) and user profile document (`users/{uid}`) from Google Cloud Firestore;
-   - Delete your account credentials from Firebase Authentication; and
-   - Wipe all local Room SQLite database tables and `SharedPreferences` on your device.
-
-### Method B: Web / Email Account Deletion Request (Without the App Installed)
-If you have already uninstalled the App or cannot access your device:
+### Without the app
 1. Visit our HTTPS Account Deletion page at: [https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html](https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html) (or view [ACCOUNT_DELETION.md](https://github.com/d9169839-oss/vitue-habit-tracking-app/blob/main/docs/ACCOUNT_DELETION.md)).
 2. Send an email to **`d9169839@gmail.com`** with the subject line `"Account Deletion Request — Virtue Habit Tracker"` from the email address registered with your account.
-3. We will permanently delete your Firebase Authentication account and all Cloud Firestore records within **7 business days** and send you a final confirmation email.
+3. We finish these requests within **7 business days** and confirm by email.
 
----
-
-## 8. Children's Privacy (COPPA & GDPR-K)
+## 5. Children
 
 Virtue Habit Tracker is intended for general audiences aged **13 and older** (or **16 and older** in the European Economic Area / UK where applicable). We do not knowingly collect personal information from children under the age of 13. If a parent or guardian believes that a child under 13 has created an account, please contact us at **`d9169839@gmail.com`** and we will immediately purge the account and all associated data.
 
----
+## 6. Your rights
 
-## 9. Your Legal Privacy Rights (GDPR, UK GDPR, CCPA/CPRA, LGPD)
+Depending on where you live, you can ask to see, correct, receive a copy of or delete your personal data, and you can withdraw your consent. You can change and delete most of it in the app. For anything else, write to us at the address below.
 
-Depending on your jurisdiction, you have the following statutory rights regarding your personal data:
-- **Right of Access & Portability:** You can inspect all of your habits, check-in history, and active programs directly within the App or request a copy of your cloud records by emailing us.
-- **Right to Rectification:** You can edit, rename, archive, or update your habits and program calibration settings at any time inside the App.
-- **Right to Erasure ("Right to be Forgotten"):** You can permanently delete your account and all data immediately in-app or via email request.
-- **Right to Withdraw Consent:** You can disable daily reminder notifications at any time via **Profile → Daily Smart Reminders** or Android OS settings, and you can sign out or delete your account whenever you choose.
-- **Non-Discrimination & Opt-Out of Sale:** We do not sell or share personal information as defined by the California Consumer Privacy Act (CCPA/CPRA).
+## 7. Changes and contact
 
----
-
-## 10. Changes to This Policy & Contact Us
-
-We may update this Privacy Policy and Health Policy Disclosure periodically to reflect new app capabilities or regulatory requirements. Any updates will be published at our official HTTPS URL with a revised "Last Updated" date.
+When this policy changes, we publish the new version with a new date.
 
 If you have any questions, privacy inquiries, or data requests, please contact us at:
 - **Email:** [d9169839@gmail.com](mailto:d9169839@gmail.com)

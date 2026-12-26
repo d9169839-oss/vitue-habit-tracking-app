@@ -4,13 +4,10 @@ Vitue uses Room as the local source of truth, so the UI waits for the first loca
 
 ## Startup
 
-- `AppNavigation` shows the branded Vitue splash while Firebase session state is being resolved.
-- Once a signed-in session opens the app, `App` keeps the same splash over the app until the initial habit and check-in snapshots have been merged into Room and Home receives its first Room-backed emission.
-- When online, startup waits for the initial server snapshots so an empty/partial local cache cannot flash before the user's cloud records arrive.
-- When offline, the Firestore cached snapshot is used when available. A bounded 12-second fallback prevents a stalled listener/network from trapping the user on the splash.
-- Home remains composed underneath the splash so its Room Flow can start and finish loading.
-- The first Room emission is authoritative even when it is an empty list. Only then may Home show its empty state.
-- WorkManager's initial full pull can also complete the hydration barrier; later uploads and periodic sync remain background work.
+- The logo stays until Home has its habits and plans from Room, for 1.5 seconds at most. After that Home shows its own loading state.
+- Home is built once, with its data in it, so an empty or half-filled Home never flashes.
+- Only the first start on a new phone waits for the cloud, for 2.5 seconds at most. Every later start shows what is in Room at once, and cloud changes are merged afterwards.
+- Opening from a notification draws the logo in `LaunchLogo.kt`, because Android shows an empty screen there.
 
 ## Screen-level loading
 
@@ -28,5 +25,3 @@ Vitue uses Room as the local source of truth, so the UI waits for the first loca
 3. Change the Home date and History date. Only the relevant data section should show its loader.
 4. Open Programs. The catalogue should remain visible while saved programs load.
 5. Repeat offline. Cached Room data should still render; no screen should wait for Firestore.
-
-The startup gate uses Room as the rendering source of truth, but on a connected device it waits for initial cloud hydration before allowing the first Home snapshot through. Offline startup uses the best available local cache and remains bounded; normal habit actions still write to Room first.

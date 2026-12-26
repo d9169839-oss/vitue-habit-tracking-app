@@ -1,3 +1,5 @@
+> **Out of date.** This audit describes the app on 18 November 2026. Account deletion, the deletion page and the release checks have been added since. For the current state, see [PLAY_CLOSED_TESTING.md](PLAY_CLOSED_TESTING.md).
+
 # Vitue Habit Tracker — Release Readiness Audit
 
 **Audit date:** 18 November 2026  

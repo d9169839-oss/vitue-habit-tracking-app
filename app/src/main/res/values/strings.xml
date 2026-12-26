@@ -279,18 +279,18 @@
     <string name="policy_opening">Opening…</string>
     <string name="policy_https_deletion_portal">Account deletion page</string>
     <string name="policy_done">Done</string>
-    <string name="policy_100_ad_free_zero_data" formatted="false">100% Ad-Free &amp; Zero Data Selling</string>
-    <string name="policy_virtue_habit_tracker_embeds_zero">Virtue Habit Tracker embeds zero advertising SDKs or third-party trackers. We never sell, rent, or share your personal, behavioral, or fitness data with advertisers or data brokers.</string>
-    <string name="policy_1_what_data_we_collect">1. What Data We Collect (Data Safety)</string>
-    <string name="policy_account_identity_email_address_display">Account Identity: Email address, Display Name, optional Google profile photo URL, and Firebase User ID (UID) via Email/Password or Google Sign-In for authentication and cloud backup isolation.</string>
-    <string name="policy_habits_program_progress_custom_habit">Habits &amp; Program Progress: Your custom habit titles, daily check-in dates, enrolled program metadata, and completed/skipped program activity records stored locally in Room SQLite and synced over HTTPS to your private Cloud Firestore workspace.</string>
+    <string name="policy_100_ad_free_zero_data">No ads, no tracking, no selling of data</string>
+    <string name="policy_virtue_habit_tracker_embeds_zero">The app has no advertising or analytics libraries. We never sell your data and never use it for advertising.</string>
+    <string name="policy_1_what_data_we_collect">1. What we collect</string>
+    <string name="policy_account_identity_email_address_display">Account: first name, email address and user ID. With Google sign-in, also the link to your profile photo. Firebase also records your IP address and device type when you sign in, to prevent abuse.</string>
+    <string name="policy_habits_program_progress_custom_habit">Habits and plans: habit names and notes, the days you marked, and the plans you start with their progress. They are kept on your phone and synced to your own account.</string>
     <string name="policy_device_biometric_calibration_biological_sex">Not asked for: Virtue does not ask for your sex, age, height or weight, and does not read Health Connect or sensors.</string>
-    <string name="policy_2_encryption_cloud_security">2. Encryption &amp; Cloud Security</string>
-    <string name="policy_transit_at_rest_encryption_all">In-Transit &amp; At-Rest Encryption: All network traffic uses HTTPS / TLS 1.3 and AES-256 encryption at rest in Google Cloud Firestore.</string>
-    <string name="policy_strict_uid_isolation_firestore_security">Strict UID Isolation: Firestore security rules guarantee that only your authenticated session (request.auth.uid == userId) can read, write, or delete your documents.</string>
-    <string name="policy_permissions_used_internet_access_network">Permissions Used: INTERNET and ACCESS_NETWORK_STATE power encrypted cloud sync; POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED are used solely to deliver optional local daily habit reminders.</string>
-    <string name="policy_google_play_health_apps_disclosure">Google Play Health Apps Disclosure</string>
-    <string name="policy_virtue_habit_tracker_general_self">Virtue Habit Tracker is a general self-improvement, physical fitness, and behavioral habit-tracking app. It is NOT a medical device, clinical diagnostic tool, or licensed healthcare/psychotherapy service.</string>
+    <string name="policy_2_encryption_cloud_security">2. How it is protected</string>
+    <string name="policy_transit_at_rest_encryption_all">Data travels over an encrypted connection and is stored encrypted on Google\'s servers.</string>
+    <string name="policy_strict_uid_isolation_firestore_security">Access rules let a signed-in person read and change only their own data.</string>
+    <string name="policy_permissions_used_internet_access_network">Permissions: internet to sign in and sync, notifications for your daily check-in if you allow it, and restart after reboot to set the reminder again.</string>
+    <string name="policy_google_play_health_apps_disclosure">Health notice</string>
+    <string name="policy_virtue_habit_tracker_general_self">Virtue is for general wellness. It suggests simple everyday exercises and does not promise any health result.</string>
     <string name="policy_1_fitness_metabolic_calculations_bmr">1. Fitness plans</string>
     <string name="policy_caloric_estimates_basal_metabolic_rate">Fitness plans suggest general movement and strength exercises. They do not set calorie targets or promise body or weight results.</string>
     <string name="policy_all_physical_training_routines_metabolic">All exercises are for general information only and are not medical advice.</string>
@@ -299,18 +299,18 @@
     <string name="policy_our_stress_regulation_sleep_hygiene">These plans offer general self-help exercises such as slow breathing, writing things down, a steady wake-up time and time away from the phone.</string>
     <string name="policy_these_programs_do_not_diagnose">Virtue is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It does not replace care from a doctor or therapist.</string>
     <string name="policy_emergency_notice_if_are_experiencing">Emergency Notice: If you are experiencing a medical emergency or mental health crisis, stop using the app immediately and contact emergency services (e.g., 911 or 988 in the US/Canada, 112 in Europe).</string>
-    <string name="policy_3_terms_use_summary">3. Terms of Use Summary</string>
-    <string name="policy_personal_non_commercial_use_virtue">Personal Non-Commercial Use: Virtue Habit Tracker and its 12 guided curricula are provided free of charge for your personal self-improvement and wellness tracking.</string>
+    <string name="policy_3_terms_use_summary">3. Terms of use</string>
+    <string name="policy_personal_non_commercial_use_virtue">Virtue and its 12 plans are free and for your personal use.</string>
     <string name="policy_account_responsibility_are_responsible_maintaining">Account Responsibility: You are responsible for maintaining the confidentiality of your sign-in credentials and for any habit data saved under your account.</string>
-    <string name="policy_availability_as_service_offline_first">Availability &amp; As-Is Service: Offline-first storage keeps your data available on-device at all times; cloud sync is provided on a best-effort basis without warranty of uninterrupted availability.</string>
-    <string name="policy_instant_self_service_account_deletion">Instant Self-Service Account Deletion</string>
-    <string name="policy_own_100_data_deleting_account">You own 100% of your data. Deleting your account permanently erases your Firebase Auth profile, all Cloud Firestore collections, and local device databases with zero retention period.</string>
-    <string name="policy_1_two_ways_delete_account">1. Two Ways to Delete Your Account &amp; Data</string>
-    <string name="policy_app_instant_deletion_go_profile">In-App Instant Deletion: Go to the Profile tab -> Scroll down -> Tap \'Delete account\' and confirm. All cloud and local data is erased immediately.</string>
+    <string name="policy_availability_as_service_offline_first">The app works offline. Syncing needs a connection, and we cannot promise that it is always available.</string>
+    <string name="policy_instant_self_service_account_deletion">Deleting your account</string>
+    <string name="policy_own_100_data_deleting_account">Deleting your account removes your account, habits, history and plans from our live database and from this phone. Google can take up to 180 days to remove sign-in data from its backups.</string>
+    <string name="policy_1_two_ways_delete_account">1. Two ways to delete it</string>
+    <string name="policy_app_instant_deletion_go_profile">In the app: open Profile, scroll down, tap \'Delete account\' and confirm.</string>
     <string name="policy_web_email_deletion_no_app">Web / Email Deletion (No App Required): Visit our HTTPS Account Deletion Portal or email %1$s with subject \'Account Deletion Request — Virtue Habit Tracker\'. Processed within 7 business days.</string>
-    <string name="policy_2_gdpr_ccpa_childrens_privacy">2. GDPR, CCPA &amp; Children\'s Privacy (COPPA)</string>
-    <string name="policy_statutory_rights_under_gdpr_uk">Your Statutory Rights: Under GDPR, UK GDPR, and CCPA/CPRA, you have the right to access, edit, export, or erase your personal data and withdraw consent at any time.</string>
-    <string name="policy_childrens_privacy_virtue_habit_tracker">Children\'s Privacy: Virtue Habit Tracker is intended for users aged 13+ (or 16+ in the EEA/UK). We do not knowingly collect data from children under 13.</string>
+    <string name="policy_2_gdpr_ccpa_childrens_privacy">2. Your rights, and children</string>
+    <string name="policy_statutory_rights_under_gdpr_uk">Depending on where you live, you can ask to see, correct, receive a copy of or delete your data, and withdraw your consent.</string>
+    <string name="policy_childrens_privacy_virtue_habit_tracker">Virtue is for people aged 13 and older, or 16 and older where local law requires it.</string>
     <string name="policy_data_controller_contact_package_id">Data Controller Contact: %1$s • Package ID: com.kryphralabs.virtue.habittracker</string>
 
     <!-- Profile dialogs -->

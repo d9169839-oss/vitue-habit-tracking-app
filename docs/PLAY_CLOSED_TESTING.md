@@ -7,7 +7,7 @@ Rules checked on 26 December 2026; the links go to Google's own pages.
 
 1. **Upload key.** Create it once, keep it and its password somewhere safe outside this folder. Steps: [RELEASE_BUILD.md](RELEASE_BUILD.md).
 2. **Build the signed file:** `./gradlew bundleRelease`, which writes `app/build/outputs/bundle/release/app-release.aab`.
-3. **Merge and push this branch to `main`.** The privacy and deletion pages are published from `docs/` on `main`, and their text changed with this version:
+3. **Check the public pages.** They are published from `docs/` on `main` by a GitHub workflow:
    - https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html
    - https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html
 4. **Check the support address** in those pages. It is the address people will write to about deletion.

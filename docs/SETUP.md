@@ -22,15 +22,12 @@
 - Every guided program is included in the first release at no cost. There are no subscriptions, in-app purchases, or premium-only program restrictions.
 - Program schedules and progress are generated and stored locally in Room first. When Firebase sign-in and Firestore are configured, the existing account-scoped sync keeps program progress available across devices.
 - Review all fitness and weight-management content with a qualified professional before release. The starter catalog is general-wellness guidance and does not provide medical care or promise body/weight outcomes.
-- Optional adult BMI is calculated on-device only and is not persisted. Do not add height/weight to analytics or cloud sync without a separate, explicit product/privacy decision.
-
+- The app does not ask for height, weight, age or sex. Do not add them without a separate, explicit product and privacy decision.
 
 ## Notifications and habit reminders
-- The app declares `POST_NOTIFICATIONS` and requests it at first launch on Android 13 (API 33) and newer.
-- A WorkManager job checks today's locally cached active habits at 8:00 PM device-local time and sends a reminder if any active habits are not marked completed.
-- Reminders use Room, so the check can run without internet. WorkManager can be delayed by Android battery restrictions and is not an exact-alarm guarantee.
-- If notification permission is denied, the scheduled work remains in place but the app cannot show a notification. Enable notifications for Vitue Habit Tracker in Android Settings to receive them.
-- Android 12 and earlier do not use the Android 13 runtime notification permission prompt.
+- `POST_NOTIFICATIONS` is requested on the reminder step of onboarding, or when reminders are switched on in Profile. Never at launch.
+- One message a day at the chosen time, built from the habits in Room, so it works offline. Android battery settings can delay it.
+- If the permission is refused, the time is kept and reminders stay off.
 
 ## Release build and signing
 
@@ -46,4 +43,4 @@ See [`RELEASE_BUILD.md`](RELEASE_BUILD.md) for upload-key setup, secure Gradle p
 ## Important
 - Never commit Firebase service-account credentials, signing keys, local SDK paths, or private configuration.
 - Google sign-in cannot succeed while the placeholder Web client ID remains.
-- This scaffold has not yet been built against an Android SDK in this environment. If Gradle sync or compilation reports errors, copy the first error and stack trace so it can be fixed directly.
+- Google sign-in needs the SHA-1 and SHA-256 of every signing key in Firebase, for this exact package name: your debug key, your upload key and the Google Play app signing key. A missing one shows up as "no Google account found".
