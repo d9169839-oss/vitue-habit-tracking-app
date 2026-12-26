@@ -269,11 +269,11 @@
     <string name="programs_ok">OK</string>
 
     <!-- Privacy and health notice -->
-    <string name="policy_privacy_health_policy">Privacy &amp; Health Policy</string>
+    <string name="policy_privacy_health_policy">Privacy and health notice</string>
     <string name="policy_google_play_compliant_v">Version %1$s (%2$s)</string>
-    <string name="policy_privacy_data">Privacy &amp; Data</string>
-    <string name="policy_health_terms">Health &amp; Terms</string>
-    <string name="policy_deletion_rights">Deletion &amp; Rights</string>
+    <string name="policy_privacy_data">Privacy</string>
+    <string name="policy_health_terms">Health</string>
+    <string name="policy_deletion_rights">Deletion</string>
     <string name="policy_opening_browser">Opening browser…</string>
     <string name="policy_open_official_https_policy_github">Read the full policy online</string>
     <string name="policy_opening">Opening…</string>
@@ -298,20 +298,20 @@
     <string name="policy_2_cbt_inspired_mindfulness_sleep">2. Calm, sleep and focus plans</string>
     <string name="policy_our_stress_regulation_sleep_hygiene">These plans offer general self-help exercises such as slow breathing, writing things down, a steady wake-up time and time away from the phone.</string>
     <string name="policy_these_programs_do_not_diagnose">Virtue is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It does not replace care from a doctor or therapist.</string>
-    <string name="policy_emergency_notice_if_are_experiencing">Emergency Notice: If you are experiencing a medical emergency or mental health crisis, stop using the app immediately and contact emergency services (e.g., 911 or 988 in the US/Canada, 112 in Europe).</string>
+    <string name="policy_emergency_notice_if_are_experiencing">The app cannot help in an emergency. If you are in danger or thinking about harming yourself, call your local emergency number (911 or 988 in the US, 112 in the EU).</string>
     <string name="policy_3_terms_use_summary">3. Terms of use</string>
     <string name="policy_personal_non_commercial_use_virtue">Virtue and its 12 plans are free and for your personal use.</string>
-    <string name="policy_account_responsibility_are_responsible_maintaining">Account Responsibility: You are responsible for maintaining the confidentiality of your sign-in credentials and for any habit data saved under your account.</string>
+    <string name="policy_account_responsibility_are_responsible_maintaining">Keep your password to yourself. You are responsible for what is saved in your account.</string>
     <string name="policy_availability_as_service_offline_first">The app works offline. Syncing needs a connection, and we cannot promise that it is always available.</string>
     <string name="policy_instant_self_service_account_deletion">Deleting your account</string>
     <string name="policy_own_100_data_deleting_account">Deleting your account removes your account, habits, history and plans from our live database and from this phone. Google can take up to 180 days to remove sign-in data from its backups.</string>
     <string name="policy_1_two_ways_delete_account">1. Two ways to delete it</string>
     <string name="policy_app_instant_deletion_go_profile">In the app: open Profile, scroll down, tap \'Delete account\' and confirm.</string>
-    <string name="policy_web_email_deletion_no_app">Web / Email Deletion (No App Required): Visit our HTTPS Account Deletion Portal or email %1$s with subject \'Account Deletion Request — Virtue Habit Tracker\'. Processed within 7 business days.</string>
+    <string name="policy_web_email_deletion_no_app">Without the app: use the account deletion page below, or write to %1$s. We finish these requests within 7 business days.</string>
     <string name="policy_2_gdpr_ccpa_childrens_privacy">2. Your rights, and children</string>
     <string name="policy_statutory_rights_under_gdpr_uk">Depending on where you live, you can ask to see, correct, receive a copy of or delete your data, and withdraw your consent.</string>
     <string name="policy_childrens_privacy_virtue_habit_tracker">Virtue is for people aged 13 and older, or 16 and older where local law requires it.</string>
-    <string name="policy_data_controller_contact_package_id">Data Controller Contact: %1$s • Package ID: com.kryphralabs.virtue.habittracker</string>
+    <string name="policy_data_controller_contact_package_id">Questions? Write to %1$s.</string>
 
     <!-- Profile dialogs -->
     <string name="profile_dialog_virtue_member">Virtue Member</string>

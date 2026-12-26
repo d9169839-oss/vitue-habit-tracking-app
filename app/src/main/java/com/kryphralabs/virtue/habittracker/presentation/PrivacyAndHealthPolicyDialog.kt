@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kryphralabs.virtue.habittracker.BuildConfig
+import com.kryphralabs.virtue.habittracker.presentation.components.SegmentedControl
 import com.kryphralabs.virtue.habittracker.presentation.theme.VirtueLuxury
 
 object VirtuePolicyLinks {
@@ -63,10 +62,10 @@ object VirtuePolicyLinks {
         "https://d9169839-oss.github.io/vitue-habit-tracking-app/privacy-policy.html"
     const val ACCOUNT_DELETION_HTTPS_URL =
         "https://d9169839-oss.github.io/vitue-habit-tracking-app/account-deletion.html"
-    const val GITHUB_POLICY_MD_HTTPS_URL =
-        "https://github.com/d9169839-oss/vitue-habit-tracking-app/blob/main/docs/PRIVACY_POLICY.md"
     const val SUPPORT_EMAIL = "ysajjad810@gmail.com"
 }
+
+private val PolicySections = listOf(R.string.policy_privacy_data, R.string.policy_health_terms, R.string.policy_deletion_rights)
 
 @Composable
 fun PrivacyAndHealthPolicyDialog(
@@ -132,45 +131,20 @@ fun PrivacyAndHealthPolicyDialog(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        0 to stringResource(R.string.policy_privacy_data),
-                        1 to stringResource(R.string.policy_health_terms),
-                        2 to stringResource(R.string.policy_deletion_rights)
-                    ).forEach { (index, title) ->
-                        FilterChip(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            label = {
-                                Text(
-                                    text = title,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = VirtueLuxury.HearthContainer,
-                                selectedLabelColor = VirtueLuxury.HearthGlow,
-                                containerColor = VirtueLuxury.ElevatedSurface,
-                                labelColor = VirtueLuxury.StoneMuted
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedTab == index,
-                                borderColor = VirtueLuxury.GlassBorder,
-                                selectedBorderColor = VirtueLuxury.Hearth.copy(alpha = 0.5f)
-                            )
-                        )
-                    }
-                }
+                // Equal widths and one-word names, so no section is squeezed on any phone.
+                SegmentedControl(
+                    items = PolicySections.indices.toList(),
+                    selectedItem = selectedTab,
+                    onItemSelected = { selectedTab = it },
+                    labelProvider = { stringResource(PolicySections[it]) },
+                    nested = true
+                )
 
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
+                        // Every section starts at its top.
+                        .verticalScroll(key(selectedTab) { rememberScrollState() }),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     when (selectedTab) {
@@ -186,13 +160,7 @@ fun PrivacyAndHealthPolicyDialog(
                             if (!isOpeningPolicyBrowser) {
                                 isOpeningPolicyBrowser = true
                                 scope.launch {
-                                    runCatching {
-                                        uriHandler.openUri(VirtuePolicyLinks.PRIVACY_POLICY_HTTPS_URL)
-                                    }.onFailure {
-                                        runCatching {
-                                            uriHandler.openUri(VirtuePolicyLinks.GITHUB_POLICY_MD_HTTPS_URL)
-                                        }
-                                    }
+                                    runCatching { uriHandler.openUri(VirtuePolicyLinks.PRIVACY_POLICY_HTTPS_URL) }
                                     delay(1400)
                                     isOpeningPolicyBrowser = false
                                 }
@@ -200,7 +168,7 @@ fun PrivacyAndHealthPolicyDialog(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp),
+                            .heightIn(min = 48.dp),
                         enabled = !isOpeningPolicyBrowser,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(

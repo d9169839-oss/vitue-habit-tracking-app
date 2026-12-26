@@ -1,5 +1,6 @@
 package com.kryphralabs.virtue.habittracker.preview
 
+import com.kryphralabs.virtue.habittracker.presentation.PrivacyAndHealthPolicyDialog
 import com.kryphralabs.virtue.habittracker.presentation.home.HabitTimeBlock
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingStep
 import com.kryphralabs.virtue.habittracker.presentation.onboarding.OnboardingSlot
@@ -305,3 +306,13 @@ private fun Reset(dark: Boolean, state: AuthUiState) = VirtueHabitTheme(darkThem
 
 @ScreenPreview @Composable fun ResetLight() = Reset(false, filledIn)
 @ScreenPreview @Composable fun ResetSentDark() = Reset(true, filledIn.copy(infoMessage = "sent"))
+
+@Composable
+private fun Notice(dark: Boolean, section: Int) = VirtueHabitTheme(darkTheme = dark) {
+    PrivacyAndHealthPolicyDialog(onDismiss = {}, initialSection = section)
+}
+
+@ScreenPreview @Composable fun NoticePrivacyLight() = Notice(false, 0)
+@ScreenPreview @Composable fun NoticeHealthDark() = Notice(true, 1)
+@ScreenPreview @Composable fun NoticeDeletionLight() = Notice(false, 2)
+@ScreenPreview @Composable fun NoticeDeletionDark() = Notice(true, 2)
